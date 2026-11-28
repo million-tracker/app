@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 18:44"`
+It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 20:38"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -80,6 +80,12 @@ field is hidden with `.mkcf`. Hidden in select-all mode (`mkpAll`), with a selec
 Wellbeing answers (`WRecv`), measurements (`T0`) and a menu for review (`Ku`): if the sender matches an existing client
 (`KCf`: name, case-insensitive, or Telegram username via `Ve`), the coach is not asked for a name — `KCl` shows the client
 row with «Другой клиент» (`kcledit` swaps in the name field + pills from a `<template>`). Unknown sender → name field as before.
+
+## Own username is never a client's (bug 28.11, client «Ліля» vanished)
+`_i(name)` treats a client whose saved username equals mine (`ha()`) as me, and `We()` hides it. Saving data that came
+by link (`Lo(name, un)` in macc/wacc/mchkacc/report accept) used to copy the sender's username — when the coach opened
+her own link, her username landed on the client and the client vanished. `Lo` now ignores my own username, `clunsave`
+refuses it, and `We()` drops it from clients that aren't me by name (repairs old data on load).
 
 ## Simulator figures (biomechanics screen)
 Body segments follow anthropometric ratios (Winter / Drillis–Contini). Large side-view figure: torso hip–shoulder 100,
