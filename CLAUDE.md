@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 15:46"`
+It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 16:13"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -57,11 +57,18 @@ Coach: client card → Training → tile `clwell` → sheet `WLv` → `wreq` sen
 (`WRQ0` → form `WForm`, 10 questions `WQ`, scale 1–10, `wpick`) → `wsend` shares a link `e…` with the answers →
 coach opens it (`E1` → `WRecv`) → `wacc` saves to storage `cwell` (per client, by date). Items with `r=1`
 (soreness, stress) are reversed: high = bad. Hints `WQ[i][4]` show when the normalized score ≤5. Score = guide, not a diagnosis.
-Meta-analysis (tile «Мета-аналіз» = `clan` → Progress → Analysis): `MetaC(t)` on top of the weekly card `Hh` — 4 weeks vs the previous 4:
+Meta-analysis (tile «Мета-аналіз» = `clan` → Progress → Analysis): `MetaC(t)` below the weekly card in `Hh` — 4 weeks vs the previous 4:
 workouts/week, plan adherence (`PFx`), tonnage, weight, wellbeing index + trend chart `WChart` (also in `WLv` and Progress → Charts),
 reports; cross-data advice (wellbeing × load × sleep × adherence). For the user's own analysis it uses the user's own checks.
 Self check: main screen «Для себе» → tile `mywell` (row of 3 with «Програма тренувань» and «КБЖВ і меню», `.qg5`) → sheet `MWv`
 → `mwgo` (form `WForm(1)`) → `mwsave` stores locally in `mwell` (`MWL`). Coach-only wording is swapped for self wording (`WRes(…,1)`).
+
+## Free tier (no subscription, `LK()`; owner 28.11)
+Gate: `LkB` (global click filter). Locked: History tab + `hday`/`calopen`/`clreps` (render guard sends `o.tab` back to train),
+Progress tab unless the user has a coach (`Rs()`). With a coach: own charts and analysis open, but meta-analysis
+recommendations are hidden (lock note in `MetaC`) and own wellbeing is not shown in charts/meta.
+Self wellbeing check: the form is free; «Узнать результат» (`mwsave`) saves the answers and opens the tariffs sheet;
+`MWv` shows a lock note instead of the result.
 
 ## Simulator figures (biomechanics screen)
 Body segments follow anthropometric ratios (Winter / Drillis–Contini). Large side-view figure: torso hip–shoulder 100,
