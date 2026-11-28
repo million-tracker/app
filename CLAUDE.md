@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 15:46"`
+It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 15:56"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -57,7 +57,7 @@ Coach: client card → Training → tile `clwell` → sheet `WLv` → `wreq` sen
 (`WRQ0` → form `WForm`, 10 questions `WQ`, scale 1–10, `wpick`) → `wsend` shares a link `e…` with the answers →
 coach opens it (`E1` → `WRecv`) → `wacc` saves to storage `cwell` (per client, by date). Items with `r=1`
 (soreness, stress) are reversed: high = bad. Hints `WQ[i][4]` show when the normalized score ≤5. Score = guide, not a diagnosis.
-Meta-analysis (tile «Мета-аналіз» = `clan` → Progress → Analysis): `MetaC(t)` on top of the weekly card `Hh` — 4 weeks vs the previous 4:
+Meta-analysis (tile «Мета-аналіз» = `clan` → Progress → Analysis): `MetaC(t)` below the weekly card in `Hh` — 4 weeks vs the previous 4:
 workouts/week, plan adherence (`PFx`), tonnage, weight, wellbeing index + trend chart `WChart` (also in `WLv` and Progress → Charts),
 reports; cross-data advice (wellbeing × load × sleep × adherence). For the user's own analysis it uses the user's own checks.
 Self check: main screen «Для себе» → tile `mywell` (row of 3 with «Програма тренувань» and «КБЖВ і меню», `.qg5`) → sheet `MWv`
