@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 21:09"`
+It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 00:48"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -99,6 +99,9 @@ thigh 96, shin ~94, upper arm `UA=64`, elbow–grip `FA=62` (`AR` = full arm). S
 (`SH`, `sideStand`, `frontStand`): torso 69, thigh 60, shin 60, arm 46+42. Use these constants for new templates and
 check bone lengths stay constant over the movement. The view box fits the whole figure automatically (`viewY`).
 Technique cues per exercise: `TECH` (uk/ru/en arrays) next to the templates.
+Look (owner 29.11): every figure — 2D and 3D, female and male — has the same fair skin and blonde hair.
+2D: `FP.skin` (+ gradients `bdg`, `headf`, `headg`, `skin`), `HAIR`/`HAIR_D`/`MHAIR`; 3D pages: `SK3`, `HAIR3`/`HAIR`, male undercut colour.
+Change them together so the figures stay identical.
 
 ## Screenshots of every change (mandatory)
 The owner asked to see every change on screenshots. After each change, take screenshots
