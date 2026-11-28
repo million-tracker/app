@@ -141,3 +141,12 @@ Checklist for each affected screen or sheet:
 Known trap: most actions only call `A()`, which re-renders the main screen, not the
 open sheet (`#sheetBody`, current sheet key in `Jt`). A sheet that shows live data
 must re-render itself after `A()` — see the `pview` sheet (`G.__pvR`, called from `A()`).
+
+## Privacy policy and the public sources page (owner 28.11)
+`privacy.html` (uk + en) must match what the app and the Worker really store and send. When a feature starts sending or
+keeping new data on the server (new `/api/*` payload, new KV key, longer TTL) or the bot gets a new kind of message,
+update sections 2–5 and 7 and the edition date. As of 28.11: coach access copy (`/api/share/put`, 120 days), tip line
+(`/api/tip`, ≤10 days), profile photos (`un:` 1 year, `avimg:` 3 days), shared food catalog (`/api/foods/add`), feedback
+to the owner, link plans/reports/menus (`/api/mplan/put`, 180 days). Health marks and wellbeing answers stay on the device.
+`nauka.html` — public list of sources (uk + en, no code names), linked from privacy section 5.
+Content follows the project doc «Научная-база-алгоритмов»; when a hint gets a new source, add it to both #uk and #en.
