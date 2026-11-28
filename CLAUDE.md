@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 15:56"`
+It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 16:13"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -62,6 +62,13 @@ workouts/week, plan adherence (`PFx`), tonnage, weight, wellbeing index + trend 
 reports; cross-data advice (wellbeing × load × sleep × adherence). For the user's own analysis it uses the user's own checks.
 Self check: main screen «Для себе» → tile `mywell` (row of 3 with «Програма тренувань» and «КБЖВ і меню», `.qg5`) → sheet `MWv`
 → `mwgo` (form `WForm(1)`) → `mwsave` stores locally in `mwell` (`MWL`). Coach-only wording is swapped for self wording (`WRes(…,1)`).
+
+## Free tier (no subscription, `LK()`; owner 28.11)
+Gate: `LkB` (global click filter). Locked: History tab + `hday`/`calopen`/`clreps` (render guard sends `o.tab` back to train),
+Progress tab unless the user has a coach (`Rs()`). With a coach: own charts and analysis open, but meta-analysis
+recommendations are hidden (lock note in `MetaC`) and own wellbeing is not shown in charts/meta.
+Self wellbeing check: the form is free; «Узнать результат» (`mwsave`) saves the answers and opens the tariffs sheet;
+`MWv` shows a lock note instead of the result.
 
 ## Simulator figures (biomechanics screen)
 Body segments follow anthropometric ratios (Winter / Drillis–Contini). Large side-view figure: torso hip–shoulder 100,
