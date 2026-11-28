@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 20:38"`
+It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 21:09"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -86,6 +86,12 @@ row with «Другой клиент» (`kcledit` swaps in the name field + pill
 by link (`Lo(name, un)` in macc/wacc/mchkacc/report accept) used to copy the sender's username — when the coach opened
 her own link, her username landed on the client and the client vanished. `Lo` now ignores my own username, `clunsave`
 refuses it, and `We()` drops it from clients that aren't me by name (repairs old data on load).
+
+## Sources of the algorithms (owner 28.11)
+Full list: project doc «Научная-база-алгоритмов» (claude.ai project Million). Max heart rate = 208 − 0.7 × age (Tanaka 2001,
+was 220 − age); hints name Paluch 2022 (step levels), Hooper 1995 / McLean 2010 (wellbeing questionnaire), Iraki 2019
+(gain 0.25–0.5 %/week); vegetables ≤500 g and steps → kcal (≈0.5 kcal/kg/1000 steps above 3000, TDEE ≤ 2.4 × BMR) are
+labelled as Million simplifications. New rules: name the source in the hint, or say it is a Million estimate.
 
 ## Simulator figures (biomechanics screen)
 Body segments follow anthropometric ratios (Winter / Drillis–Contini). Large side-view figure: torso hip–shoulder 100,
