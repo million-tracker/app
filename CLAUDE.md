@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 01:34"`
+It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 01:52"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -106,7 +106,8 @@ Technique cues per exercise: `TECH` (uk/ru/en arrays) next to the templates.
 Look (owner 29.11): every figure — 2D and 3D, female and male — has the same fair skin and blonde hair.
 2D: `FP.skin` (+ gradients `bdg`, `headf`, `headg`, `skin`), `HAIR`/`HAIR_D`/`MHAIR`; 3D pages: `SK3`, `HAIR3`/`HAIR`, male undercut colour.
 Change them together so the figures stay identical.
-Female hairstyle: two buns on the crown. Cheerleader pigtails were tried on 29.11 (PR #178) and cancelled by the owner — don't bring them back unasked.
+Female hairstyle: two small buns on the crown (made smaller 29.11: 3D radius 2.9–3.1, 2D `buns`/`frontHead`/back views). Cheerleader pigtails were tried on 29.11 (PR #178) and cancelled by the owner — don't bring them back unasked.
+2D heads have no outline and no hair ring around the face (owner 29.11): `headf` circles without a stroke, no `r="15.5"` hair circle in `torsoHead`.
 
 ## Screenshots of every change (mandatory)
 The owner asked to see every change on screenshots. After each change, take screenshots
