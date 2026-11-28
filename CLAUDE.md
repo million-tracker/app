@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 18:33"`
+It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 18:44"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -75,6 +75,11 @@ iOS hides the native caret when the value/selection is changed by script (every 
 keyboard (`gi`) draws its own caret `#mkcar` (blinking, `var(--accent)`): `CarTick` runs on rAF while a field is active,
 `CarPos` measures inputs with canvas (respects text-align) and textareas with a mirror div; the native caret of the active
 field is hidden with `.mkcf`. Hidden in select-all mode (`mkpAll`), with a selection, outside the field or behind the keyboard.
+
+## Data received from a client (owner 28.11)
+Wellbeing answers (`WRecv`), measurements (`T0`) and a menu for review (`Ku`): if the sender matches an existing client
+(`KCf`: name, case-insensitive, or Telegram username via `Ve`), the coach is not asked for a name — `KCl` shows the client
+row with «Другой клиент» (`kcledit` swaps in the name field + pills from a `<template>`). Unknown sender → name field as before.
 
 ## Simulator figures (biomechanics screen)
 Body segments follow anthropometric ratios (Winter / Drillis–Contini). Large side-view figure: torso hip–shoulder 100,
