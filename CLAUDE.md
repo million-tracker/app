@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 00:48"`
+It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 01:11"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -102,6 +102,9 @@ Technique cues per exercise: `TECH` (uk/ru/en arrays) next to the templates.
 Look (owner 29.11): every figure — 2D and 3D, female and male — has the same fair skin and blonde hair.
 2D: `FP.skin` (+ gradients `bdg`, `headf`, `headg`, `skin`), `HAIR`/`HAIR_D`/`MHAIR`; 3D pages: `SK3`, `HAIR3`/`HAIR`, male undercut colour.
 Change them together so the figures stay identical.
+Female hairstyle (owner 29.11): two high cheerleader pigtails with pink elastics, hanging with gravity. 3D: Bézier `TQ` from the tie
+`bc` through `TC` to `TE` (world down), 41 spheres; 2D: `pigT` (tapered tail), `pigTie`, side view `tailsSide` (far tail behind the head,
+near tail over it), front view in `frontHead`, back views in `frontStand`/`hipGeo`.
 
 ## Screenshots of every change (mandatory)
 The owner asked to see every change on screenshots. After each change, take screenshots
