@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 21:09"`
+It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 22:03"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -141,3 +141,12 @@ Checklist for each affected screen or sheet:
 Known trap: most actions only call `A()`, which re-renders the main screen, not the
 open sheet (`#sheetBody`, current sheet key in `Jt`). A sheet that shows live data
 must re-render itself after `A()` — see the `pview` sheet (`G.__pvR`, called from `A()`).
+
+## Privacy policy and the public sources page (owner 28.11)
+`privacy.html` (uk + en) must match what the app and the Worker really store and send. When a feature starts sending or
+keeping new data on the server (new `/api/*` payload, new KV key, longer TTL) or the bot gets a new kind of message,
+update sections 2–5 and 7 and the edition date. As of 28.11: coach access copy (`/api/share/put`, 120 days), tip line
+(`/api/tip`, ≤10 days), profile photos (`un:` 1 year, `avimg:` 3 days), shared food catalog (`/api/foods/add`), feedback
+to the owner, link plans/reports/menus (`/api/mplan/put`, 180 days). Health marks and wellbeing answers stay on the device.
+`nauka.html` — public list of sources (uk + en, no code names), linked from privacy section 5.
+Content follows the project doc «Научная-база-алгоритмов»; when a hint gets a new source, add it to both #uk and #en.
