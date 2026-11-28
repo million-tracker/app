@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label in Settings: `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 15:08"`
+It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 15:19"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -53,7 +53,7 @@ Products `pe` (352) are only appended at the end (indices are stable); dishes `Q
 items `[pe index, grams or "pieces", role p/c/f/v]`. Portion caps for all generators: `CAPF(n)` (cooked grains 300 g, yogurt/kefir 300 g, fruit 250 g). Hints with sources in `qh()`; details in the project doc «Здоровье-доказательная-база».
 
 ## Client wellbeing check («Оценка состояния», owner 28.11)
-Coach: client card → Progress → tile `clwell` → sheet `WLv` → `wreq` sends a link `w…` (request). Client opens it
+Coach: client card → Training → tile `clwell` → sheet `WLv` → `wreq` sends a link `w…` (request). Client opens it
 (`WRQ0` → form `WForm`, 10 questions `WQ`, scale 1–10, `wpick`) → `wsend` shares a link `e…` with the answers →
 coach opens it (`E1` → `WRecv`) → `wacc` saves to storage `cwell` (per client, by date). Items with `r=1`
 (soreness, stress) are reversed: high = bad. Hints `WQ[i][4]` show when the normalized score ≤5. Score = guide, not a diagnosis.
