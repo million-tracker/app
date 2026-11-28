@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 00:48"`
+It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 01:34"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -27,6 +27,10 @@ weight in a workout of the last 36 h, a week of planned workouts with no misses,
 local time; with no reason it schedules "N days without a workout" for 3 days after the last workout.
 Repeats: the same kind at most once in 7 days (`tb_tip` in localStorage). Opt-out only in the bot: the button under a tip («🔕» / «🔔 back on») or `/tips`; the server keeps `tipOff`
 (returned by `/api/status`; the app then stops sending lines). Server side: `million-tracker/api` (cron sends).
+
+## Splash (logo animation, first IIFE in `index.html`)
+Canvas layers in a 1080×1920 design space (`y([x0,y0,x1,y1],draw,parent,glow)`, animated by `Gt`). Big «AI» behind SET TRACKER /
+FITNESS ASSISTANT in a golden glow (`AIel`, owner 29.11), fades in after FITNESS ASSISTANT. Test with `localStorage.tb_splash_force=1`.
 
 ## Languages
 The app supports Russian, Ukrainian and English. The biomechanics screen (template
@@ -102,6 +106,7 @@ Technique cues per exercise: `TECH` (uk/ru/en arrays) next to the templates.
 Look (owner 29.11): every figure — 2D and 3D, female and male — has the same fair skin and blonde hair.
 2D: `FP.skin` (+ gradients `bdg`, `headf`, `headg`, `skin`), `HAIR`/`HAIR_D`/`MHAIR`; 3D pages: `SK3`, `HAIR3`/`HAIR`, male undercut colour.
 Change them together so the figures stay identical.
+Female hairstyle: two buns on the crown. Cheerleader pigtails were tried on 29.11 (PR #178) and cancelled by the owner — don't bring them back unasked.
 
 ## Screenshots of every change (mandatory)
 The owner asked to see every change on screenshots. After each change, take screenshots
