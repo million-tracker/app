@@ -3,8 +3,8 @@
 **Before any work, read `PROJECT.md` in the private repository `million-tracker/api`** (project context: state, decisions, open tasks). **At the end of every task, update it there** (a PR in api; a change to `.md` only does not trigger the Worker deploy).
 
 ## Version stamp (always update)
-The app shows a version label in Settings: `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 14:59"`
+The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
+It is a hardcoded constant in `index.html`, currently `const Hi="28.11 · 15:46"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -53,13 +53,15 @@ Products `pe` (352) are only appended at the end (indices are stable); dishes `Q
 items `[pe index, grams or "pieces", role p/c/f/v]`. Portion caps for all generators: `CAPF(n)` (cooked grains 300 g, yogurt/kefir 300 g, fruit 250 g). Hints with sources in `qh()`; details in the project doc «Здоровье-доказательная-база».
 
 ## Client wellbeing check («Оценка состояния», owner 28.11)
-Coach: client card → Progress → tile `clwell` → sheet `WLv` → `wreq` sends a link `w…` (request). Client opens it
+Coach: client card → Training → tile `clwell` → sheet `WLv` → `wreq` sends a link `w…` (request). Client opens it
 (`WRQ0` → form `WForm`, 10 questions `WQ`, scale 1–10, `wpick`) → `wsend` shares a link `e…` with the answers →
 coach opens it (`E1` → `WRecv`) → `wacc` saves to storage `cwell` (per client, by date). Items with `r=1`
 (soreness, stress) are reversed: high = bad. Hints `WQ[i][4]` show when the normalized score ≤5. Score = guide, not a diagnosis.
 Meta-analysis (tile «Мета-аналіз» = `clan` → Progress → Analysis): `MetaC(t)` on top of the weekly card `Hh` — 4 weeks vs the previous 4:
 workouts/week, plan adherence (`PFx`), tonnage, weight, wellbeing index + trend chart `WChart` (also in `WLv` and Progress → Charts),
-reports; cross-data advice (wellbeing × load × sleep × adherence). For the user's own analysis (no client) the wellbeing part is hidden.
+reports; cross-data advice (wellbeing × load × sleep × adherence). For the user's own analysis it uses the user's own checks.
+Self check: main screen «Для себе» → tile `mywell` (row of 3 with «Програма тренувань» and «КБЖВ і меню», `.qg5`) → sheet `MWv`
+→ `mwgo` (form `WForm(1)`) → `mwsave` stores locally in `mwell` (`MWL`). Coach-only wording is swapped for self wording (`WRes(…,1)`).
 
 ## Simulator figures (biomechanics screen)
 Body segments follow anthropometric ratios (Winter / Drillis–Contini). Large side-view figure: torso hip–shoulder 100,
