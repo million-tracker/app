@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 01:52"`
+It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 02:04"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -30,7 +30,7 @@ Repeats: the same kind at most once in 7 days (`tb_tip` in localStorage). Opt-ou
 
 ## Splash (logo animation, first IIFE in `index.html`)
 Canvas layers in a 1080×1920 design space (`y([x0,y0,x1,y1],draw,parent,glow)`, animated by `Gt`). Big «AI» behind SET TRACKER /
-FITNESS ASSISTANT in a golden glow (`AIel`, owner 29.11), fades in after FITNESS ASSISTANT. Test with `localStorage.tb_splash_force=1`.
+FITNESS ASSISTANT — letters only with a gold edge, no glow or haze (`AIel`, owner 29.11), fades in after FITNESS ASSISTANT. Test with `localStorage.tb_splash_force=1`.
 
 ## Languages
 The app supports Russian, Ukrainian and English. The biomechanics screen (template
