@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 03:55"`
+It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 13:34"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -32,7 +32,7 @@ Repeats: the same kind at most once in 7 days (`tb_tip` in localStorage). Opt-ou
 Vector, realtime canvas (`#splash` > `canvas`, `draw(t)` on rAF, design space 1080×1920 scaled by `Lt`), colours from the theme via `__tc`/`__tr`
 (10 styles, `IVS` = ivory light). Order (owner 29.11): laser traces the outline of «M» (`MP`, the logo path) with sparks → bright flash and fade →
 barbell parts appear (sleeves, diagonal; `DIAG`/`SLEEVE`) → plates slide on pair by pair, large→small (`PL`, `plate()`) → MILLION letter by letter with a bounce
-→ SET TRACKER → FITNESS ASSISTANT → «AI» behind the two lower lines (dim backlight `AIL`, then it shrinks ⅓ into a thin outline). No `ctx.filter` (WebKit).
+→ SET TRACKER → FITNESS ASSISTANT → «AI» behind the two lower lines (dim backlight `AIL`, then it shrinks ⅓ into a thin outline). No `ctx.filter` (WebKit). «AI» is drawn from Inter Display Black glyph paths (`AGA`/`AGI`, not `fillText`) so the «A» looks the same on every phone (the system font gave a different «A» on iOS).
 Timeline constants `MD0 TE C0 P0 M0 S0 F0 A0 D0 END` (seconds); first launch of the day full speed, repeats `SP=3.2×`; tap skips; reduced-motion shows the final frame.
 Haptics: heavy at the flash, medium on each plate. Test: `localStorage.tb_splash_force=1`; with Playwright `page.clock.install()` + `clock.runFor()` gives exact frames.
 
