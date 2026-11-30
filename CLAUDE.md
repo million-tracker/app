@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 02:53"`
+It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 03:06"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -37,8 +37,8 @@ Timeline constants `MD0 TE C0 P0 M0 S0 F0 A0 D0 END` (seconds); first launch of 
 Haptics: heavy at the flash, medium on each plate. Test: `localStorage.tb_splash_force=1`; with Playwright `page.clock.install()` + `clock.runFor()` gives exact frames.
 
 ## Technique review (main feature, owner 30.11)
-Entry: big card `.vhero` on the main screen (self → `bioan` = `li("an","self")`; coach home → `biocoach`), placed before the `qg5` grid / instead of the
-old coach tile. Analysis screen (bio page `#anv`): one lead line + 3 steps `.rvsteps`. Result (`anResults`): card `rvCard` on top —
+Entry points stay where they were (owner 30.11: no card on the main screen): «Техніка вправ» tile (`bioopen`) and the coach tile
+«Розбір техніки клієнта» (`biocoach`). Analysis screen (bio page `#anv`): one lead line + 3 steps `.rvsteps`. Result (`anResults`): card `rvCard` on top —
 level in words and colour (`Стабільно` / `Є що поправити` / `Спершу — техніка`, no bare score), verdict 1–2 sentences, at most 2 fixes
 (title, «Чому це важливо», «Наступний підхід →»), «Вже добре» (praise first), capture notes, sources line; everything else (auto block with the
 0–100 score, «Що перевірено», muscles, vectors) is inside `<details class="rvdet">` (open for coaches). Texts: `RV` (per exercise → uk metric
