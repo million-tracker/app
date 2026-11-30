@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="29.11 · 18:00"`
+It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 02:53"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -35,6 +35,17 @@ barbell parts appear (sleeves, diagonal; `DIAG`/`SLEEVE`) → plates slide on pa
 → SET TRACKER → FITNESS ASSISTANT → «AI» behind the two lower lines (dim backlight `AIL`, then it shrinks ⅓ into a thin outline). No `ctx.filter` (WebKit). «AI» is drawn from Inter Display Black glyph paths (`AGA`/`AGI`, not `fillText`) so the «A» looks the same on every phone (the system font gave a different «A» on iOS).
 Timeline constants `MD0 TE C0 P0 M0 S0 F0 A0 D0 END` (seconds); first launch of the day full speed, repeats `SP=3.2×`; tap skips; reduced-motion shows the final frame.
 Haptics: heavy at the flash, medium on each plate. Test: `localStorage.tb_splash_force=1`; with Playwright `page.clock.install()` + `clock.runFor()` gives exact frames.
+
+## Technique review (main feature, owner 30.11)
+Entry: big card `.vhero` on the main screen (self → `bioan` = `li("an","self")`; coach home → `biocoach`), placed before the `qg5` grid / instead of the
+old coach tile. Analysis screen (bio page `#anv`): one lead line + 3 steps `.rvsteps`. Result (`anResults`): card `rvCard` on top —
+level in words and colour (`Стабільно` / `Є що поправити` / `Спершу — техніка`, no bare score), verdict 1–2 sentences, at most 2 fixes
+(title, «Чому це важливо», «Наступний підхід →»), «Вже добре» (praise first), capture notes, sources line; everything else (auto block with the
+0–100 score, «Що перевірено», muscles, vectors) is inside `<details class="rvdet">` (open for coaches). Texts: `RV` (per exercise → uk metric
+key → `lo`/`hi`/value fix + `ok`; `g` groups metrics so praise and a fix for the same thing never both show), aliases `RVA`, auto flags `RVAU`
+(matched by the translated uk prefix), ru/en in `__LD` (added before `__LR`). `mxEval` returns `uk` and `dr`. `anText` starts with `rvText`.
+Cues are outcome/landmark based (Chua & Wulf 2021), praise first (Chiviacowsky & Wulf 2007), tempo — Schoenfeld 2015; listed in `nauka.html`.
+Edit `RV` in place (JSON inside the bio template string: no backslashes, backticks or `${`).
 
 ## Languages
 The app supports Russian, Ukrainian and English. The biomechanics screen (template
