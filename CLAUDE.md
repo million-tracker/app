@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 22:04"`
+It is a hardcoded constant in `index.html`, currently `const Hi="01.12 · 01:42"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -197,3 +197,13 @@ update sections 2–5 and 7 and the edition date. As of 28.11: coach access copy
 to the owner, link plans/reports/menus (`/api/mplan/put`, 180 days). Health marks and wellbeing answers stay on the device.
 `nauka.html` — public list of sources (uk + en, no code names), linked from privacy section 5.
 Content follows the project doc «Научная-база-алгоритмов»; when a hint gets a new source, add it to both #uk and #en.
+
+## Weights in the coach's day editor of a client program (bug 30.11)
+The day editor of a manual program (`gmed`, `o.pe._tpl`) marks the client with `o.pe._hw`, not `who`. Every weight lookup there
+must use the client: `Ir`, `tp` and `Nn` take `t.who ?? t._hw`. Before 01.12 `Ir`/`tp` ignored `_hw` and filled a newly added exercise
+with the coach's OWN last result (client did 80×10, editor showed the coach's 50×9). Other clients' reports were never used
+(matching is by client name / plan `who`). Replacing an exercise (`prep` → `Zd`) takes the person's last result for the new exercise
+when there is one, otherwise keeps the sets. `paddnew` uses `tp` too.
+No trial weights for a coach's client (owner 01.12): if the client has a coach, every weight is set by the coach; a weight the
+client has no result for stays 0. «Million складе» for a client (`Ec`: `lr=lq||(t.who?0:gTW…)`), «Складу сам» (`NcL`, `AutoW`)
+skip `BwS`/`gTW` when `who` is set. Own programs keep the trial weights by body weight.
