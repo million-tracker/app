@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 13:46"`
+It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 21:42"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -19,6 +19,18 @@ Smart analytics and deviation control: the app logs workouts and nutrition, trac
 calories, and highlights lapses by itself — if someone drops out of the schedule or drifts off their
 calories, it pulls the last week and previous periods and shows exactly where the deviation is.
 Design every feature and hint in this spirit: guide, measure, explain — never overpromise.
+
+## New home screen (owner 30.11, assembled from Claude Design pieces)
+Home = tab train without a workout (`o.tab==="train"&&!o.act`): the brand bar is hidden (`body.hnew`) and `#view` starts with
+`HHd()` (avatar with the first letter or Telegram photo, date, «Привіт, <name>» — uk vocative `HVoc`, round `?` = `help` and gear = `setopen`)
+and `xr()` — capsule switch «Я / Тренер» (`.hsw`, knob `.hswk` slides; can be dragged, pointer handlers next to `VIS`; `homeseg` animates from the old side).
+Only one block is shown. «Я»: `ODO()` — drum counter of all working sets (warm-ups `s[3]` excluded), bar to the nearest step `OSt`
+(100, 500, 1 000, 2 500 … 1 000 000; owner: count sets, not kg), drums roll from `tb_odo` (`HnG()` after render); then `BBW()` — barbell of the week
+(one plate per workout, height by tonnage, sorted big→small from the collar — owner; planned = dashed outlines; tap → `hday`; new plate slides in, `tb_bbn`).
+Then the old blocks (plan of the day, tiles, week, start). «Тренер»: `VIS()` «Вісник тренера» (clients exist) — the client who needs attention most
+(`_h` issues without unread reports + 5+ days without workouts), «Написати <dative `HDat`>» = `clshare`, «Потребують уваги» rows → `clcard`,
+«Рекорди тижня» (heavier than any earlier set of that exercise), «Нові звіти» → `clcard`; then the old coach list. Gear moved to the top right — hint texts say so.
+The corridor (deviation block, direction B) is postponed by the owner.
 
 ## Active workout survives a Telegram restart (owner 30.11)
 iOS may unload Telegram while the phone is locked mid-workout; the mini app then starts cold. `It()` saves `o.act` with a save time
