@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 10:48"`
+It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 10:52"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -40,12 +40,19 @@ Haptics: heavy at the flash, medium on each plate. Test: `localStorage.tb_splash
 Entry points stay where they were (owner 30.11: no card on the main screen): «Техніка вправ» tile (`bioopen`) and the coach tile
 «Розбір техніки клієнта» (`biocoach`). Analysis screen (bio page `#anv`): one lead line + 3 steps `.rvsteps`. Result (`anResults`): card `rvCard` on top —
 level in words and colour (`Стабільно` / `Є що поправити` / `Спершу — техніка`, no bare score), verdict 1–2 sentences, at most 2 fixes
-(title, «Чому це важливо», «Наступний підхід →»), «Вже добре» (praise first), capture notes, sources line; everything else (auto block with the
+(title, «Чому це важливо», «Наступний підхід →»), «Вже добре» (praise first), capture notes (no sources line — removed by the owner 30.11; sources live in `nauka.html`); everything else (auto block with the
 0–100 score, «Що перевірено», muscles, vectors) is inside `<details class="rvdet">` (open for coaches). Texts: `RV` (per exercise → uk metric
 key → `lo`/`hi`/value fix + `ok`; `g` groups metrics so praise and a fix for the same thing never both show), aliases `RVA`, auto flags `RVAU`
 (matched by the translated uk prefix), ru/en in `__LD` (added before `__LR`). `mxEval` returns `uk` and `dr`. `anText` starts with `rvText`.
 Cues are outcome/landmark based (Chua & Wulf 2021), praise first (Chiviacowsky & Wulf 2007), tempo — Schoenfeld 2015; listed in `nauka.html`.
 Edit `RV` in place (JSON inside the bio template string: no backslashes, backticks or `${`).
+
+## Camera angle in the technique review (owner 30.11)
+Upload card of side-view exercises with a knee point shows `camEx()` (scheme `CAMS()`: camera at hip height, side figure, 2–3 m).
+While the hip point is placed the prompt says it goes on the hip joint, not the edge of the buttocks (`HIPT`). Warning `rvcam`
+(right under the verdict in `rvCard`, with the scheme): manual `camOff()` — thigh/shin on the frame < 0.78 or > 1.28;
+auto — left/right shoulders and hips spread > 0.3 of torso length → flag `CAMA` (in `RVCAP`). Subtitle of «Аналіз техніки»:
+«Розбір техніки за відео: кути, амплітуда й темп.»
 
 ## Languages
 The app supports Russian, Ukrainian and English. The biomechanics screen (template
