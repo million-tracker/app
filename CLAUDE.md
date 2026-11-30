@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 22:04"`
+It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 22:24"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -102,7 +102,7 @@ coach opens it (`E1` → `WRecv`) → `wacc` saves to storage `cwell` (per clien
 Meta-analysis (tile «Мета-аналіз» = `clan` → Progress → Analysis): `MetaC(t)` below the weekly card in `Hh` — 4 weeks vs the previous 4:
 workouts/week, plan adherence (`PFx`), tonnage, weight, wellbeing index + trend chart `WChart` (also in `WLv` and Progress → Charts),
 reports; cross-data advice (wellbeing × load × sleep × adherence). For the user's own analysis it uses the user's own checks.
-Self check: main screen «Для себе» → tile `mywell` (row of 3 with «Програма тренувань» and «КБЖВ і меню», `.qg5`) → sheet `MWv`
+Self check: main screen «Для себе» → tile `mywell` (bottom row, left, next to «Знайти тренера»; «Техніка вправ» moved to the top row of 3 — owner 30.11, `.qg5`) → sheet `MWv`
 → `mwgo` (form `WForm(1)`) → `mwsave` stores locally in `mwell` (`MWL`). Coach-only wording is swapped for self wording (`WRes(…,1)`).
 
 ## Free tier (no subscription, `LK()`; owner 28.11)
