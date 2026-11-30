@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 10:52"`
+It is a hardcoded constant in `index.html`, currently `const Hi="30.11 · 13:46"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -19,6 +19,12 @@ Smart analytics and deviation control: the app logs workouts and nutrition, trac
 calories, and highlights lapses by itself — if someone drops out of the schedule or drifts off their
 calories, it pulls the last week and previous periods and shows exactly where the deviation is.
 Design every feature and hint in this spirit: guide, measure, explain — never overpromise.
+
+## Active workout survives a Telegram restart (owner 30.11)
+iOS may unload Telegram while the phone is locked mid-workout; the mini app then starts cold. `It()` saves `o.act` with a save time
+`_sv` to Telegram CloudStorage and also to `localStorage.tb_actm` (a CloudStorage write can be lost when Telegram is killed).
+`mp()` takes the local copy when it is the same workout (`id`) and newer; cloud without a workout clears the local copy.
+The splash is skipped while `tb_actm` exists, so a reopened app goes straight to the workout.
 
 ## Tip of the day / praise (Telegram)
 The app picks at most one reason a day on the phone (`TipL`: new working weight or more reps at the same
