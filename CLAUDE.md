@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="01.12 · 02:15"`
+It is a hardcoded constant in `index.html`, currently `const Hi="01.12 · 02:43"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -211,6 +211,13 @@ Rule (owner): the coach's weights never reach a client's program, a client's dat
 - Workout with a client (`cloffgo`): `o.act.bw` = client's weight when known; the report gets no coach `un` and no coach `bw`.
 - Opening one's own access link (`Sh`, `snap.un === ha()`) is refused: one cannot add oneself as a client.
 - Client analytics (`Mc`/`ul`) use the client's MET from the snapshot, not the coach's.
+- Second audit 01.12 (chain coach A → B, who is A's client and coaches clients → B's clients):
+  - Copying plans to another client (`pcpgo` → `PCp`) and saving a received plan for a client (`raccc`) go through `PCw`: weights become
+    the target client's last result (`tp({who})`), none = 0. `raccc` keeps the weights only when the plan's author `c` is that client.
+  - Own links are refused (`OwnL(un)`, sender username = mine): measurements `b` (`S0`), wellbeing `e` (`E1`), menu `y` (`Uu`);
+    own report `r`/`q` in `racR` («Это ваш отчёт»). Otherwise one's own data became a «client» in one's own coach card.
+  - Blank client name never matches own plans (`I(undefined,"")` is true): guards in `gcurbase`, `GSP`, `wksend`.
+  - B's snapshot to A (`zc` → `/api/share/put`) holds only B's own data (checked: no client names, reports or measurements).
 
 ## Weights in the coach's day editor of a client program (bug 30.11)
 The day editor of a manual program (`gmed`, `o.pe._tpl`) marks the client with `o.pe._hw`, not `who`. Every weight lookup there
