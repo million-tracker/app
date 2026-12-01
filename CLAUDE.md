@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="01.12 · 03:14"`
+It is a hardcoded constant in `index.html`, currently `const Hi="01.12 · 12:28"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -200,8 +200,15 @@ Content follows the project doc «Научная-база-алгоритмов»
 
 ## Coach ↔ client data isolation (audit 01.12)
 Rule (owner): the coach's weights never reach a client's program, a client's data never reaches the coach's own program or another client.
-- Plan editor (`o.pe`, `Un`): `PeT` tags filled sets (`_af`, person key `_pk`), `PeP` (end of `Et`, `pewho`, `pwhopick`) swaps the weights of
-  untouched sets to the new person's last result (none = 0) when «Для кого» or the client changes; `PeS` strips the tags in `psave`.
+- «Для себе» and «Для тренера» are two separate apps (owner 01.12): nothing moves between them — weights, programs, exercises in plans,
+  plans, reps, menus. The plan editor has no «Для кого» switch any more: `pnew()` (own calendar) makes an own plan, `pnew("client")` /
+  `clplan` a client plan. `PeT` tags sets (`_af`, person key `_pk`); `PeP` (end of `Et`, `pwhopick`) on a client change sets EVERY weight,
+  typed ones too, to the new client's last result (`PCw`, none = 0); from a blank client draft (`c:`) only weights still 0 are filled.
+  `PeS` strips the tags in `psave`. `mpcreatec` no longer copies the own menu to a client.
+  «Перейменувати всюди» (`rnsaveAll` → `RnS`, scope `RnSc`: plan editor → its section, otherwise own unless a client workout) renames only
+  in that section: if the other section uses the exercise, a new catalog entry is made and only this section's plans / history /
+  active workout / editor are remapped. Shared on purpose: the exercise and product name catalogs (`o.ex`, my foods, recent foods) —
+  names only, no person's data.
 - A client without a name yet is a client, never "me": generator profile key `c:` (not saved, `GPK`/`ae`), `Ec`/`NcL`/`AutoW` use
   `who != null` (no own best sets, no trial weights), `PvT` and «Минулий тиждень» (`LWk`/`lwuse`) show nothing, `gmed` sets `_hw=""`.
   A new client profile in `GPK` also drops `ovr`/`swap` (weight overrides of the previous person).
