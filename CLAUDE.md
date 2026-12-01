@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="01.12 · 02:43"`
+It is a hardcoded constant in `index.html`, currently `const Hi="01.12 · 03:14"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -218,6 +218,17 @@ Rule (owner): the coach's weights never reach a client's program, a client's dat
     own report `r`/`q` in `racR` («Это ваш отчёт»). Otherwise one's own data became a «client» in one's own coach card.
   - Blank client name never matches own plans (`I(undefined,"")` is true): guards in `gcurbase`, `GSP`, `wksend`.
   - B's snapshot to A (`zc` → `/api/share/put`) holds only B's own data (checked: no client names, reports or measurements).
+
+## Coach program for a client: replace, sync, client edits (meta check 01.12)
+- A new generator program (`gmake` / `gman`) removes the future undone plans of earlier programs (`gen`) of the same client; the client name
+  is matched case-insensitively and taken from the client list (`CLn`), so «наташа» no longer makes a second client and keeps the old program.
+- Replaced plans that were already sent: `PDel` adds their ids to `del` of their old links (client's `nc` removes them on next start) and
+  `PDC` remembers them per client (`tb_pdc`); the next program/week link (`GSP`, `wksend`) carries `del` (`PDCo`), and the client's accept
+  (`racw` → `RcD`) removes those plans of the same coach even if the old links were never updated (coach offline). The accept sheet `gu()`
+  says how many will be replaced. «Поиск планов» (`Ag`) never offers deleted/replaced plans (`DXg`).
+- Client edits stay on the client: received plans have no `who`, so `Qs`/`/api/mplan/upd` never run for them, and the server accepts `upd`
+  only from the link's author. The client's snapshot carries only date moves (`pm` → coach `PMc`, «Клієнт переніс з …»); exercises, sets
+  and weights never go back. A coach update replaces the client's copy (`nc`); without a coach change the client's edits are kept (`ck`/`co`).
 
 ## Weights in the coach's day editor of a client program (bug 30.11)
 The day editor of a manual program (`gmed`, `o.pe._tpl`) marks the client with `o.pe._hw`, not `who`. Every weight lookup there
