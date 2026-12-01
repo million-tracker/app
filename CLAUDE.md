@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="01.12 · 01:45"`
+It is a hardcoded constant in `index.html`, currently `const Hi="01.12 · 03:14"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -197,6 +197,38 @@ update sections 2–5 and 7 and the edition date. As of 28.11: coach access copy
 to the owner, link plans/reports/menus (`/api/mplan/put`, 180 days). Health marks and wellbeing answers stay on the device.
 `nauka.html` — public list of sources (uk + en, no code names), linked from privacy section 5.
 Content follows the project doc «Научная-база-алгоритмов»; when a hint gets a new source, add it to both #uk and #en.
+
+## Coach ↔ client data isolation (audit 01.12)
+Rule (owner): the coach's weights never reach a client's program, a client's data never reaches the coach's own program or another client.
+- Plan editor (`o.pe`, `Un`): `PeT` tags filled sets (`_af`, person key `_pk`), `PeP` (end of `Et`, `pewho`, `pwhopick`) swaps the weights of
+  untouched sets to the new person's last result (none = 0) when «Для кого» or the client changes; `PeS` strips the tags in `psave`.
+- A client without a name yet is a client, never "me": generator profile key `c:` (not saved, `GPK`/`ae`), `Ec`/`NcL`/`AutoW` use
+  `who != null` (no own best sets, no trial weights), `PvT` and «Минулий тиждень» (`LWk`/`lwuse`) show nothing, `gmed` sets `_hw=""`.
+  A new client profile in `GPK` also drops `ovr`/`swap` (weight overrides of the previous person).
+- Reports are matched only within the same client (`Qt`): `racR` (report link), `kh` (snapshot import), `Ml` (duplicate cleanup).
+  `Ir`/`PvT` read a client's reports by `Qt` only (not the raw sender name `p.c`).
+- Own body-weight series `Cr()` uses own measurements `yt` (not `zl()`, which follows the Progress screen and can be a client).
+- Workout with a client (`cloffgo`): `o.act.bw` = client's weight when known; the report gets no coach `un` and no coach `bw`.
+- Opening one's own access link (`Sh`, `snap.un === ha()`) is refused: one cannot add oneself as a client.
+- Client analytics (`Mc`/`ul`) use the client's MET from the snapshot, not the coach's.
+- Second audit 01.12 (chain coach A → B, who is A's client and coaches clients → B's clients):
+  - Copying plans to another client (`pcpgo` → `PCp`) and saving a received plan for a client (`raccc`) go through `PCw`: weights become
+    the target client's last result (`tp({who})`), none = 0. `raccc` keeps the weights only when the plan's author `c` is that client.
+  - Own links are refused (`OwnL(un)`, sender username = mine): measurements `b` (`S0`), wellbeing `e` (`E1`), menu `y` (`Uu`);
+    own report `r`/`q` in `racR` («Это ваш отчёт»). Otherwise one's own data became a «client» in one's own coach card.
+  - Blank client name never matches own plans (`I(undefined,"")` is true): guards in `gcurbase`, `GSP`, `wksend`.
+  - B's snapshot to A (`zc` → `/api/share/put`) holds only B's own data (checked: no client names, reports or measurements).
+
+## Coach program for a client: replace, sync, client edits (meta check 01.12)
+- A new generator program (`gmake` / `gman`) removes the future undone plans of earlier programs (`gen`) of the same client; the client name
+  is matched case-insensitively and taken from the client list (`CLn`), so «наташа» no longer makes a second client and keeps the old program.
+- Replaced plans that were already sent: `PDel` adds their ids to `del` of their old links (client's `nc` removes them on next start) and
+  `PDC` remembers them per client (`tb_pdc`); the next program/week link (`GSP`, `wksend`) carries `del` (`PDCo`), and the client's accept
+  (`racw` → `RcD`) removes those plans of the same coach even if the old links were never updated (coach offline). The accept sheet `gu()`
+  says how many will be replaced. «Поиск планов» (`Ag`) never offers deleted/replaced plans (`DXg`).
+- Client edits stay on the client: received plans have no `who`, so `Qs`/`/api/mplan/upd` never run for them, and the server accepts `upd`
+  only from the link's author. The client's snapshot carries only date moves (`pm` → coach `PMc`, «Клієнт переніс з …»); exercises, sets
+  and weights never go back. A coach update replaces the client's copy (`nc`); without a coach change the client's edits are kept (`ck`/`co`).
 
 ## Weights in the coach's day editor of a client program (bug 30.11)
 The day editor of a manual program (`gmed`, `o.pe._tpl`) marks the client with `o.pe._hw`, not `who`. Every weight lookup there
