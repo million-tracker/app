@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="01.12 · 01:45"`
+It is a hardcoded constant in `index.html`, currently `const Hi="01.12 · 02:15"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -197,6 +197,20 @@ update sections 2–5 and 7 and the edition date. As of 28.11: coach access copy
 to the owner, link plans/reports/menus (`/api/mplan/put`, 180 days). Health marks and wellbeing answers stay on the device.
 `nauka.html` — public list of sources (uk + en, no code names), linked from privacy section 5.
 Content follows the project doc «Научная-база-алгоритмов»; when a hint gets a new source, add it to both #uk and #en.
+
+## Coach ↔ client data isolation (audit 01.12)
+Rule (owner): the coach's weights never reach a client's program, a client's data never reaches the coach's own program or another client.
+- Plan editor (`o.pe`, `Un`): `PeT` tags filled sets (`_af`, person key `_pk`), `PeP` (end of `Et`, `pewho`, `pwhopick`) swaps the weights of
+  untouched sets to the new person's last result (none = 0) when «Для кого» or the client changes; `PeS` strips the tags in `psave`.
+- A client without a name yet is a client, never "me": generator profile key `c:` (not saved, `GPK`/`ae`), `Ec`/`NcL`/`AutoW` use
+  `who != null` (no own best sets, no trial weights), `PvT` and «Минулий тиждень» (`LWk`/`lwuse`) show nothing, `gmed` sets `_hw=""`.
+  A new client profile in `GPK` also drops `ovr`/`swap` (weight overrides of the previous person).
+- Reports are matched only within the same client (`Qt`): `racR` (report link), `kh` (snapshot import), `Ml` (duplicate cleanup).
+  `Ir`/`PvT` read a client's reports by `Qt` only (not the raw sender name `p.c`).
+- Own body-weight series `Cr()` uses own measurements `yt` (not `zl()`, which follows the Progress screen and can be a client).
+- Workout with a client (`cloffgo`): `o.act.bw` = client's weight when known; the report gets no coach `un` and no coach `bw`.
+- Opening one's own access link (`Sh`, `snap.un === ha()`) is refused: one cannot add oneself as a client.
+- Client analytics (`Mc`/`ul`) use the client's MET from the snapshot, not the coach's.
 
 ## Weights in the coach's day editor of a client program (bug 30.11)
 The day editor of a manual program (`gmed`, `o.pe._tpl`) marks the client with `o.pe._hw`, not `who`. Every weight lookup there
