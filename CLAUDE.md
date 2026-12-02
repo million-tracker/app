@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="02.12 · 18:10"`
+It is a hardcoded constant in `index.html`, currently `const Hi="02.12 · 22:10"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -29,7 +29,7 @@ Only one block is shown. «Я»: `ODO()` — drum counter of all working sets (w
 (no `tb_odo` yet = no count), `HnG()` after render starts `OdoK` (setInterval 1 s, saves `tb_odo` every step, pauses while `.odo` is off screen/app hidden,
 so the next open continues), `OdoU` updates drums, bar and «ще N до …»; drums have 11 cells (0–9,0) so 9→0 rolls forward; reduced motion = no count.
 The barbell of the week (plates per workout) was built and then removed by the owner 30.11 — don't bring it back unasked.
-Then the old blocks (plan of the day, tiles, week, start). «Тренер»: the old coach blocks right under the switch. The «Вісник тренера» (`VIS()`: client who needs attention, «Написати», records, new reports) was built and removed by the owner 30.11 — don't bring it back unasked. Gear moved to the top right — hint texts say so.
+Then the old blocks (plan of the day, tiles, week, start). «Заплановано · N» (owner 02.12): card `.hup`, rows `HUr()` — date badge (weekday + day), plan name with the «Тиж. N ·» prefix moved to the second line with the exercise count; tap = `ptog` opens the exercise list + «⇄ Поміняти місцями» / «Змінити →»; 3 rows max, the rest = «Ще N — у календарі →» (`calopen`). No «Показати»/«Календар» in the header (the old `uphide` fold is gone). «Тренер»: the old coach blocks right under the switch. The «Вісник тренера» (`VIS()`: client who needs attention, «Написати», records, new reports) was built and removed by the owner 30.11 — don't bring it back unasked. Gear moved to the top right — hint texts say so.
 The corridor (deviation block, direction B) is postponed by the owner.
 
 ## Active workout survives a Telegram restart (owner 30.11)
