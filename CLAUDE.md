@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="02.12 · 23:38"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 00:00"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -40,11 +40,11 @@ The splash is skipped while `tb_actm` exists, so a reopened app goes straight to
 
 ## Workout plan on the lock screen (owner 02.12)
 The owner does not want to keep the phone on during a workout. During a workout the bot keeps ONE message
-(normal notification: silent `disable_notification` messages did not reach the iPhone lock screen, owner 02.12) with the sets still to do, current exercise first (`LsPt`: name + «Р/П w×r · … · ⏱ rest», then one line per
+(normal notification: silent `disable_notification` messages did not reach the iPhone lock screen, owner 02.12) with the sets still to do, current exercise first (`LsPt`, owner 02.12: iOS shows only 4 body lines, so: current exercise name, its sets, «→ next exercise», its sets; equal sets grouped «45×12×3»; «⏱ rest» joins line 1/2 when it fits (line 1 ≤34 chars, after the server's «🏋️ », line 2 ≤38), otherwise goes after; then one line per remaining
 exercise), so the plan shows on the lock screen. `LsPs` → `POST /api/wplan {t, m, l}` (server deletes the old message `m`, sends the new
 one, returns its id). Sent ONLY when the app is hidden (phone locked, `LsPs(0,1)` from visibilitychange): Telegram shows no
 notification for a message that arrives while the app is open (owner tested 02.12: message in the chat, nothing on the lock screen), so the
-app passes `d:25` and the server waits 25 s before sending (`ctx.waitUntil` keeps it alive if the connection drops). Every lock sends a fresh
+app passes `d:10` and the server waits 10 s (25 s worked, owner 02.12 «через минуту»; 10 s is a test to make it faster) before sending (`ctx.waitUntil` keeps it alive if the connection drops). Every lock sends a fresh
 message. The answer (message id) is usually lost while the phone is locked, so the SERVER keeps the ids (KV `wpm:<uid>`) and deletes old copies
 itself (owner test 02.12: copies piled up). `{del}` when the app becomes visible again and when the workout ends (also retried on the next visible / 6 s after load). Message id + last text in `localStorage.tb_wlm`
 (`LsP0`). Body as `text/plain` (no CORS preflight; `keepalive` only while hidden). Only inside Telegram (`ht`). Sets are still ticked one by one in the app afterwards (owner: each set
