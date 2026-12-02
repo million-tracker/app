@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="02.12 · 14:56"`
+It is a hardcoded constant in `index.html`, currently `const Hi="02.12 · 15:55"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -246,3 +246,9 @@ when there is one, otherwise keeps the sets. `paddnew` uses `tp` too.
 No trial weights for a coach's client (owner 01.12): if the client has a coach, every weight is set by the coach; a weight the
 client has no result for stays 0. «Million складе» for a client (`Ec`: `lr=lq||(t.who?0:gTW…)`), «Складу сам» (`NcL`, `AutoW`)
 skip `BwS`/`gTW` when `who` is set. Own programs keep the trial weights by body weight.
+
+## Dumbbells: weight of one dumbbell, step 1 kg (owner 02.12)
+Dumbbell exercises (`DBK`: fr gs drdl dbp idb dsp drow lun lat2 bc hcurl otd bss stu, plus any name with «гантел»/«dumbbell», `DbN`)
+use a 1 kg step: `Dn(x)` (plan editor «Крок ваги», ± in the plan editor and the workout, «Змінити ваги на %», `Acor`),
+trial weights `BwS`/`Ec` (`UX`, so the weekly +2.5 % shows), warm-ups. Weights stay per dumbbell everywhere: tonnage, 1RM and
+history are not doubled. Label «вага 1 гантелі» (`DbL`, class `.dbl`): plan set list `Kp`, workout header `.wsplan`, plan editor next to the step.
