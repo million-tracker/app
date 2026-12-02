@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 00:20"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 00:33"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -40,7 +40,7 @@ The splash is skipped while `tb_actm` exists, so a reopened app goes straight to
 
 ## Workout plan on the lock screen (owner 02.12)
 The owner does not want to keep the phone on during a workout. During a workout the bot keeps ONE message
-(normal notification: silent `disable_notification` messages did not reach the iPhone lock screen, owner 02.12) with the sets still to do, current exercise first (`LsPt`, owner 03.12: every exercise is «💪Name:» + a line of sets «50×20 • 90×15 • 150×12» — no Р/П marks, no ⏱ timer (it does not tick on the lock screen); equal sets «45×12 — 3 підходи»; iOS shows 4 body lines = current + next exercise; the server adds no «🏋️ » when the text starts with 💪; one block per remaining
+(normal notification: silent `disable_notification` messages did not reach the iPhone lock screen, owner 02.12) with the sets still to do, current exercise first (`LsPt`, owner 03.12: every exercise is «1️⃣Name:» (keycap number in order, `Nk`: 10 = 🔟, 11+ = digit keycaps; owner 03.12, was 💪) + a line of sets «50×20 • 90×15 • 150×12» — no Р/П marks, no ⏱ timer (it does not tick on the lock screen); equal sets «45×12 — 3» (owner 03.12; the Telegram push preview cuts the text at ~250 chars, the word «підходи» got cut); iOS shows 4 body lines = current + next exercise; the server adds «🏋️ » unless the text starts with 💪 (app since 03.12 00:20) or a keycap digit; one block per remaining
 exercise), so the plan shows on the lock screen. `LsPs` → `POST /api/wplan {t, m, l}` (server deletes the old message `m`, sends the new
 one, returns its id). Sent ONLY when the app is hidden (phone locked, `LsPs(0,1)` from visibilitychange): Telegram shows no
 notification for a message that arrives while the app is open (owner tested 02.12: message in the chat, nothing on the lock screen), so the
