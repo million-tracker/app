@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="02.12 · 22:22"`
+It is a hardcoded constant in `index.html`, currently `const Hi="02.12 · 22:53"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -42,9 +42,9 @@ The splash is skipped while `tb_actm` exists, so a reopened app goes straight to
 The owner does not want to keep the phone on during a workout. During a workout the bot keeps ONE silent message
 (`disable_notification`) with the sets still to do, current exercise first (`LsPt`: name + «Р/П w×r · … · ⏱ rest», then one line per
 exercise), so the plan shows on the lock screen. `LsPs` → `POST /api/wplan {t, m, l}` (server deletes the old message `m`, sends the new
-one, returns its id); sent 2.5 s after a workout starts (`LsPq` from `It()`), again when the app is hidden (visibilitychange) and the text
-changed; `{del:m}` when the workout ends (also retried on the next visible / 6 s after load). Message id + last text in `localStorage.tb_wlm`
-(`LsP0`). Fetch with `keepalive`. Only inside Telegram (`ht`). Sets are still ticked one by one in the app afterwards (owner: each set
+one, returns its id); sent 2.5 s after a workout starts (`LsPq` from `It()`), 4 s after any change of the text while the app is open (iOS may freeze the
+page before a send on lock finishes), and when the app is hidden if the text changed; `{del:m}` when the workout ends (also retried on the next visible / 6 s after load). Message id + last text in `localStorage.tb_wlm`
+(`LsP0`). Body as `text/plain` (no CORS preflight; `keepalive` only while hidden). Only inside Telegram (`ht`). Sets are still ticked one by one in the app afterwards (owner: each set
 separately, not all at once); the rest timer is unchanged (counts from the last ✓). Help line in the workout «?» (uk/ru/en).
 The message footer (server, `WPL`) says how to show notification text (iPhone: Show Previews → Always; Telegram: Message Preview).
 
