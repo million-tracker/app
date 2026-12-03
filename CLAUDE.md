@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="04.12 · 00:15"`
+It is a hardcoded constant in `index.html`, currently `const Hi="04.12 · 00:40"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -317,7 +317,7 @@ only when off by >10 %; future days without eaten tracking get the same card lab
 (`fadd 99`, only for days with tracking) and «+ Прийом» (`mpaddmeal`); the big «+ Прийом їжі» and the bottom off-menu button are not shown on this screen.
 Meals = timeline (`.stack.tls`, articles `.tlm`): a circle `.tld` on the line = one-tap eaten toggle (`mpeat f:1`); it is the LAST child of the article
 (drag compaction `.dgfoc .dgbox>.dgit>*:not(:first-child)` keeps only the first child = `.meal-h`; with `.tld` first the drag showed empty bars, bug 04.12).
-The chevron `.mcol` stays, and the header `.meal-h` and the product row `.msrow` are `mcol` too (`onclick=""` so iOS fires the click; bug 04.12: no way to open a meal), kcal on the right, products (2 lines when collapsed), footer `.tlf`: Б·Ж·В, «лише цей день», drag grip ⠿ (`.dgh`). Expanded meals keep
+The chevron `.mcol` stays, and the header `.meal-h` and the product row `.msrow` are `mcol` too (`onclick=""` so iOS fires the click; bug 04.12: no way to open a meal), КБЖВ on the side (owner 04.12, «Сделай кбжв збоку», like mockup C): the article is a grid (`minmax(0,1fr) auto auto`), `.meal-h` is `display:contents`; h3 (+ `.fxtag` «лише цей день» under it) col 1, `.mk2` = kcal + `.mbju` «Б · Ж · В» right column (rows 1–2), chevron col 3, products `.msrow` col 1 row 2 (wrap fully, no clamp), `.tlf` = only the drag grip ⠿ (`.dgh`) under the chevron; everything else spans the full width. Expanded meals keep
 everything (list, ✓/✕, «+ Продукт», «⇄ Замінити прийом»). Bottom calendar: `.fmc.fmw` hides the week grid while the month is collapsed (month header,
 «Показати весь місяць», legend stay). Help `ci.food` (uk/ru/en) describes the week, the circle and tap-to-collapse.
 
