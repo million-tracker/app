@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 13:20"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 18:30"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -279,3 +279,10 @@ Dumbbell exercises (`DBK`: fr gs drdl dbp idb dsp drow lun lat2 bc hcurl otd bss
 use a 1 kg step: `Dn(x)` (plan editor «Крок ваги», ± in the plan editor and the workout, «Змінити ваги на %», `Acor`),
 trial weights `BwS`/`Ec` (`UX`, so the weekly +2.5 % shows), warm-ups. Weights stay per dumbbell everywhere: tonnage, 1RM and
 history are not doubled. Label «вага 1 гантелі» (`DbL`, class `.dbl`): plan set list `Kp`, workout header `.wsplan`, plan editor next to the step.
+
+## Empty workout never blocks a plan (bug 03.12)
+An "empty" active workout = no sets, no exercises, no client, no name (`EmA()`, next to `RcD`). It used to swallow plans: «Почати» on a plan
+(`pstart`) and «Тренування з клієнтом» (`cloff`) went into the empty workout, and accepting a coach link (`racc`/`racw`) jumped into it,
+so the user saw «0 підх.» instead of the plan. Now `pstart`/`cloff` replace an empty workout, and `racc`/`racw` drop it (`EmX()`) so the
+home shows the added plans. A workout with anything in it is never touched.
+Cardio («Кардіо: …», `ce()`) in the coach link previews (`gu` week, `Xi` single plan) shows like in own plans: ❤️, the note, no «Робочий підхід — кг».
