@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:12"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:25"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -302,3 +302,7 @@ Coach, Progress of a client → Вправи → «По тренуваннях»
 other coach fixes via `CfxW`, cloud `cfx` + `tb_cfxb`); `To()` maps every client set name through `AlN`, so charts, records, Графіки, MetaC
 and analysis show one exercise. The client's diary is not changed. `PwKr` finds the raw name of a merged exercise (`AlR`), so sets of a
 merged workout can still be fixed; the sheet then shows «Зараз у статистиці: …» + «↺ Повернути окремою вправою» (`pwkal`). Not for own history (own exercises have «Перейменувати всюди»).
+
+## Glowing peaks and dips on the 1RM chart (owner 03.12)
+`_r` (Progress → exercise, own and client): a point higher or lower than both neighbours (`XtR`; a flat neighbour counts once) gets a blurred accent
+halo `.xg` (SVG filter `xgf`, pulse `xgp` 2.4 s, none with reduced motion) and a ringed dot `.xd`. First and last points are not marked.
