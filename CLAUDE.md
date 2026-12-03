@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 23:15"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 23:20"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -346,5 +346,6 @@ The finished-workout event (`Kc`) and the meals event go through a queue `localS
 while hidden) and removes it only after the server answers (`evr`, missing on old servers = ok). Retried when the app is hidden, visible again
 and on load; the server skips repeats by workout id. The «access open» flag `tb_sh` is restored from `/api/status` `sh` when the phone lost it,
 unless the user closed access (`tb_shx`). The subscription never blocks this.
-Without a subscription (`LK()`) the History list still shows workouts done from a coach's plan (`from`), so the client can open one and tap
-«Надіслати звіт тренеру»; own workouts stay locked. The History tab and `hday` stay open when the history has such a workout (`HCo()`), even if `Rs()` is false.
+History without a subscription (owner 03.12): fully open (all workouts, no lock note) for everyone who opened coach access (`HSh()` = `tb_sh.on`).
+Without access, `LK()` still shows workouts done from a coach's plan (`from`), so the client can open one and tap «Надіслати звіт тренеру»; own
+workouts stay locked. The History tab and `hday` stay open when `HSh()` or the history has a coach-plan workout (`HCo()`), even if `Rs()` is false.
