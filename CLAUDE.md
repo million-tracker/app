@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 22:10"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 22:35"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -297,14 +297,27 @@ spaces and pastes. The mirror matches the field pixel for pixel (checked). Field
 short glow. Reduced motion: none of it.
 
 ## Product from a photo of the nutrition label (owner 03.12)
-«Додати продукт» (`rd("f")`) and «Мої продукти для меню» (`rd("my")`): under the barcode row a button «🧾 Фото етикетки з КБЖВ» (`bclbl` → hidden
+«Додати продукт» (`rd("f")`) and «Мої продукти для меню» (`rd("my")`): one compact row: «🧾 Фото етикетки з КБЖВ» (`bclbl` → hidden
 `#bclf_<ctx>` file input, `data-lb`). `LbP` → `LbI` shrinks the photo to JPEG ≤1600 px (<1.1 MB) → `POST /api/foods/label {img, l}` (server: Workers AI
 vision, binding `AI`, photo not stored, 30 a day) → `{ok, n, v:[k,p,f,c], chk}` per 100 g. «f»: name (label name, else typed, else «Продукт»), КБЖВ fields
 opened and filled (`vs`, `ao(!0)`), `#fhint` «Звірте КБЖВ з етикеткою…» (+ ⚠️ when kcal ≠ 4P+9F+4C); saving goes through the usual path (own foods + shared
 catalog). «my»: opens «Свій продукт» (`pd`) filled. Errors: `read` (no table) / 429 / network → message + manual fields. Only inside Telegram (`ht`).
-Barcode stays as it was. Hint `Sd.bclbl`.
+Next to it a small «?» (`bclq` → `#lbh_<ctx>`) shows the explanation `Sd.lblinfo` (+ for «f» the old `#fhint` line «КБЖВ підставляться автоматично…»);
+`#fhint` starts empty (hidden by `:empty`) and only shows status lines. No auto hint under the button (owner 03.12: «Додати» must stay above the keyboard).
+Barcode removed completely (owner 03.12): no scanner, no «Ввести код», no `tb_bc` (cleared on load), no Open Food Facts calls. The server keeps
+`/api/foods/bc` and the `bc` field of `/api/foods/add` for old app versions (the app now always sends `bc:""`).
 Check «Білків, жирів і вуглеводів разом більше 100 г» (`uc`, also manual entry; owner 03.12): labels round every value, so 100.5–105 g warns only
 when kcal ≠ 4P+9F+4C by more than max(25, 10 %); above 105 g always. Server: `cleanFood` (shared catalog) and `readLabel` accept up to 105 g.
+
+## «Харчування» layout (owner 03.12, after the top-5 comparison)
+Own food screen (`FNW()`: tab food, `o.msel==="me"`, not the «Скласти меню» sub-screen): no logo (`body.fnew` hides `.brandbar`), first a header row
+`FHd(title)` = day title («Четвер · сьогодні») or «Харчування» + the «Підказки» pill (`FHQ()`, static inside `.fhd`). Order in `Au` (`FN`): header →
+«З’їдено сьогодні» (`Fh`, now with «+ Додати з’їдене поза меню» at its bottom, `.eatbox .fxadd`) → meals → «+ Прийом їжі», copy/clear → «Продукти на день» →
+note → `.fbot`: demo strip `cs()`, calendar (`MCal`, stored in `CAL`), tiles «Розрахувати КБЖВ» / «Скласти меню» (`GFT`, no big background icons `qbg`) →
+water → «Надіслати меню тренеру». Picking a day in the calendar (`mcd`) scrolls to the top. Client menus (coach) keep the old order and the logo.
+The help of «Харчування» does not open by itself on the first visit (`Pd`: no `o._ah` for food); the «Підказки» pill opens it when hints are on and it is
+closed (`help`), otherwise toggles hints as on other tabs. Help text `ci.food` follows the new order.
+Collapsed meal: second row `.msrow` = product list + «✓ З’їдено» (`.mqe`, `mpeat f:1`, toggles; one tap). The small green ✓ after the title (`.mchk`) is gone.
 
 ## Merge a client's exercise into another (owner 03.12)
 Coach, Progress of a client → Вправи → «По тренуваннях» → a workout → sheet «Виправити підходи» (`PwKv`): button «⇄ Об’єднати з іншою вправою»
