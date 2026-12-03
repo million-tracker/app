@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:35"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:42"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -25,7 +25,7 @@ Home = tab train without a workout (`o.tab==="train"&&!o.act`): the brand bar is
 `HHd()` (avatar with the first letter or Telegram photo, date, «Привіт, <name>» — uk vocative `HVoc`, round `?` = `help` and gear = `setopen`)
 and `xr()` — capsule switch «Я / Тренер» (`.hsw`, knob `.hswk` slides; can be dragged, pointer handlers right after `HnG`; `homeseg` animates from the old side).
 Only one block is shown. «Я»: `ODO()` — drum counter of all working sets (warm-ups `s[3]` excluded), bar to the nearest step `OSt`
-(100, 500, 1 000, 2 500 … 1 000 000; owner: count sets, not kg), after a new workout the drums count up from the last shown total (`tb_odo`) by 1 set per second (owner 02.12): `OdS` = value on screen
+(100, 500, 1 000, 2 500 … 1 000 000; owner: count sets, not kg). Goal in the header right (owner 03.12, brand accent): `.odog` = small «МЕТА» + large «1 000 000» in the gold fill with glow and a slow shine sweep (`odgs`, off with reduced motion); light themes use a darker fill, after a new workout the drums count up from the last shown total (`tb_odo`) by 1 set per second (owner 02.12): `OdS` = value on screen
 (no `tb_odo` yet = no count), `HnG()` after render starts `OdoK` (setInterval 1 s, saves `tb_odo` every step, pauses while `.odo` is off screen/app hidden,
 so the next open continues), `OdoU` updates drums, bar and «ще N до …»; drums have 11 cells (0–9,0) so 9→0 rolls forward; reduced motion = no count.
 The barbell of the week (plates per workout) was built and then removed by the owner 30.11 — don't bring it back unasked.
@@ -310,3 +310,7 @@ Coach, Progress of a client → Вправи → «По тренуваннях»
 other coach fixes via `CfxW`, cloud `cfx` + `tb_cfxb`); `To()` maps every client set name through `AlN`, so charts, records, Графіки, MetaC
 and analysis show one exercise. The client's diary is not changed. `PwKr` finds the raw name of a merged exercise (`AlR`), so sets of a
 merged workout can still be fixed; the sheet then shows «Зараз у статистиці: …» + «↺ Повернути окремою вправою» (`pwkal`). Not for own history (own exercises have «Перейменувати всюди»).
+
+## Glowing peaks and dips on the 1RM chart (owner 03.12)
+`_r` (Progress → exercise, own and client): a point higher or lower than both neighbours (`XtR`; a flat neighbour counts once) gets a blurred accent
+halo `.xg` (SVG filter `xgf`, pulse `xgp` 2.4 s, none with reduced motion) and a ringed dot `.xd`. First and last points are not marked.
