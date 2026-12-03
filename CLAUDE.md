@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 22:35"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 23:20"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -339,3 +339,13 @@ A name never gets a line break: `beforeinput` blocks it, a pasted newline become
 close the keyboard, the `newex`/`rnm`/`bcin_` handlers as before), and «Ввід» on the Million keyboard does the same (`isTa` / `ent` skip `.nmf`).
 Typing animation `TypFx` also runs in `.nmf` while the text fits on one line. Search fields stay inputs.
 Limits: products 100 chars (server `cleanFood` and the label name too), own exercises 80, program day names 60; client names stay 30.
+
+## Coach notification about a client's workout (bug 03.12)
+The finished-workout event (`Kc`) and the meals event go through a queue `localStorage.tb_shq` (≤10, 3 days): `ShE(w)` queues on
+«Завершити» / marking a plan done and sends after 0.6 s; `Es` sends the first queued event with the snapshot (`ShP`: `text/plain`, `keepalive`
+while hidden) and removes it only after the server answers (`evr`, missing on old servers = ok). Retried when the app is hidden, visible again
+and on load; the server skips repeats by workout id. The «access open» flag `tb_sh` is restored from `/api/status` `sh` when the phone lost it,
+unless the user closed access (`tb_shx`). The subscription never blocks this.
+History without a subscription (owner 03.12): fully open (all workouts, no lock note) for everyone who opened coach access (`HSh()` = `tb_sh.on`).
+Without access, `LK()` still shows workouts done from a coach's plan (`from`), so the client can open one and tap «Надіслати звіт тренеру»; own
+workouts stay locked. The History tab and `hday` stay open when `HSh()` or the history has a coach-plan workout (`HCo()`), even if `Rs()` is false.
