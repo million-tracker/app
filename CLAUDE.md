@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:12"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:35"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -295,6 +295,14 @@ and from native `input` events with `insertText`) lays a mirror `#mktyp` over a 
 and the new character rises and lights up in the accent colour (`mktin`); skipped when the text overflows the field, for passwords, textareas,
 spaces and pastes. The mirror matches the field pixel for pixel (checked). Field focus: `mkfin` — the accent outline closes in from 9 px with a
 short glow. Reduced motion: none of it.
+
+## Product from a photo of the nutrition label (owner 03.12)
+«Додати продукт» (`rd("f")`) and «Мої продукти для меню» (`rd("my")`): under the barcode row a button «🧾 Фото етикетки з КБЖВ» (`bclbl` → hidden
+`#bclf_<ctx>` file input, `data-lb`). `LbP` → `LbI` shrinks the photo to JPEG ≤1600 px (<1.1 MB) → `POST /api/foods/label {img, l}` (server: Workers AI
+vision, binding `AI`, photo not stored, 30 a day) → `{ok, n, v:[k,p,f,c], chk}` per 100 g. «f»: name (label name, else typed, else «Продукт»), КБЖВ fields
+opened and filled (`vs`, `ao(!0)`), `#fhint` «Звірте КБЖВ з етикеткою…» (+ ⚠️ when kcal ≠ 4P+9F+4C); saving goes through the usual path (own foods + shared
+catalog). «my»: opens «Свій продукт» (`pd`) filled. Errors: `read` (no table) / 429 / network → message + manual fields. Only inside Telegram (`ht`).
+Barcode stays as it was. Hint `Sd.bclbl`.
 
 ## Merge a client's exercise into another (owner 03.12)
 Coach, Progress of a client → Вправи → «По тренуваннях» → a workout → sheet «Виправити підходи» (`PwKv`): button «⇄ Об’єднати з іншою вправою»
