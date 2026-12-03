@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="04.12 · 00:55"`
+It is a hardcoded constant in `index.html`, currently `const Hi="04.12 · 01:10"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -317,7 +317,7 @@ only when off by >10 %; future days without eaten tracking get the same card lab
 (`fadd 99`, only for days with tracking) and «+ Прийом» (`mpaddmeal`); the big «+ Прийом їжі» and the bottom off-menu button are not shown on this screen.
 Meals = timeline (`.stack.tls`, articles `.tlm`): a circle `.tld` on the line = one-tap eaten toggle (`mpeat f:1`); it is the LAST child of the article
 (drag compaction `.dgfoc .dgbox>.dgit>*:not(:first-child)` keeps only the first child = `.meal-h`; with `.tld` first the drag showed empty bars, bug 04.12).
-The chevron `.mcol` stays, and the header `.meal-h` and the product row `.msrow` are `mcol` too (`onclick=""` so iOS fires the click; bug 04.12: no way to open a meal), kcal on the right of the title, products (wrap fully when collapsed, no clamp), footer `.tlf`: Б·Ж·В, «лише цей день», drag grip ⠿ (`.dgh`). КБЖВ as a right-hand column (like mockup C) was tried in app #234 and reverted by the owner 04.12 («Верни предыдущий дизайн кбжв») — don't bring it back unasked. Expanded meals keep
+The chevron `.mcol` stays, and the header `.meal-h` and the product row `.msrow` are `mcol` too (`onclick=""` so iOS fires the click; bug 04.12: no way to open a meal), kcal on the right of the title, products (wrap fully when collapsed, no clamp); product kcal in an expanded meal is plain accent text, no pill border (owner 04.12), the row `li.fedit` stays the tap target, footer `.tlf`: Б·Ж·В, «лише цей день», drag grip ⠿ (`.dgh`). КБЖВ as a right-hand column (like mockup C) was tried in app #234 and reverted by the owner 04.12 («Верни предыдущий дизайн кбжв») — don't bring it back unasked. Expanded meals keep
 everything (list, ✓/✕, «+ Продукт», «⇄ Замінити прийом»). Bottom calendar: `.fmc.fmw` hides the week grid while the month is collapsed (month header,
 «Показати весь місяць», legend stay). Help `ci.food` (uk/ru/en) describes the week, the circle and tap-to-collapse.
 
