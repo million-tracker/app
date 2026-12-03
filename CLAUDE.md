@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 12:47"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 13:20"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -99,6 +99,12 @@ on leg days; shoulder → face pull + cable row on upper days; vein → calf rai
 (4 sets, 60→120 s, not with knee). Diabetes → after-cardio ≥20 min and up to 2 cardio days a week.
 Sources and the rules behind them: PROJECT.md in `million-tracker/api` («Здоровье: доказательная база»).
 Keep hints short, name the source, never promise treatment; always "check with your doctor" for heart/diabetes.
+
+## «Створити програму» in the generator (owner 03.12)
+Auto mode (`on()`): after the form (and the «Пульс для кардіо» card) the plan is NOT shown until the user taps «✨ Створити програму»
+(`gshow` → `o._gok=1`, haptic ok, toast «✅ Програма готова», scroll to the card `.gok` «✅ Програма готова — Перевірте тренування нижче й додайте
+їх у календар кнопкою внизу»), then «Тиждень 1» and «Додати в календар» as before. `genopen` resets `o._gok`, so every open starts with the form.
+«Складу сам» (`uh`) is unchanged: the plan there is the form itself.
 
 ## Coach's tips in the program generator (owner 03.12)
 `sh(t,e)` returns items `{g, s}`: `g` = section (0 «Тренування та навантаження», 1 «Відновлення та щоденна активність», 2 «Контроль прогресу», 3 «Здоров’я» — health chips),
