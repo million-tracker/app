@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 18:30"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 20:58"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -286,3 +286,10 @@ An "empty" active workout = no sets, no exercises, no client, no name (`EmA()`, 
 so the user saw «0 підх.» instead of the plan. Now `pstart`/`cloff` replace an empty workout, and `racc`/`racw` drop it (`EmX()`) so the
 home shows the added plans. A workout with anything in it is never touched.
 Cardio («Кардіо: …», `ce()`) in the coach link previews (`gu` week, `Xi` single plan) shows like in own plans: ❤️, the note, no «Робочий підхід — кг».
+
+## Merge a client's exercise into another (owner 03.12)
+Coach, Progress of a client → Вправи → «По тренуваннях» → a workout → sheet «Виправити підходи» (`PwKv`): button «⇄ Об’єднати з іншою вправою»
+(`pwkmv`, list of the client's other exercises → `pwkmvgo`). Coach-only alias `o.cfx._al[client lowercase][raw name] = target` (saved with the
+other coach fixes via `CfxW`, cloud `cfx` + `tb_cfxb`); `To()` maps every client set name through `AlN`, so charts, records, Графіки, MetaC
+and analysis show one exercise. The client's diary is not changed. `PwKr` finds the raw name of a merged exercise (`AlR`), so sets of a
+merged workout can still be fixed; the sheet then shows «Зараз у статистиці: …» + «↺ Повернути окремою вправою» (`pwkal`). Not for own history (own exercises have «Перейменувати всюди»).
