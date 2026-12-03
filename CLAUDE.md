@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:42"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 22:06"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -314,3 +314,13 @@ merged workout can still be fixed; the sheet then shows «Зараз у стат
 ## Glowing peaks and dips on the 1RM chart (owner 03.12)
 `_r` (Progress → exercise, own and client): a point higher or lower than both neighbours (`XtR`; a flat neighbour counts once) gets a blurred accent
 halo `.xg` (SVG filter `xgf`, pulse `xgp` 2.4 s, none with reduced motion) and a ringed dot `.xd`. First and last points are not marked.
+
+## Names of any length: auto-growing name fields (owner 03.12)
+Every one-line field for a name (product `fn`/`mcn2`, plan `pname`, exercise `newex`/`pnewex`/`gsown`/`gmown`/`asown`/`rnm`, cardio `pcname`,
+program day `gcn_*`/`gmn_*`, client `cln`/`clc`/`rcn`/`mcn`/`mwname`/`wwname`/`shn`/`gwho`/`pwhoname`, menu `mcp`, foods to avoid `cexx`, set comment `input.cin`)
+is still written as `<input>` in the templates, and `NmF()` (MutationObserver, next to `jd`/`G0`) swaps it right after render for a one-row
+`<textarea class="nmf">` with the same attributes and value (focus and selection kept); `jd` grows it to the text. Add a new name field to `NMS`.
+A name never gets a line break: `beforeinput` blocks it, a pasted newline becomes a space, native Enter works like in an input (next field /
+close the keyboard, the `newex`/`rnm`/`bcin_` handlers as before), and «Ввід» on the Million keyboard does the same (`isTa` / `ent` skip `.nmf`).
+Typing animation `TypFx` also runs in `.nmf` while the text fits on one line. Search fields stay inputs.
+Limits: products 100 chars (server `cleanFood` and the label name too), own exercises 80, program day names 60; client names stay 30.
