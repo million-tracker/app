@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:25"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:37"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -25,7 +25,7 @@ Home = tab train without a workout (`o.tab==="train"&&!o.act`): the brand bar is
 `HHd()` (avatar with the first letter or Telegram photo, date, «Привіт, <name>» — uk vocative `HVoc`, round `?` = `help` and gear = `setopen`)
 and `xr()` — capsule switch «Я / Тренер» (`.hsw`, knob `.hswk` slides; can be dragged, pointer handlers right after `HnG`; `homeseg` animates from the old side).
 Only one block is shown. «Я»: `ODO()` — drum counter of all working sets (warm-ups `s[3]` excluded), bar to the nearest step `OSt`
-(100, 500, 1 000, 2 500 … 1 000 000; owner: count sets, not kg), after a new workout the drums count up from the last shown total (`tb_odo`) by 1 set per second (owner 02.12): `OdS` = value on screen
+(100, 500, 1 000, 2 500 … 1 000 000; owner: count sets, not kg). Goal in the header right (owner 03.12, brand accent): `.odog` = small «МЕТА» + large «1 000 000» in the gold fill with glow and a slow shine sweep (`odgs`, off with reduced motion); light themes use a darker fill, after a new workout the drums count up from the last shown total (`tb_odo`) by 1 set per second (owner 02.12): `OdS` = value on screen
 (no `tb_odo` yet = no count), `HnG()` after render starts `OdoK` (setInterval 1 s, saves `tb_odo` every step, pauses while `.odo` is off screen/app hidden,
 so the next open continues), `OdoU` updates drums, bar and «ще N до …»; drums have 11 cells (0–9,0) so 9→0 rolls forward; reduced motion = no count.
 The barbell of the week (plates per workout) was built and then removed by the owner 30.11 — don't bring it back unasked.
