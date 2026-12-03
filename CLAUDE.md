@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 20:58"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:12"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -286,6 +286,15 @@ An "empty" active workout = no sets, no exercises, no client, no name (`EmA()`, 
 so the user saw «0 підх.» instead of the plan. Now `pstart`/`cloff` replace an empty workout, and `racc`/`racw` drop it (`EmX()`) so the
 home shows the added plans. A workout with anything in it is never touched.
 Cardio («Кардіо: …», `ce()`) in the coach link previews (`gu` week, `Xi` single plan) shows like in own plans: ❤️, the note, no «Робочий підхід — кг».
+
+## Tap mark and typing animation (owner 03.12, from his promo video)
+Script + style block before `</body>`. Tap: `pointerdown` on `[data-a]`, buttons, links, fields, labels (not the Million keyboard `#mkp`, not the splash)
+puts `.tpx` under the finger: a ring that shrinks into a glowing accent dot while pressed; on release (at least 130 ms after the press) it opens
+up and fades (.45 s); a move > 10 px (scroll, drag) or `pointercancel` releases it at once. Typing: `TypFx(P,c)` (called from the keyboard's `U()`
+and from native `input` events with `insertText`) lays a mirror `#mktyp` over a single-line input for .32 s, hides the field's own text (`.mktf`),
+and the new character rises and lights up in the accent colour (`mktin`); skipped when the text overflows the field, for passwords, textareas,
+spaces and pastes. The mirror matches the field pixel for pixel (checked). Field focus: `mkfin` — the accent outline closes in from 9 px with a
+short glow. Reduced motion: none of it.
 
 ## Merge a client's exercise into another (owner 03.12)
 Coach, Progress of a client → Вправи → «По тренуваннях» → a workout → sheet «Виправити підходи» (`PwKv`): button «⇄ Об’єднати з іншою вправою»
