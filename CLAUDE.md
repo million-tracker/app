@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 23:20"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 23:30"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -317,7 +317,7 @@ note → `.fbot`: demo strip `cs()`, calendar (`MCal`, stored in `CAL`), tiles �
 water → «Надіслати меню тренеру». Picking a day in the calendar (`mcd`) scrolls to the top. Client menus (coach) keep the old order and the logo.
 The help of «Харчування» does not open by itself on the first visit (`Pd`: no `o._ah` for food); the «Підказки» pill opens it when hints are on and it is
 closed (`help`), otherwise toggles hints as on other tabs. Help text `ci.food` follows the new order.
-Collapsed meal: second row `.msrow` = product list + «✓ З’їдено» (`.mqe`, `mpeat f:1`, toggles; one tap). The small green ✓ after the title (`.mchk`) is gone.
+Collapsed meal: second row `.msrow` = product list (up to 2 wrapped lines, `-webkit-line-clamp:2`; a one-line ellipsis got cut on both sides on iPhone, bug 03.12) + «✓ З’їдено» (`.mqe`, `mpeat f:1`, toggles; one tap). The small green ✓ after the title (`.mchk`) is gone.
 
 ## Merge a client's exercise into another (owner 03.12)
 Coach, Progress of a client → Вправи → «По тренуваннях» → a workout → sheet «Виправити підходи» (`PwKv`): button «⇄ Об’єднати з іншою вправою»
