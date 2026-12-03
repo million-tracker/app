@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 23:30"`
+It is a hardcoded constant in `index.html`, currently `const Hi="04.12 · 00:00"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -308,6 +308,17 @@ Barcode removed completely (owner 03.12): no scanner, no «Ввести код»
 `/api/foods/bc` and the `bc` field of `/api/foods/add` for old app versions (the app now always sends `bc:""`).
 Check «Білків, жирів і вуглеводів разом більше 100 г» (`uc`, also manual entry; owner 03.12): labels round every value, so 100.5–105 g warns only
 when kcal ≠ 4P+9F+4C by more than max(25, 10 %); above 105 g always. Server: `cleanFood` (shared catalog) and `readLabel` accept up to 105 g.
+
+## «Харчування» layout B «Тиждень зверху» (owner 04.12, picked from 3 mockups, `screens/kharchuvannia-makety/`)
+Own screen (`FN`) only: under the header the week strip `FWk(e)` (7 chips `.fwd` of the selected day's week: weekday, date, eaten kcal or dim planned kcal
+for the rest of the current week, colour `Su` = calendar legend, tap = `mcd`), then the day card `FBx(label, eaten, norm, right, warn)` (from `Fh` on own screen;
+«З’їдено» / big kcal / «/ norm ккал», «✓ u / h», kcal bar + Б/Ж/В columns; bars: under 90 % accent, ±10 % good, over 110 % red; menu-vs-norm warning
+only when off by >10 %; future days without eaten tracking get the same card labelled «Меню на день» with the plan totals). Row `.fadr`: «+ Поза меню»
+(`fadd 99`, only for days with tracking) and «+ Прийом» (`mpaddmeal`); the big «+ Прийом їжі» and the bottom off-menu button are not shown on this screen.
+Meals = timeline (`.stack.tls`, articles `.tlm`): a circle `.tld` on the line = one-tap eaten toggle (`mpeat f:1`), header `.meal-h` itself = `mcol`
+(no chevron), kcal on the right, products (2 lines when collapsed), footer `.tlf`: Б·Ж·В, «лише цей день», drag grip ⠿ (`.dgh`). Expanded meals keep
+everything (list, ✓/✕, «+ Продукт», «⇄ Замінити прийом»). Bottom calendar: `.fmc.fmw` hides the week grid while the month is collapsed (month header,
+«Показати весь місяць», legend stay). Help `ci.food` (uk/ru/en) describes the week, the circle and tap-to-collapse.
 
 ## «Харчування» layout (owner 03.12, after the top-5 comparison)
 Own food screen (`FNW()`: tab food, `o.msel==="me"`, not the «Скласти меню» sub-screen): no logo (`body.fnew` hides `.brandbar`), first a header row
