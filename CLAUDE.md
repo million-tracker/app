@@ -100,6 +100,12 @@ on leg days; shoulder → face pull + cable row on upper days; vein → calf rai
 Sources and the rules behind them: PROJECT.md in `million-tracker/api` («Здоровье: доказательная база»).
 Keep hints short, name the source, never promise treatment; always "check with your doctor" for heart/diabetes.
 
+## «Створити програму» in the generator (owner 03.12)
+Auto mode (`on()`): after the form (and the «Пульс для кардіо» card) the plan is NOT shown until the user taps «✨ Створити програму»
+(`gshow` → `o._gok=1`, haptic ok, toast «✅ Програма готова», scroll to the card `.gok` «✅ Програма готова — Перевірте тренування нижче й додайте
+їх у календар кнопкою внизу»), then «Тиждень 1» and «Додати в календар» as before. `genopen` resets `o._gok`, so every open starts with the form.
+«Складу сам» (`uh`) is unchanged: the plan there is the form itself.
+
 ## Coach's tips in the program generator (owner 03.12)
 `sh(t,e)` returns items `{g, s}`: `g` = section (0 «Тренування та навантаження», 1 «Відновлення та щоденна активність», 2 «Контроль прогресу», 3 «Здоров’я» — health chips),
 `s` = «Label: text»; the renderer in `on()` groups by section (`.ctg`, heading `.ctgh`, empty sections hidden) and makes the part before the first «: » bold.
