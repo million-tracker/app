@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:42"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 21:58"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -303,6 +303,8 @@ vision, binding `AI`, photo not stored, 30 a day) → `{ok, n, v:[k,p,f,c], chk}
 opened and filled (`vs`, `ao(!0)`), `#fhint` «Звірте КБЖВ з етикеткою…» (+ ⚠️ when kcal ≠ 4P+9F+4C); saving goes through the usual path (own foods + shared
 catalog). «my»: opens «Свій продукт» (`pd`) filled. Errors: `read` (no table) / 429 / network → message + manual fields. Only inside Telegram (`ht`).
 Barcode stays as it was. Hint `Sd.bclbl`.
+Check «Білків, жирів і вуглеводів разом більше 100 г» (`uc`, also manual entry; owner 03.12): labels round every value, so 100.5–105 g warns only
+when kcal ≠ 4P+9F+4C by more than max(25, 10 %); above 105 g always. Server: `cleanFood` (shared catalog) and `readLabel` accept up to 105 g.
 
 ## Merge a client's exercise into another (owner 03.12)
 Coach, Progress of a client → Вправи → «По тренуваннях» → a workout → sheet «Виправити підходи» (`PwKv`): button «⇄ Об’єднати з іншою вправою»
