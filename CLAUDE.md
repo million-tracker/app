@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 00:33"`
+It is a hardcoded constant in `index.html`, currently `const Hi="03.12 · 12:47"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -99,6 +99,12 @@ on leg days; shoulder → face pull + cable row on upper days; vein → calf rai
 (4 sets, 60→120 s, not with knee). Diabetes → after-cardio ≥20 min and up to 2 cardio days a week.
 Sources and the rules behind them: PROJECT.md in `million-tracker/api` («Здоровье: доказательная база»).
 Keep hints short, name the source, never promise treatment; always "check with your doctor" for heart/diabetes.
+
+## Coach's tips in the program generator (owner 03.12)
+`sh(t,e)` returns items `{g, s}`: `g` = section (0 «Тренування та навантаження», 1 «Відновлення та щоденна активність», 2 «Контроль прогресу», 3 «Здоров’я» — health chips),
+`s` = «Label: text»; the renderer in `on()` groups by section (`.ctg`, heading `.ctgh`, empty sections hidden) and makes the part before the first «: » bold.
+One item per topic (no repeats of steps/water/sleep): water for all, sleep for all (loss text differs), steps only for loss (8–10k) and dry (10–12k);
+loss: «Робочі ваги на схудненні» + BMI≥30 trial-weights sentence, «Кардіо» after lifting + low-impact sentence when BMI≥30; intensity «1–2 в запасі» for lvl≠0 and not home==2.
 
 ## Food exclusions and digestive problems in the menu builder (evidence, owner 27.11)
 `ed` (don't eat: dairy, gluten, eggs, fish, red, pork, nuts, sweet, legume) and `nd` (gastr, ibs, panc, const) list
