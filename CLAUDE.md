@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 00:18"`
+It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 01:00"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -376,6 +376,11 @@ unless the user closed access (`tb_shx`). The subscription never blocks this.
 History without a subscription (owner 03.12): fully open (all workouts, no lock note) for everyone who opened coach access (`HSh()` = `tb_sh.on`).
 Without access, `LK()` still shows workouts done from a coach's plan (`from`), so the client can open one and tap «Надіслати звіт тренеру»; own
 workouts stay locked. The History tab and `hday` stay open when `HSh()` or the history has a coach-plan workout (`HCo()`), even if `Rs()` is false.
+
+## Hint texts rewritten (owner 05.12, «понятная версия для пользователей»)
+Screen help `ci`, button hints `Sd`, coach tips in `sh`, technique texts `RV`/`RVAU` (uk source + `__LD.ru`/`__LD.en` keyed by uk), reminder /
+short-version / tip lines (ru keys of `a()`/`TipF` + `g.uk`/`g.en`) follow the owner's PDF of 05.12, translated to uk and en. Style: «Label: text» —
+the screen help renders the part before the first «: » in bold (`HbL` in `pi`). Sources stay in brackets (owner 05.12). Server: `rem_offd`/`rem_ond`.
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
