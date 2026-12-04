@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="04.12 · 18:09"`
+It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 00:01"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -50,6 +50,20 @@ itself (owner test 02.12: copies piled up). `{del}` when the app becomes visible
 (`LsP0`). Body as `text/plain` (no CORS preflight; `keepalive` only while hidden). Only inside Telegram (`ht`). Sets are still ticked one by one in the app afterwards (owner: each set
 separately, not all at once); the rest timer is unchanged (counts from the last ✓). Help line in the workout «?» (uk/ru/en).
 The message footer (server, `WPL`) says how to show notification text (iPhone: Show Previews → Always; Telegram: Message Preview).
+
+## Workout reminders and the short version (owner 04.12, behaviour research: implementation intentions, Milkman 2021 megastudy)
+Time: block `RmB()` («⏰ Коли тренуєтесь?», chips 07:00 / 13:00 / 19:00 + «Свій час» `#rmtime`, optional anchor `RMA` «Після роботи» …, «Не нагадувати»)
+in the «Програма готова» sheet of an own program (`gmake`/`gman`, not for clients) and in Settings (`RmS0` row → sheet `rmset`). Only inside Telegram (`ht`).
+State `RM` = `localStorage.tb_rem` {t, a, off, h (last sent body), ms (scheduled come-back line), mx (plans whose come-back line already went)}.
+`RemS()` (7 s after every `A()`, on hide, on every change) builds from own undone plans: a reminder 45 min before each planned workout in the next
+11 days (≤8) and ONE come-back line («🙂 Учора тренування … не вийшло», button `?go=<id>.s`) — the day after a missed plan at the same time
+(yesterday's plan if it was missed, otherwise the day after the next plan; a plan gets it once). Sends `POST /api/remind {r:[[at,text,go,kind]], l}`
+or `{cancel:1}`; identical bodies are not re-sent. Server (`sendRems`, cron) sends due lines with «▶️ Відкрити тренування» / «▶️ Коротка версія»
+(web_app `?go=`) and «🔕 Не нагадувати» (`remoff`/`remon`, `rec.remOff`, returned by `/api/status` as `remOff`; then the block says so).
+`fu()` handles `?go=<id>` → `pview`, `?go=<id>.s` → `pshort`: the plan's first 3 non-cardio exercises × 2 working sets (`ShPk`), `o.act.short`
+{r: remaining exercises, b: last workout ≤14 days ago}. After the last exercise (`exdone`, `n==null`) a short version shows `ShD` («Коротку версію
+виконано!», «Завершити тренування», and only when `b` «Є сили? Ще 1–2 вправи (~10 хв)» → `shmore` adds the next 2 plan exercises). Finished sheet:
+`ShP` «Повернення зараховано!» (+ bonus count). The plan is marked done as usual. Privacy section 2 lists the reminder texts (≤14 days).
 
 ## Tip of the day / praise (Telegram)
 The app picks at most one reason a day on the phone (`TipL`: new working weight or more reps at the same
