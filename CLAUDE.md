@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 00:01"`
+It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 00:18"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -53,7 +53,8 @@ The message footer (server, `WPL`) says how to show notification text (iPhone: S
 
 ## Workout reminders and the short version (owner 04.12, behaviour research: implementation intentions, Milkman 2021 megastudy)
 Time: block `RmB()` («⏰ Коли тренуєтесь?», chips 07:00 / 13:00 / 19:00 + «Свій час» `#rmtime`, optional anchor `RMA` «Після роботи» …, «Не нагадувати»)
-in the «Програма готова» sheet of an own program (`gmake`/`gman`, not for clients) and in Settings (`RmS0` row → sheet `rmset`). Only inside Telegram (`ht`).
+in the «Програма готова» sheet of an own program (`gmake`/`gman`, not for clients) and in Settings (`RmS0` row → sheet `rmset`). Only for people who train WITHOUT a coach on their own subscription (owner 05.12): `RmOk()` = `ht && de("lite") && !Rs()`; otherwise no block,
+no Settings row, the schedule is cancelled, coach plans (`from`) never get reminders, `?go=…s` opens the plan instead. Icon `RmIc` (theme stroke icon, alarm clock).
 State `RM` = `localStorage.tb_rem` {t, a, off, h (last sent body), ms (scheduled come-back line), mx (plans whose come-back line already went)}.
 `RemS()` (7 s after every `A()`, on hide, on every change) builds from own undone plans: a reminder 45 min before each planned workout in the next
 11 days (≤8) and ONE come-back line («🙂 Учора тренування … не вийшло», button `?go=<id>.s`) — the day after a missed plan at the same time
