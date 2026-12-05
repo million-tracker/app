@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 14:20"`
+It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 14:24"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -24,7 +24,7 @@ Design every feature and hint in this spirit: guide, measure, explain — never 
 Home = tab train without a workout (`o.tab==="train"&&!o.act`): the brand bar is hidden (`body.hnew`) and `#view` starts with
 `HHd()` (avatar with the first letter or Telegram photo, date, «Привіт, <name>» — uk vocative `HVoc`, round `?` = `help` and gear = `setopen`)
 and `xr()` — capsule switch «Я / Тренер» (`.hsw`, knob `.hswk` slides; can be dragged, pointer handlers right after `HnG`; `homeseg` animates from the old side).
-Only one block is shown. «Я»: `ODO()` — drum counter of ALL sets — warm-up, ramp-up and working (owner 05.12; was working only; label «Підходи за весь час»; no reset: after the update the drums count up from the old working-only total, owner 05.12 «пусть идёт»), bar to the nearest step `OSt`
+Only one block is shown. «Я»: `ODO()` — drum counter of ALL sets — warm-up, ramp-up and working (owner 05.12; was working only; header «Кожен підхід рахується» (owner 05.12: motivating texts, drums unchanged); bottom line «Ще N — і рубіж G ваш», from 80 % of the step «Майже! Ще N до G»; week «🔥 +N цього тижня», with no sets this week «Тиждень чекає 💪»; no reset: after the update the drums count up from the old working-only total, owner 05.12 «пусть идёт»), bar to the nearest step `OSt`
 (100, 500, 1 000, 2 500 … 1 000 000; owner: count sets, not kg). Goal in the header right (owner 03.12, brand accent): `.odog` = small «МЕТА» + large «1 000 000» in the gold fill with glow and a slow shine sweep (`odgs`, off with reduced motion); light themes use a darker fill, after a new workout the drums count up from the last shown total (`tb_odo`) by 1 set per second (owner 02.12): `OdS` = value on screen
 (no `tb_odo` yet = no count), `HnG()` after render starts `OdoK` (setInterval 1 s, saves `tb_odo` every step, pauses while `.odo` is off screen/app hidden,
 so the next open continues), `OdoU` updates drums, bar and «ще N до …»; drums have 11 cells (0–9,0) so 9→0 rolls forward; reduced motion = no count.
