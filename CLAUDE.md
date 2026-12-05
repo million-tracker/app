@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 15:48"`
+It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 18:31"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -385,7 +385,7 @@ the screen help renders the part before the first «: » in bold (`HbL` in `pi`)
 ## Coach cases «Результати клієнтів» (owner 05.12)
 Catalog profile (`u0`) shows `CsBox(t)` after «about»: heading «Результати клієнтів · N», horizontal cards `CsCard` (before/after thumbs, name, chips
 `CsChips`), tap = `csview` → full case `CsView` (big photos, «📊 Дані Million» rows `CsRows`, coach text). List card `p0`: «📈 N кейси» (`CsNw`).
-Count = `idx[uid].cs` (server). No limit on the number of cases (owner). Demo profile d1 has `CSDEMO`.
+Count = `idx[uid].cs` (server). Case badge on the list card (owner 05.12 «выразительнее, иконка в стиле темы»): `.cdcs` = accent-tinted row with a theme icon tile `.cdcsi` (`CsIc`, trend arrow, stroke = `var(--bg)` on the accent gradient), «N кейси» + «Результати до і після» + ›, slow shine `cdsh` (off with reduced motion); the card itself gets an accent border/glow `.cdhas`. The same icon (`.cdcsi.sm`) heads «Результати клієнтів» in the profile. No emoji 📈 any more. No limit on the number of cases (owner). Demo profile d1 has `CSDEMO`.
 Only the result (owner 05.12 «только результат»): period, body weight, waist — no workouts, sets or strength numbers.
 Coach: «Моя анкета в каталозі» (`Ln`) → `CsMine()` (own cases from `/api/case/mine`: ✅ published / ⏳ waiting / ✕ no consent; «Посилання», «Відкрити»,
 «Видалити» with confirm) → «＋ Додати кейс» (`csnew`) → editor `CsEd()` (`o.cse`): client chips (`We()`) or «Без даних Million», numbers from the
