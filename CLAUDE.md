@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 14:24"`
+It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 14:50"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -390,7 +390,7 @@ Only the result (owner 05.12 «только результат»): period, body 
 Coach: «Моя анкета в каталозі» (`Ln`) → `CsMine()` (own cases from `/api/case/mine`: ✅ published / ⏳ waiting / ✕ no consent; «Посилання», «Відкрити»,
 «Видалити» with confirm) → «＋ Додати кейс» (`csnew`) → editor `CsEd()` (`o.cse`): client chips (`We()`) or «Без даних Million», numbers from the
 client's measurements `CsData(name)` (`rt` + snapshot `me(n).m`; period from the measurements, else from workouts; each row can be hidden `csoff`),
-photos `input.csfi` → `CsImg` (900 px full + 360 px thumb, JPEG), caption, text → `cssend` → `/api/case/put` → share link `startapp=f<id>` (`CsShare`).
+photos `input.csfi` → `CsImg` (owner 05.12 «сильно сжимает»: 1600 px full ≤1.3 MB base64 at JPEG .9, 640 px thumb ≤190 KB at .86, step-halving with high-quality smoothing; server accepts up to 1.4 MB / 200 KB, request ≤3.2 MB), caption, text → `cssend` → `/api/case/put` → share link `startapp=f<id>` (`CsShare`).
 Consent (owner skipped the question; safe default): the client opens the link → `CsF0` → `CsOkV`: «✅ Погоджуюсь на публікацію» (`csyes`) /
 «Не погоджуюсь» (`csno`); after consent the same link shows «Зняти з публікації». Server: `cs:<id>` (pending TTL 30 days), `csl:<coach>` list,
 `/api/case/put|mine|list|get|ok|del`, bot message to the coach on consent / refusal / take-down (`cs_ok`/`cs_no`/`cs_off`). Privacy section 3 lists it.
