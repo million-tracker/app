@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 18:31"`
+It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 19:05"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -397,6 +397,8 @@ the framing `fr[k] = {s, x, y}` (`CsT`: scale 1–4, shift in parts of the 3:4 f
 «Вмістити повністю» (`csfrfit`), «Заповнити рамку» (`csfrfill`), «Готово» / «← Новий кейс» (`csfrok`); a new photo resets its framing; Telegram «Back» re-renders `CsEd` (`bg`). `cssend` sends only changed framings (`CsFo`) as `c.fr`.
 After sending (owner 05.12): toast «✅ Надіслано на перевірку. Кейс з’явиться в анкеті після підтвердження.» + sheet `cssent` (`CsSent`: «Кейс надіслано», link again, «Готово»).
 Waiting cases: «🕓 На перевірці · Чекає згоди клієнта» in `CsMine` (dim thumb `.csmr.csp`), and the coach’s own view of a waiting case shows the badge «🕓 На перевірці / Цей кейс бачите лише ви» over dimmed photos (`CsPh` `pend`).
+Trust (owner 05.12 «подпись о достоверности»): the server publishes a case only after `/api/case/ok` from another Telegram account (the coach gets «own» 403). The app says so: `.cstrust` box (shield `CsSh`) under «Результати клієнтів» in the profile («Підтверджено клієнтами» + rule), «✓ Підтверджено клієнтом» on each card (`.csok`), and in `CsView` of a published case «Підтверджено клієнтом · date (`CsDt(c.ok)`)» + «Фото, цифри й текст додав тренер. Million перевіряє згоду клієнта, але не самі фото.» (keep this honest line: Million does not verify the photos). Client consent screen: «Погоджуючись, ви підтверджуєте, що на фото — ви, а результат справжній.» + button «✅ Це я — погоджуюсь на публікацію». Editor intro says publishing without the client is impossible.
+Views (owner 05.12): number of different Telegram users who opened a published case (not the coach, not the consenting client). `CsHit(id, me)` after `csview` / a stranger opening the `f` link → `/api/case/hit` once per device (`localStorage.tb_csv_<id>`); server dedupes per user (`csvu:<id>:<uid>`, 1 year) and counts `csv:<id>`; `vw` comes with case list/mine/get. Shown as eye `CsEye` + `CsVwT(n)` (uk/ru plural, en): card `.csvw` when >0, full view `#csvwn` (also 0 for the coach), `CsMine` rows of published cases. Privacy section 3 says so.
 Consent (owner skipped the question; safe default): the client opens the link → `CsF0` → `CsOkV`: «✅ Погоджуюсь на публікацію» (`csyes`) /
 «Не погоджуюсь» (`csno`); after consent the same link shows «Зняти з публікації». Server: `cs:<id>` (pending TTL 30 days), `csl:<coach>` list,
 `/api/case/put|mine|list|get|ok|del`, bot message to the coach on consent / refusal / take-down (`cs_ok`/`cs_no`/`cs_off`). Privacy section 3 lists it.
