@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 14:50"`
+It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 15:48"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -391,6 +391,12 @@ Coach: «Моя анкета в каталозі» (`Ln`) → `CsMine()` (own ca
 «Видалити» with confirm) → «＋ Додати кейс» (`csnew`) → editor `CsEd()` (`o.cse`): client chips (`We()`) or «Без даних Million», numbers from the
 client's measurements `CsData(name)` (`rt` + snapshot `me(n).m`; period from the measurements, else from workouts; each row can be hidden `csoff`),
 photos `input.csfi` → `CsImg` (owner 05.12 «сильно сжимает»: 1600 px full ≤1.3 MB base64 at JPEG .9, 640 px thumb ≤190 KB at .86, step-halving with high-quality smoothing; server accepts up to 1.4 MB / 200 KB, request ≤3.2 MB), caption, text → `cssend` → `/api/case/put` → share link `startapp=f<id>` (`CsShare`).
+Photos are never cropped (owner 05.12): `CsI(src, fr)` = blurred copy behind (`img.csbg`, cover) + the whole photo (`img.csim`, contain) moved by
+the framing `fr[k] = {s, x, y}` (`CsT`: scale 1–4, shift in parts of the 3:4 frame). Used in the editor tiles, `CsPh` (cards and full view) — every frame is 3:4, so one framing fits all.
+«✥ Налаштувати кадр» under an uploaded photo (`csfr` → sheet `csfr`, `CsFrEd`): drag with one finger, pinch with two, mouse wheel on desktop (document pointer handlers `CsP`/`CsGs`/`CsFS`, clamped so the photo never leaves the frame),
+«Вмістити повністю» (`csfrfit`), «Заповнити рамку» (`csfrfill`), «Готово» / «← Новий кейс» (`csfrok`); a new photo resets its framing; Telegram «Back» re-renders `CsEd` (`bg`). `cssend` sends only changed framings (`CsFo`) as `c.fr`.
+After sending (owner 05.12): toast «✅ Надіслано на перевірку. Кейс з’явиться в анкеті після підтвердження.» + sheet `cssent` (`CsSent`: «Кейс надіслано», link again, «Готово»).
+Waiting cases: «🕓 На перевірці · Чекає згоди клієнта» in `CsMine` (dim thumb `.csmr.csp`), and the coach’s own view of a waiting case shows the badge «🕓 На перевірці / Цей кейс бачите лише ви» over dimmed photos (`CsPh` `pend`).
 Consent (owner skipped the question; safe default): the client opens the link → `CsF0` → `CsOkV`: «✅ Погоджуюсь на публікацію» (`csyes`) /
 «Не погоджуюсь» (`csno`); after consent the same link shows «Зняти з публікації». Server: `cs:<id>` (pending TTL 30 days), `csl:<coach>` list,
 `/api/case/put|mine|list|get|ok|del`, bot message to the coach on consent / refusal / take-down (`cs_ok`/`cs_no`/`cs_off`). Privacy section 3 lists it.
