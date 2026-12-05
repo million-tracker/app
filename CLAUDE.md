@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 19:24"`
+It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 19:34"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -402,6 +402,11 @@ Views (owner 05.12): number of different Telegram users who opened a published c
 Consent (owner skipped the question; safe default): the client opens the link → `CsF0` → `CsOkV`: «✅ Погоджуюсь на публікацію» (`csyes`) /
 «Не погоджуюсь» (`csno`); after consent the same link shows «Зняти з публікації». Server: `cs:<id>` (pending TTL 30 days), `csl:<coach>` list,
 `/api/case/put|mine|list|get|ok|del`, bot message to the coach on consent / refusal / take-down (`cs_ok`/`cs_no`/`cs_off`). Privacy section 3 lists it.
+
+Editing cases (owner 05.12): «Змінити» in `CsMine` (`csed` → `/api/case/get` → `CsEd()` with `o.cse.edit`, no client chips). Caption, text, numbers
+(hide rows) and framing change at once (`/api/case/edit`); a new photo (`o.cse.phc`) in a published case goes to `v.np` and waits for the client:
+bot message with a «Переглянути й підтвердити» button, the client's link shows `CsNpV` («✅ Це я — підтверджую нові фото» `csnpy` / «Залишити
+попередні» `csnpn` → `/api/case/ok {np}`); until then the profile keeps the old photos. Coach list shows «📸 Нові фото чекають згоди клієнта» + «Посилання».
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
