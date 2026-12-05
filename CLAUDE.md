@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 19:34"`
+It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 20:15"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -407,6 +407,13 @@ Editing cases (owner 05.12): «Змінити» in `CsMine` (`csed` → `/api/ca
 (hide rows) and framing change at once (`/api/case/edit`); a new photo (`o.cse.phc`) in a published case goes to `v.np` and waits for the client:
 bot message with a «Переглянути й підтвердити» button, the client's link shows `CsNpV` («✅ Це я — підтверджую нові фото» `csnpy` / «Залишити
 попередні» `csnpn` → `/api/case/ok {np}`); until then the profile keeps the old photos. Coach list shows «📸 Нові фото чекають згоди клієнта» + «Посилання».
+
+Questions to the case client (owner 05.12 «живий відгук»): only through the bot, the client's contact stays hidden, and only if the client ticked
+«Можна писати мені з питаннями про тренера» on the consent screen (`#csqa` → `/api/case/ok {qa}`; toggle later `csqat` → `/api/case/qa`, or the bot
+button «🔕 Не отримувати питання» `csqoff:<id>`). Published cases with `qa` show «Можна запитати клієнта» on the card and «Запитати клієнта про
+тренера» in `CsView` (not for the coach / the client) → `csask` → `CsAskV` → `/api/case/ask {id, q}` (5–500 chars; the asker needs a @username so the
+client can reply; one question per case per 7 days `csq:<id>:<uid>`). The bot sends the client the question with the asker's name/@username and a
+«Відповісти» url button. Privacy section 3 lists it.
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
