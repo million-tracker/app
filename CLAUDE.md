@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 13:23"`
+It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 14:24"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -381,6 +381,19 @@ workouts stay locked. The History tab and `hday` stay open when `HSh()` or the h
 Screen help `ci`, button hints `Sd`, coach tips in `sh`, technique texts `RV`/`RVAU` (uk source + `__LD.ru`/`__LD.en` keyed by uk), reminder /
 short-version / tip lines (ru keys of `a()`/`TipF` + `g.uk`/`g.en`) follow the owner's PDF of 05.12, translated to uk and en. Style: «Label: text» —
 the screen help renders the part before the first «: » in bold (`HbL` in `pi`). Sources stay in brackets (owner 05.12). Server: `rem_offd`/`rem_ond`.
+
+## Coach cases «Результати клієнтів» (owner 05.12)
+Catalog profile (`u0`) shows `CsBox(t)` after «about»: heading «Результати клієнтів · N», horizontal cards `CsCard` (before/after thumbs, name, chips
+`CsChips`), tap = `csview` → full case `CsView` (big photos, «📊 Дані Million» rows `CsRows`, coach text). List card `p0`: «📈 N кейси» (`CsNw`).
+Count = `idx[uid].cs` (server). No limit on the number of cases (owner). Demo profile d1 has `CSDEMO`.
+Only the result (owner 05.12 «только результат»): period, body weight, waist — no workouts, sets or strength numbers.
+Coach: «Моя анкета в каталозі» (`Ln`) → `CsMine()` (own cases from `/api/case/mine`: ✅ published / ⏳ waiting / ✕ no consent; «Посилання», «Відкрити»,
+«Видалити» with confirm) → «＋ Додати кейс» (`csnew`) → editor `CsEd()` (`o.cse`): client chips (`We()`) or «Без даних Million», numbers from the
+client's measurements `CsData(name)` (`rt` + snapshot `me(n).m`; period from the measurements, else from workouts; each row can be hidden `csoff`),
+photos `input.csfi` → `CsImg` (900 px full + 360 px thumb, JPEG), caption, text → `cssend` → `/api/case/put` → share link `startapp=f<id>` (`CsShare`).
+Consent (owner skipped the question; safe default): the client opens the link → `CsF0` → `CsOkV`: «✅ Погоджуюсь на публікацію» (`csyes`) /
+«Не погоджуюсь» (`csno`); after consent the same link shows «Зняти з публікації». Server: `cs:<id>` (pending TTL 30 days), `csl:<coach>` list,
+`/api/case/put|mine|list|get|ok|del`, bot message to the coach on consent / refusal / take-down (`cs_ok`/`cs_no`/`cs_off`). Privacy section 3 lists it.
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
