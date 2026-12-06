@@ -4,12 +4,34 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 18:15"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 18:49"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
 and time in Kyiv (Europe/Kiev), format `DD.MM · HH:MM`. The owner uses it to tell
 which version is live.
+
+## Work rules and the pre-merge checklist (owner 06.12)
+1. **Saved data stays compatible.** When the shape of stored data (`tb_*`, CloudStorage, snapshot, server KV) or a calculation changes,
+   old data must still open and give the same numbers: read the old shape, migrate on load if needed, never reset counters or drop fields
+   silently. Test with data saved by the previous version.
+2. **One source of truth for calculations and terms.** Tonnage, 1RM, unit conversion (`LBC`, dumbbells `Dn`), set types, statuses and
+   marker names live in shared functions — reuse them, never re-implement a formula on a new screen.
+3. **No untranslated strings.** Every new or changed text exists in uk, ru and en (main app `a()` + `g.uk`/`g.en`, `LT([ru,uk,en])`,
+   biomechanics `__LD`). Check that the longest language still fits buttons, tabs and badges (no wraps or cut words on iPhone 13 width).
+4. **Focused PRs.** One task per PR (logic separate from layout/texts when they are big), so a regression can be found and reverted fast.
+   When architecture, commands or rules change, update `CLAUDE.md` in the same PR and the project doc «Million-проект.md» right after.
+5. **Pre-merge checklist** (all of it, then merge only on the owner's word «сливай» and after `git merge-base --is-ancestor origin/main origin/<branch>`):
+   - `tools/button-audit.js` on every affected tab/sheet in uk, ru, en + manual clicks; zero `pageerror`;
+   - Telegram «Back» on every new or changed screen and sheet: it returns one step, never closes the mini app by accident;
+   - screens with inputs checked with the keyboard open (Million keyboard and native): fields and bottom bars are not covered;
+   - old saved data opens (rule 1); texts fit in all three languages (rule 3);
+   - version stamp set to the current Kyiv time; no temp files, tokens or secrets in the diff;
+   - after the merge: GitHub Pages workflow finished and the live page shows the new stamp.
+6. **Report at the end of every task:** what changed, which screens and languages were checked, the final version stamp (DD.MM · HH:MM Kyiv),
+   known limits/risks, and the note «if the old version still shows, close and reopen the mini app» (Telegram WebView caches pages).
+7. **The owner cannot open claude.ai artifacts on his iPhone** («This browser isn't supported»): designs, docs and canvases always go to the chat
+   as PNG pictures (long screens cut to phone height) or plain text as well as the link.
 
 ## Product policy (owner, 20.11)
 Million is (1) a smart, evidence-based navigator for the first workouts — it helps a beginner start safely
