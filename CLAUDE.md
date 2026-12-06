@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 14:17"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 15:10"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -431,6 +431,12 @@ two-tap delete (`lbdel`). Adding (`lbadd` → `LbAV`): «📎 Фото, скри
 ✕ / «＋ Показник», name fields auto-grow via `NMS`) → `lbsave`; «✍️ Ввести вручну» opens the same sheet empty. Bug 06.12 (owner: «Зберегти» added empty rows): «＋ Показник» sat right above «Зберегти» and auto-focused the new
 row, so the keyboard + scroll put it under the finger again; now a sticky bar `.lbeb` («N показн.» + «Зберегти») under the title, a small right-aligned «＋ Показник» (`.lbrar`)
 far from the bottom «Зберегти», `lbra` never focuses and never adds a second empty row. Empty rows are dropped on save. Recognition only inside Telegram (`Ot && ht`). Disclaimer `LbDis` on every view.
+Many files at once (bug 06.12: 20 sheets of different dates all landed in ONE study dated by the first sheet, and repeats were dropped): `LbFiles` reads up to 24 pages,
+groups them by the date of each page (a page without a date takes the last date of the same file; none → own group flagged `nd`), one review per date in date order
+(`o.lbq` queue, «Аналіз i з N · date · lab», «Далі →» / «Зберегти всі (N)» `lbsaveall`; dateless groups always stop for a date). `LbPut` merges into an existing study
+with the same date + lab (same marker replaced). Server limit 60 pages a day. Markers are matched across labs by `LbCan` (regex over name + server key → canonical key:
+alt, ast, hdl, ldl, hemoglobin, wbc, neutrophils, esr …; % vs absolute split by unit) and units by `LbU` (Од/л = IU/L = u/l, Г/л = gpt/L = 10^9/l, мкОд/мл = µIU/mL …);
+hemoglobin and MCHC also convert g/dL ×10.
 Lab name (owner 06.12 «норма какой лаборатории?»): studies keep `lab` (server returns it from the sheet, field «Лабораторія» `#lbl` in the review sheet, ≤40 chars,
 snapshot `lb` item [d, it, lab]); study header «date · lab · N», the sheet says «Норма <lab or «з бланка»> · date: range», every result row shows «lab · норма lo – hi»,
 and when ranges of the marker differ by >2 % `.lbnn` explains: chart zones = latest test, each status = its own sheet.
