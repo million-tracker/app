@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 19:21"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 19:23"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -33,7 +33,11 @@ which version is live.
 7. **The owner cannot open claude.ai artifacts on his iPhone** («This browser isn't supported»): designs, docs and canvases always go to the chat
    as PNG pictures (long screens cut to phone height) or plain text as well as the link.
 
-## Product policy (owner, 20.11)
+## No DOM mutation loops (bug 06.12, screen scrolled by itself)
+The width fitter of set inputs (`miFit`/`miAll`, hidden measuring span `#misp` in `body`) is driven by a MutationObserver on `body`; writing the span's text
+used to trigger that observer again → `miAll` + the textarea auto-grow `G0`/`jd` (height auto → px on every `textarea.cin`/`.nmf`) ran on EVERY frame.
+On iOS this made the plan editor scroll by itself (owner video 06.12). Now both observers ignore mutations of `#misp`, `miFit` writes text/width only when
+they change, and `jd` skips a textarea whose value and width did not change (`t._jv`). Any new MutationObserver must not react to its own writes.## Product policy (owner, 20.11)
 Million is (1) a smart, evidence-based navigator for the first workouts — it helps a beginner start safely
 and collect real statistics; it does not replace the person's own judgment or proper technique; and
 (2) a full coach ↔ client ecosystem with gym geolocation and deep analytics.
