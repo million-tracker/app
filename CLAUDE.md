@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 16:00"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 17:32"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -453,6 +453,18 @@ the client's own studies only from the snapshot; the snapshot `lb` is built from
 Checked 06.12: own study never shows in a client view, client study never in the own view or in the coach's snapshot.
 Bug fixed with it (06.12): a second `function ShP` (short-version sheet, 04.12) overrode the snapshot sender `ShP`, so since app #239 no access snapshot / coach notification
 was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (check with a duplicate scan).
+
+## «Розбір аналізів» — review of lab results by rules (owner 06.12)
+Rule-based, no AI (owner picked «правила з довідника»), content = the doc «Довідник аналізів крові для спортсмена» (project). Card `LbAdv(M)` at the top of
+the «Аналізи» tab (own and client view, above «Дослідження / Всі показники»): «За останніми результатами: поза нормою — N, у нормі — M», items `.lbai` sorted by
+priority (`.lbp3` red = urgent flag, `.lbp2` orange = out of range / warning, `.lbp1` accent = info), 4 shown, «Показати все (N)» (`lbadv` toggles `o.lbadv`),
+«Поєднання» (combos), footer «підказка за правилами… не діагноз». Tap = `lbm`. Marker sheet `LbMV` gets `LbInfo(m,M)` («Що це», «На що звернути увагу», «Як здавати», «Джерело»).
+Data: `LBK` (per canonical key `LbBase(m)`: w/hi/lo/t as [ru, uk, en] + source `s`), `LBXT` (combos: muscle vs liver by GGT, no GGT, dehydration, Hb/Hct + HDL/LDL,
+iron, B12, ferritin+CRP, ferritin+ALT, creatinine±urea, TSH, metabolic, testosterone+prolactin), `LbFlags` (guideline thresholds even inside the lab range: Hct ≥54 %,
+ferritin <35 / 35–50 for athletes, ALT >5×, amylase >3×, LDL ≥4.9 / >3.0, fasting glucose 5.6/7.0, CRP >10 / 3–10, TG >10, PSA >4), `LBAU` UI strings, `LT()` picks the language by `Q`.
+`LbAdvD` = latest result per marker, only markers whose latest date is within 365 days of the newest study; % counts are replaced by absolute ones. Status always from
+the lab's own range (`LbSt`); a marker without a `LBK` entry gets the generic line. New marker → add to `LBK` in all 3 languages with a source; never promise treatment,
+never advise drugs or doses. Help `ci.lab` mentions the review.
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
