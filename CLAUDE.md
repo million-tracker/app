@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="05.12 · 20:15"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 13:30"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -414,6 +414,21 @@ button «🔕 Не отримувати питання» `csqoff:<id>`). Publish
 тренера» in `CsView` (not for the coach / the client) → `csask` → `CsAskV` → `/api/case/ask {id, q}` (5–500 chars; the asker needs a @username so the
 client can reply; one question per case per 7 days `csq:<id>:<uid>`). The bot sends the client the question with the asker's name/@username and a
 «Відповісти» url button. Privacy section 3 lists it.
+
+## «Аналізи» — lab results tab (owner 06.12, free for everyone)
+Fifth tab in the bottom bar after «Прогрес» (`data-x="lab"`, grid of 5 in `#lbcss`), render `LbV()`; help `ci.lab`. Data: own studies `LB` = `nt` key `labs`
+`[{id, d:"YYYY-MM-DD", it:[[name, key, value, unit, lo, hi]]}]` (`LbL`; demo set `LbDemo` only while `o.demo` and empty, marked `_demo`, never edited or sent).
+Markers are merged across studies by `LbKey` (canonical key from the server, e.g. `prolactin`, + unit; manual rows without a key borrow the key of a row with the same
+name + unit, `M._a`), so different units stay separate charts. Status from the lab's own range of that result: `LbSt` → «Надлишок» orange / «В нормі» green / «Нестача» blue
+(3-segment indicator `.lbi`). Views: «Дослідження» (by date, «Змінити» → `lbed`) and «Всі показники» (latest per marker). Tap = `lbm` → sheet `LbMV`: big value, status · date,
+SVG chart `LbCh` (zones above/below the latest range, dashed range lines, value pills coloured by status, scrolls to the newest point), «Норма лабораторії», all results with
+two-tap delete (`lbdel`). Adding (`lbadd` → `LbAV`): «📎 Фото, скриншот або PDF» (`#lbf`, multiple; PDF pages drawn with pdf.js 3.11.174 from jsdelivr, ≤6 pages, ≤8 pages total)
+→ `POST /api/labs/read {img, l}` per page (server: Workers AI, image not stored, no name/birth date returned, 30 pages a day) → review sheet `LbEV` (date required, every row editable,
+✕ / «＋ Показник», name fields auto-grow via `NMS`) → `lbsave`; «✍️ Ввести вручну» opens the same sheet empty. Recognition only inside Telegram (`Ot && ht`). Disclaimer `LbDis` on every view.
+Coach: client card → Прогрес → tile «Аналізи» (`cllab`, `o.lwho`) shows the client's studies from the access snapshot (`zc` → `lb`, 12 latest, trimmed to fit, «від клієнта»,
+read-only) plus studies the coach added himself (`CLB` = `nt` key `clab` {client lowercase: [studies]}, «додали ви», editable). Privacy sections 2, 3 and 5 describe it.
+Bug fixed with it (06.12): a second `function ShP` (short-version sheet, 04.12) overrode the snapshot sender `ShP`, so since app #239 no access snapshot / coach notification
+was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (check with a duplicate scan).
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
