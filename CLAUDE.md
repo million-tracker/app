@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 01:30"`
+It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 01:46"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -518,6 +518,10 @@ was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (ch
   testosterone (pg/mL), estradiol, vitamin D, cortisol, creatinine, hemoglobin (mmol/L). HbA1c % ↔ mmol/mol is NOT linear — not in `LBC`.
   `LbU` normalises мМО/л → miu/l and мкМО/мл → uiu/ml; labels in `LBUL`. The unit switch `.lbus` lists every unit of the marker, 3 per row.
 - «‹ Назад» (`.lbbk`, `close`) at the top of the marker sheet `LbMV` and the add sheet `LbAV`.
+- Duplicates by unit spelling (bug 07.12: two СОЭ, ALT, AST, three bilirubin / TSH / RBC): `LbU` now maps Od/l·Ед/л → u/l, mkmol → umol, мкд/мкед → uiu,
+  mU/L → miu/l, мм/рок → mm/h, т/л · Т/l → 10^12/l, Г/l → 10^9/l, 10*12 → 10^12. `LbUE(it,k0)` = effective unit: unitless markers (atherogenic_index, nlr,
+  psa_index) ignore the unit; «mmol/L» on a µmol/L marker with a value ≥ 1 (bilirubin 17,8, creatinine 133) is a sheet/OCR mislabel and is read as µmol/L.
+  Markers without conversion show a clean label `LBUP` (мм/год, Од/л, ×10¹²/л …) instead of the raw sheet text.
 - Chart zone labels («Вище норми» / «Норма» / «Нижче норми») never cover a value pill (bug 07.12): `LbCh` collects them in `ZL`, builds the pill/point boxes `B`
   and tries positions (zone middle / top / bottom × right / left / centre) until one is free; with no free spot the label is skipped.
 
