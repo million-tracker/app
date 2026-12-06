@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 17:52"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 18:15"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -469,6 +469,18 @@ ferritin <35 / 35–50 for athletes, ALT >5×, amylase >3×, LDL ≥4.9 / >3.0, 
 `LbAdvD` = latest result per marker, only markers whose latest date is within 365 days of the newest study; % counts are replaced by absolute ones. Status always from
 the lab's own range (`LbSt`); a marker without a `LBK` entry gets the generic line. New marker → add to `LBK` in all 3 languages with a source; never promise treatment,
 never advise drugs or doses. Help `ci.lab` mentions the review.
+
+## «Аналізи» redesign (owner 06.12, from the Claude Design mockup «Million — Аналізи: новий інтерфейс»)
+Tab: compact header `.lbhd` («Аналізи» + pill «＋ Додати» `lbadd`), then `LbAdv(M)`: summary `.lbsum` (counts above / below / normal of the latest results +
+proportion bar), red banner `.lburg` for each priority-3 flag (≤2, tap = `lbm`), «Поза нормою» cards `.lboc` (short name `LbNm`, system, trend arrow `LbTr`
+vs the previous result, value, range bar `LbBar` = lab range in green + dot, «норма …», «поза нормою в N з M»), 4 shown + «Показати всі N» (`lbadv`),
+«Поєднання показників» `.lbcmb` (2 shown + «Ще N» `lbcm`). Segment of 3 (`o.lsec`): «За системами» `sys` (default, `LbSys`: groups `LBG` blood / inflammation
+and iron / liver / kidneys / sugar and lipids / hormones and vitamins / other, rows `.lbrw`), «За датами» `st` (`LbStd`: collapsible studies, newest open,
+`lbop` toggles `o.lbop`, «Змінити» inside), «А–Я» `all` (old cards). Short names per canonical key in `LBN` [ru, uk, en, group]; % white-cell counts get « %».
+Status words «Вище норми / Нижче норми / В нормі» (`LBST`, also the chart zones). Marker sheet: short name + «на бланку: «…»», value card `.lbval`
+(coloured value, badge «Вище норми ×2,7» when ≥1.5× the upper limit, date · lab · norm, big range bar), chart, then `LbInfo` = «Що робити» numbered
+steps (status text, flags, combos, how to test) + «Що це за показник» (`details`, source). UI strings `LBU2`. The owner's iPhone cannot open claude.ai
+artifacts: always send designs as PNG pictures in the chat too.
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
