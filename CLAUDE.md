@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 22:55"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 23:23"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -338,6 +338,11 @@ when there is one, otherwise keeps the sets. `paddnew` uses `tp` too.
 No trial weights for a coach's client (owner 01.12): if the client has a coach, every weight is set by the coach; a weight the
 client has no result for stays 0. «Million складе» for a client (`Ec`: `lr=lq||(t.who?0:gTW…)`), «Складу сам» (`NcL`, `AutoW`)
 skip `BwS`/`gTW` when `who` is set. Own programs keep the trial weights by body weight.
+
+## Body weight to 0.1 kg (bug 06.12, owner: «100 кг 100 г»)
+Body weight was saved to 0.1 kg (`msave`) but shown through the plate rounding `bt`/`WR` (100.1 → 100.0, deltas of 0.1 → 0). Every body-weight
+display (measurement history `Kl`/`Ya`/deltas, Progress weight card and chart, tiles «Body», weekly/goal lines, `od`, `kd`) now uses `BwR` (plain number,
+no plate rounding). Working weights of exercises keep `bt`/`WR`. Stored data unchanged.
 
 ## Dumbbells: weight of one dumbbell, step 1 kg (owner 02.12)
 Dumbbell exercises (`DBK`: fr gs drdl dbp idb dsp drow lun lat2 bc hcurl otd bss stu, plus any name with «гантел»/«dumbbell», `DbN`)
