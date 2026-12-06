@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 18:49"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 19:21"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -142,6 +142,7 @@ Auto mode (`on()`): after the form (and the «Пульс для кардіо» c
 (`gshow` → `o._gok=1`, haptic ok, toast «✅ Програма готова», scroll to the card `.gok` «✅ Програма готова — Перевірте тренування нижче й додайте
 їх у календар кнопкою внизу»), then «Тиждень 1» and «Додати в календар» as before. `genopen` resets `o._gok`, so every open starts with the form.
 «Складу сам» (`uh`) is unchanged: the plan there is the form itself.
+One training day a week is allowed in both generator modes (owner 06.12; bug: picking 1 day set `days=2` and the check «Оберіть стільки днів…: 2» blocked saving): `gwd` keeps `days = max(1, wd.length)`, `uh`/`gman` set `days = wd.length`. With 1 day the auto split is Full body A/B alternating week by week (`ll`: `n<=2`), the weekly volume card shows the honest lower range.
 
 ## Coach's tips in the program generator (owner 03.12)
 `sh(t,e)` returns items `{g, s}`: `g` = section (0 «Тренування та навантаження», 1 «Відновлення та щоденна активність», 2 «Контроль прогресу», 3 «Здоров’я» — health chips),
