@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 20:48"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 21:55"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -157,6 +157,13 @@ showed the old template while the hub tile already counted the new one. Now `vl`
 ids, names, items; saved in `tb_gen` and the client profile) and reloads when the plans changed; an unsaved draft is kept while the plans are the same.
 `gman` sets `based`/`bsig` to the plans it just wrote. `ml` dedupes template days by the generator day `gd` (else by name without «Тиж. N ·»):
 two days with the same auto name («Квадрицепс») no longer merge, and a 4-week auto program gives its 3 days, not 10 week copies.
+
+## The app never edits a coach's program for a client (owner 06.12)
+Owner rule: «Приложение не должно само вносить никаких правок в программу клиента, которую написал тренер. Приложение не участвует в процессах между
+тренером и клиентом». `AutoW` (runs on every render of the generator) used to fill exercises with weight 0 from the client's last workout (`HWs` — it
+replaced the sets, so «Прес 3×0» became «1 × 50×28 · вага з тренування …») and to rename auto-named days after their muscles. For a client program
+(`who != null`) it now does neither; the «Клієнт минулого разу» line stays as information only. Own programs keep both helpers.
+Sets already auto-filled before 06.12 cannot be restored automatically (they carry `src` and the label «вага з тренування …»).
 
 ## Coach's tips in the program generator (owner 03.12)
 `sh(t,e)` returns items `{g, s}`: `g` = section (0 «Тренування та навантаження», 1 «Відновлення та щоденна активність», 2 «Контроль прогресу», 3 «Здоров’я» — health chips),
