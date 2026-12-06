@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 00:35"`
+It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 01:22"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -508,6 +508,16 @@ the client's own studies only from the snapshot; the snapshot `lb` is built from
 Checked 06.12: own study never shows in a client view, client study never in the own view or in the coach's snapshot.
 Bug fixed with it (06.12): a second `function ShP` (short-version sheet, 04.12) overrode the snapshot sender `ShP`, so since app #239 no access snapshot / coach notification
 was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (check with a duplicate scan).
+
+## Lab markers and units (owner 07.12)
+- HbA1c is its own marker `hba1c` (first rule of `LBCAN`: глікован/гликир/glycat/HbA1c/A1c), short name in `LBN`, text in `LBK` (ADA), flags 5.7–6.4 % / ≥6.5 %.
+  Before 07.12 «Глікований гемоглобін 5,33 %» matched the hemoglobin rule, so the tab showed two «Гемоглобін». Old studies remap on render (key is computed, data unchanged).
+- DHT (`dht`: дигідротестостерон/dihydrotest/DHT/ДГТ) is no longer merged into testosterone (`LBCAN` rule before testosterone, `LbCK` checks `dihydro` first).
+- More units (`LBC`, base unit + multiplicative factors; `LbCK` maps server keys): DHT, free testosterone, progesterone, prolactin (mIU/L ×0.0472 = WHO IS 84/500, approximate),
+  TSH µIU/mL = mIU/L, free T4/T3, DHEA-S, insulin, urea, uric acid, bilirubin, total protein, albumin, CRP, ferritin, iron, B12, folate, calcium, magnesium, + extra units for
+  testosterone (pg/mL), estradiol, vitamin D, cortisol, creatinine, hemoglobin (mmol/L). HbA1c % ↔ mmol/mol is NOT linear — not in `LBC`.
+  `LbU` normalises мМО/л → miu/l and мкМО/мл → uiu/ml; labels in `LBUL`. The unit switch `.lbus` lists every unit of the marker, 3 per row.
+- «‹ Назад» (`.lbbk`, `close`) at the top of the marker sheet `LbMV` and the add sheet `LbAV`.
 
 ## «Розбір аналізів» — review of lab results by rules (owner 06.12)
 Rule-based, no AI (owner picked «правила з довідника»), content = the doc «Довідник аналізів крові для спортсмена» (project). Card `LbAdv(M)` at the top of
