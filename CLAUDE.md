@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 01:22"`
+It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 01:30"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -518,6 +518,8 @@ was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (ch
   testosterone (pg/mL), estradiol, vitamin D, cortisol, creatinine, hemoglobin (mmol/L). HbA1c % ↔ mmol/mol is NOT linear — not in `LBC`.
   `LbU` normalises мМО/л → miu/l and мкМО/мл → uiu/ml; labels in `LBUL`. The unit switch `.lbus` lists every unit of the marker, 3 per row.
 - «‹ Назад» (`.lbbk`, `close`) at the top of the marker sheet `LbMV` and the add sheet `LbAV`.
+- Chart zone labels («Вище норми» / «Норма» / «Нижче норми») never cover a value pill (bug 07.12): `LbCh` collects them in `ZL`, builds the pill/point boxes `B`
+  and tries positions (zone middle / top / bottom × right / left / centre) until one is free; with no free spot the label is skipped.
 
 ## «Розбір аналізів» — review of lab results by rules (owner 06.12)
 Rule-based, no AI (owner picked «правила з довідника»), content = the doc «Довідник аналізів крові для спортсмена» (project). Card `LbAdv(M)` at the top of
