@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 14:11"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 14:17"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -431,6 +431,9 @@ two-tap delete (`lbdel`). Adding (`lbadd` → `LbAV`): «📎 Фото, скри
 ✕ / «＋ Показник», name fields auto-grow via `NMS`) → `lbsave`; «✍️ Ввести вручну» opens the same sheet empty. Bug 06.12 (owner: «Зберегти» added empty rows): «＋ Показник» sat right above «Зберегти» and auto-focused the new
 row, so the keyboard + scroll put it under the finger again; now a sticky bar `.lbeb` («N показн.» + «Зберегти») under the title, a small right-aligned «＋ Показник» (`.lbrar`)
 far from the bottom «Зберегти», `lbra` never focuses and never adds a second empty row. Empty rows are dropped on save. Recognition only inside Telegram (`Ot && ht`). Disclaimer `LbDis` on every view.
+Lab name (owner 06.12 «норма какой лаборатории?»): studies keep `lab` (server returns it from the sheet, field «Лабораторія» `#lbl` in the review sheet, ≤40 chars,
+snapshot `lb` item [d, it, lab]); study header «date · lab · N», the sheet says «Норма <lab or «з бланка»> · date: range», every result row shows «lab · норма lo – hi»,
+and when ranges of the marker differ by >2 % `.lbnn` explains: chart zones = latest test, each status = its own sheet.
 Coach: client card → Прогрес → tile «Аналізи» (`cllab`, `o.lwho`) shows the client's studies from the access snapshot (`zc` → `lb`, 12 latest, trimmed to fit, «від клієнта»,
 read-only) plus studies the coach added himself (`CLB` = `nt` key `clab` {client lowercase: [studies]}, «додали ви», editable). Privacy sections 2, 3 and 5 describe it.
 Bug fixed with it (06.12): a second `function ShP` (short-version sheet, 04.12) overrode the snapshot sender `ShP`, so since app #239 no access snapshot / coach notification
