@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 21:53"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 22:55"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -195,7 +195,7 @@ Self check: main screen «Для себе» → tile `mywell` (bottom row, left,
 
 ## Free tier (no subscription, `LK()`; owner 28.11)
 Gate: `LkB` (global click filter). Locked: History tab + `hday`/`calopen`/`clreps` (render guard sends `o.tab` back to train),
-Progress tab unless the user has a coach (`Rs()`). With a coach: own charts and analysis open, but meta-analysis
+Progress tab unless the user has a coach (`Rs()`). Measurements («Замеры», `madd`) are free for a user who has a coach AND opened coach access (`Rs() && HSh()`, owner 06.12); otherwise `madd` opens the tariffs. With a coach: own charts and analysis open, but meta-analysis
 recommendations are hidden (lock note in `MetaC`) and own wellbeing is not shown in charts/meta.
 Self wellbeing check: the form is free; «Узнать результат» (`mwsave`) saves the answers and opens the tariffs sheet;
 `MWv` shows a lock note instead of the result.
