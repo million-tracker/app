@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 17:32"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 17:52"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -439,7 +439,11 @@ far from the bottom «Зберегти», `lbra` never focuses and never adds a 
 Many files at once (bug 06.12: 20 sheets of different dates all landed in ONE study dated by the first sheet, and repeats were dropped): `LbFiles` reads up to 24 pages,
 groups them by the date of each page (a page without a date takes the last date of the same file; none → own group flagged `nd`), one review per date in date order
 (`o.lbq` queue, «Аналіз i з N · date · lab», «Далі →» / «Зберегти всі (N)» `lbsaveall`; dateless groups always stop for a date). `LbPut` merges into an existing study
-with the same date + lab (same marker replaced). Server limit 60 pages a day. Markers are matched across labs by `LbCan` (regex over name + server key → canonical key:
+with the same date + lab (same marker replaced). Server limit 60 pages a day (none for the owner, api #193). Tall screenshots (h > 1.6 w, e.g. two PDF pages in one phone screenshot) are cut into
+overlapping tiles (`LbImg`: tile height 1.3 w, step 85 %), each read as its own page at full width; up to 60 pages per upload, read 3 at a time.
+Bug 06.12 (owner: ALT showed 2 results of many): dateless pages of DIFFERENT files went into one shared group and duplicates of the same marker were
+dropped. Now a dateless page takes the date (and lab) of the nearest dated page of the SAME file; a file with no date at all is its own review;
+groups are keyed by date + lab (`LbLK` = transliterated lab name, so «Діла» = «Dila», «Сінево» = «Synevo»), and `LbPut` merges by date + `LbLK`. Markers are matched across labs by `LbCan` (regex over name + server key → canonical key:
 alt, ast, hdl, ldl, hemoglobin, wbc, neutrophils, esr …; % vs absolute split by unit) and units by `LbU` (Од/л = IU/L = u/l, Г/л = gpt/L = 10^9/l, мкОд/мл = µIU/mL …);
 hemoglobin and MCHC also convert g/dL ×10.
 Lab name (owner 06.12 «норма какой лаборатории?»): studies keep `lab` (server returns it from the sheet, field «Лабораторія» `#lbl` in the review sheet, ≤40 chars,
