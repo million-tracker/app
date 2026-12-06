@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 23:23"`
+It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 00:07"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -481,17 +481,17 @@ Units are normalised by `LbU` (нмоль/л = nmol/L …). Values and ranges ar
 «на бланку: 9,65 нг/мл» under the date. Markers without a factor (e.g. prolactin, where mIU/L depends on the lab standard) stay one chart per unit. Status from the lab's own range of that result: `LbSt` → «Надлишок» orange / «В нормі» green / «Нестача» blue
 (3-segment indicator `.lbi`). Views: «Дослідження» (by date, «Змінити» → `lbed`) and «Всі показники» (latest per marker). Tap = `lbm` → sheet `LbMV`: big value, status · date,
 SVG chart `LbCh` (zones above/below the latest range, dashed range lines, value pills coloured by status, scrolls to the newest point), «Норма лабораторії», all results with
-two-tap delete (`lbdel`). Adding (`lbadd` → `LbAV`): «📎 Фото, скриншот або PDF» (`#lbf`, multiple; PDF pages drawn with pdf.js 3.11.174 from jsdelivr, ≤6 pages, ≤8 pages total)
+two-tap delete (`lbdel`). Adding (`lbadd` → `LbAV`): «📎 Фото, скриншот або PDF» (`#lbf`, multiple; PDF pages drawn with pdf.js 3.11.174 from jsdelivr, ≤150 pages)
 → `POST /api/labs/read {img, l}` per page (server: Workers AI, image not stored, no name/birth date returned, 30 pages a day) → review sheet `LbEV` (date required, every row editable,
 ✕ / «＋ Показник», name fields auto-grow via `NMS`) → `lbsave`; «✍️ Ввести вручну» opens the same sheet empty. Bug 06.12 (owner: «Зберегти» added empty rows): «＋ Показник» sat right above «Зберегти» and auto-focused the new
 row, so the keyboard + scroll put it under the finger again; now a sticky bar `.lbeb` («N показн.» + «Зберегти») under the title, a small right-aligned «＋ Показник» (`.lbrar`)
 far from the bottom «Зберегти», `lbra` never focuses and never adds a second empty row. Empty rows are dropped on save. Recognition only inside Telegram (`Ot && ht`). Disclaimer `LbDis` on every view.
 «🗑 Видалити всі аналізи» (owner 06.12) at the bottom of the own lab tab (`lbclr`, two taps, not for demo or a client view): clears `LB`, saves, the next snapshot carries none.
-Many files at once (bug 06.12: 20 sheets of different dates all landed in ONE study dated by the first sheet, and repeats were dropped): `LbFiles` reads up to 24 pages,
+Many files at once (bug 06.12: 20 sheets of different dates all landed in ONE study dated by the first sheet, and repeats were dropped): `LbFiles` reads up to 150 pages,
 groups them by the date of each page (a page without a date takes the last date of the same file; none → own group flagged `nd`), one review per date in date order
 (`o.lbq` queue, «Аналіз i з N · date · lab», «Далі →» / «Зберегти всі (N)» `lbsaveall`; dateless groups always stop for a date). `LbPut` merges into an existing study
-with the same date + lab (same marker replaced). Server limit 60 pages a day (none for the owner, api #193). Tall screenshots (h > 1.6 w, e.g. two PDF pages in one phone screenshot) are cut into
-overlapping tiles (`LbImg`: tile height 1.3 w, step 85 %), each read as its own page at full width; up to 60 pages per upload, read 3 at a time.
+with the same date + lab (same marker replaced). Server limit 150 pages a day for everyone (owner 06.12, was 60; none for the owner, api #193). Tall screenshots (h > 1.6 w, e.g. two PDF pages in one phone screenshot) are cut into
+overlapping tiles (`LbImg`: tile height 1.3 w, step 85 %), each read as its own page at full width; up to 150 pages per upload, read 3 at a time; each page image is dropped right after its request (`P[i].im=null`) to save memory.
 Bug 06.12 (owner: ALT showed 2 results of many): dateless pages of DIFFERENT files went into one shared group and duplicates of the same marker were
 dropped. Now a dateless page takes the date (and lab) of the nearest dated page of the SAME file; a file with no date at all is its own review;
 groups are keyed by date + lab (`LbLK` = transliterated lab name, so «Діла» = «Dila», «Сінево» = «Synevo»), and `LbPut` merges by date + `LbLK`. Markers are matched across labs by `LbCan` (regex over name + server key → canonical key:
