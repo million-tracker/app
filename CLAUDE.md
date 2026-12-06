@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 20:48"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 21:27"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -157,6 +157,10 @@ showed the old template while the hub tile already counted the new one. Now `vl`
 ids, names, items; saved in `tb_gen` and the client profile) and reloads when the plans changed; an unsaved draft is kept while the plans are the same.
 `gman` sets `based`/`bsig` to the plans it just wrote. `ml` dedupes template days by the generator day `gd` (else by name without «Тиж. N ·»):
 two days with the same auto name («Квадрицепс») no longer merge, and a 4-week auto program gives its 3 days, not 10 week copies.
+Weekly plans (owner 06.12: the coach writes one week, the client does it, next week a new week): with no running program `ml` takes the most recent
+source — the plans of the last 28 days without `gen` or the last generator program, whichever ends later — and every template day is its LATEST
+version (nearest future undone if planned, else the most recent past). Before 06.12 it kept the OLDEST plan of each name in the 28 days, so «Складу сам»
+showed an exercise from 2–3 weeks ago (owner: «Жим сидячи» became «Жим … на плечі 80×5»). Weekdays come from the chosen days.
 
 ## Coach's tips in the program generator (owner 03.12)
 `sh(t,e)` returns items `{g, s}`: `g` = section (0 «Тренування та навантаження», 1 «Відновлення та щоденна активність», 2 «Контроль прогресу», 3 «Здоров’я» — health chips),
