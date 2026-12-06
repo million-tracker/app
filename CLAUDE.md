@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 13:30"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 13:42"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -418,8 +418,12 @@ client can reply; one question per case per 7 days `csq:<id>:<uid>`). The bot se
 ## «Аналізи» — lab results tab (owner 06.12, free for everyone)
 Fifth tab in the bottom bar after «Прогрес» (`data-x="lab"`, grid of 5 in `#lbcss`), render `LbV()`; help `ci.lab`. Data: own studies `LB` = `nt` key `labs`
 `[{id, d:"YYYY-MM-DD", it:[[name, key, value, unit, lo, hi]]}]` (`LbL`; demo set `LbDemo` only while `o.demo` and empty, marked `_demo`, never edited or sent).
-Markers are merged across studies by `LbKey` (canonical key from the server, e.g. `prolactin`, + unit; manual rows without a key borrow the key of a row with the same
-name + unit, `M._a`), so different units stay separate charts. Status from the lab's own range of that result: `LbSt` → «Надлишок» orange / «В нормі» green / «Нестача» blue
+Markers are merged across studies by `LbKey` (canonical key from the server, e.g. `prolactin`; manual rows without a key borrow the key of a row with the same name, `M._a`).
+One marker = one chart in any unit (owner 06.12, «как кг/лб»): `LBC` = convertible markers (key via `LbCK`) → base unit + factors (testosterone ng/mL ×3.467, ng/dL ×0.03467;
+vitamin D ng/mL ×2.496; estradiol pg/mL→pmol/L ×3.671; cortisol, DHEA, glucose, cholesterol/LDL/HDL ×0.0259, triglycerides ×0.0113, creatinine mg/dL→µmol/L ×88.4; Mayo/MSD SI tables).
+Units are normalised by `LbU` (нмоль/л = nmol/L …). Values and ranges are kept in the base unit; the sheet shows a unit switch `.lbus` (`lbu`, choice per marker in
+`localStorage.tb_lbu`, default = unit of the latest result); `LbPD` shows the original number when the unit matches, otherwise the converted one rounded (`LbR`) with
+«на бланку: 9,65 нг/мл» under the date. Markers without a factor (e.g. prolactin, where mIU/L depends on the lab standard) stay one chart per unit. Status from the lab's own range of that result: `LbSt` → «Надлишок» orange / «В нормі» green / «Нестача» blue
 (3-segment indicator `.lbi`). Views: «Дослідження» (by date, «Змінити» → `lbed`) and «Всі показники» (latest per marker). Tap = `lbm` → sheet `LbMV`: big value, status · date,
 SVG chart `LbCh` (zones above/below the latest range, dashed range lines, value pills coloured by status, scrolls to the newest point), «Норма лабораторії», all results with
 two-tap delete (`lbdel`). Adding (`lbadd` → `LbAV`): «📎 Фото, скриншот або PDF» (`#lbf`, multiple; PDF pages drawn with pdf.js 3.11.174 from jsdelivr, ≤6 pages, ≤8 pages total)
