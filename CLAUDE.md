@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 19:23"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 20:43"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -147,6 +147,14 @@ Auto mode (`on()`): after the form (and the «Пульс для кардіо» c
 їх у календар кнопкою внизу»), then «Тиждень 1» and «Додати в календар» as before. `genopen` resets `o._gok`, so every open starts with the form.
 «Складу сам» (`uh`) is unchanged: the plan there is the form itself.
 One training day a week is allowed in both generator modes (owner 06.12; bug: picking 1 day set `days=2` and the check «Оберіть стільки днів…: 2» blocked saving): `gwd` keeps `days = max(1, wd.length)`, `uh`/`gman` set `days = wd.length`. With 1 day the auto split is Full body A/B alternating week by week (`ll`: `n<=2`), the weekly volume card shows the honest lower range.
+
+## «Складу сам» always opens the current program (bug 06.12, owner: «показує стару програму»)
+«Складу сам» builds its template from the person's current plans (`vl` → `ml`), then keeps the draft in the generator profile (`based`).
+Before 06.12 it never re-read the plans once `based` was set, so after a new program («Million складе», a calendar edit or another save) the editor
+showed the old template while the hub tile already counted the new one. Now `vl` remembers a signature of the plans it used (`bsig` = `BSg(ml())`:
+ids, names, items; saved in `tb_gen` and the client profile) and reloads when the plans changed; an unsaved draft is kept while the plans are the same.
+`gman` sets `based`/`bsig` to the plans it just wrote. `ml` dedupes template days by the generator day `gd` (else by name without «Тиж. N ·»):
+two days with the same auto name («Квадрицепс») no longer merge, and a 4-week auto program gives its 3 days, not 10 week copies.
 
 ## Coach's tips in the program generator (owner 03.12)
 `sh(t,e)` returns items `{g, s}`: `g` = section (0 «Тренування та навантаження», 1 «Відновлення та щоденна активність», 2 «Контроль прогресу», 3 «Здоров’я» — health chips),
