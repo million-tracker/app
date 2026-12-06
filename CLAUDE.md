@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 21:27"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 21:53"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -162,7 +162,12 @@ source — the plans of the last 28 days without `gen` or the last generator pro
 version (nearest future undone if planned, else the most recent past). Before 06.12 it kept the OLDEST plan of each name in the 28 days, so «Складу сам»
 showed an exercise from 2–3 weeks ago (owner: «Жим сидячи» became «Жим … на плечі 80×5»). Weekdays come from the chosen days.
 
-## Coach's tips in the program generator (owner 03.12)
+## The app never edits a coach's program for a client (owner 06.12)
+Owner rule: «Приложение не должно само вносить никаких правок в программу клиента, которую написал тренер. Приложение не участвует в процессах между
+тренером и клиентом». `AutoW` (runs on every render of the generator) used to fill exercises with weight 0 from the client's last workout (`HWs` — it
+replaced the sets, so «Прес 3×0» became «1 × 50×28 · вага з тренування …») and to rename auto-named days after their muscles. For a client program
+(`who != null`) it now does neither; the «Клієнт минулого разу» line stays as information only. Own programs keep both helpers.
+Sets already auto-filled before 06.12 cannot be restored automatically (they carry `src` and the label «вага з тренування …»).## Coach's tips in the program generator (owner 03.12)
 `sh(t,e)` returns items `{g, s}`: `g` = section (0 «Тренування та навантаження», 1 «Відновлення та щоденна активність», 2 «Контроль прогресу», 3 «Здоров’я» — health chips),
 `s` = «Label: text»; the renderer in `on()` groups by section (`.ctg`, heading `.ctgh`, empty sections hidden) and makes the part before the first «: » bold.
 One item per topic (no repeats of steps/water/sleep): water for all, sleep for all (loss text differs), steps only for loss (8–10k) and dry (10–12k);
