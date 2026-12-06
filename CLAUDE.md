@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 15:15"`
+It is a hardcoded constant in `index.html`, currently `const Hi="06.12 · 16:00"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -240,6 +240,10 @@ to the owner, link plans/reports/menus (`/api/mplan/put`, 180 days). Health mark
 `nauka.html` — public list of sources (uk + en, no code names), linked from privacy section 5.
 Content follows the project doc «Научная-база-алгоритмов»; when a hint gets a new source, add it to both #uk and #en.
 
+## Coach access chip next to the client name (owner 06.12)
+Client card header (`sn`) shows `ClAcc(t)` under the name: access on → green «● Доступ відкрито · <updated>» (tap = section «Оплата/Інше» with the full access row);
+no access → amber «● Немає доступу» + «📩 Запросити» (`shask`); the server said the link is gone (`Pe[..].gone`) → «Доступ закрито» + «Запросити».
+
 ## Coach ↔ client data isolation (audit 01.12)
 Rule (owner): the coach's weights never reach a client's program, a client's data never reaches the coach's own program or another client.
 - «Для себе» and «Для тренера» are two separate apps (owner 01.12): nothing moves between them — weights, programs, exercises in plans,
@@ -441,8 +445,12 @@ hemoglobin and MCHC also convert g/dL ×10.
 Lab name (owner 06.12 «норма какой лаборатории?»): studies keep `lab` (server returns it from the sheet, field «Лабораторія» `#lbl` in the review sheet, ≤40 chars,
 snapshot `lb` item [d, it, lab]); study header «date · lab · N», the sheet says «Норма <lab or «з бланка»> · date: range», every result row shows «lab · норма lo – hi»,
 and when ranges of the marker differ by >2 % `.lbnn` explains: chart zones = latest test, each status = its own sheet.
-Coach: client card → Прогрес → tile «Аналізи» (`cllab`, `o.lwho`) shows the client's studies from the access snapshot (`zc` → `lb`, 12 latest, trimmed to fit, «від клієнта»,
+Coach: client card bottom bar has a 5th item «Аналізи» between «Прогрес» and «Оплата» (owner 06.12, `nav.clnav`, `cllab` with the client name) and also client card → Прогрес → tile «Аналізи» (`cllab`, `o.lwho`) shows the client's studies from the access snapshot (`zc` → `lb`, 12 latest, trimmed to fit, «від клієнта»,
 read-only) plus studies the coach added himself (`CLB` = `nt` key `clab` {client lowercase: [studies]}, «додали ви», editable). Privacy sections 2, 3 and 5 describe it.
+Isolation (owner 06.12: «Для себе» and «Для тренера» never mix): own studies only in `labs` (`LB`), coach-added client studies only in `clab` (`CLB`, per client),
+the client's own studies only from the snapshot; the snapshot `lb` is built from `LB` only. Every review/save carries its owner `o.lbe.who` (set when the review opens),
+`LbPut`/`LbSv`/`LbArr` take it, so switching views mid-review cannot save into the wrong person. Unit choice is kept apart too (`tb_lbu` own, `tb_lbuc` per client).
+Checked 06.12: own study never shows in a client view, client study never in the own view or in the coach's snapshot.
 Bug fixed with it (06.12): a second `function ShP` (short-version sheet, 04.12) overrode the snapshot sender `ShP`, so since app #239 no access snapshot / coach notification
 was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (check with a duplicate scan).
 
