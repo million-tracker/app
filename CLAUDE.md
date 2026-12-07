@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 23:41"`
+It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 23:53"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -426,6 +426,11 @@ Owner 07.12: a client's new max in «Жим від грудей в тренаж�
 was typed by hand and lives in the catalog separately). `To()` (the one source of Progress stats, own and client) is now `NmC(To0())`: names with the
 same key `NmK` (lowercase, ё→е, apostrophes, trailing punctuation, uk «у»↔«в» as a separate word, spaces) are shown under the most used spelling.
 Stored data, the catalog and the diary are unchanged. `AlR` (fixing sets of a workout, `PwKr`) also finds the raw name by `NmK`.
+Russian ↔ Ukrainian (owner 07.12, after the analysis of his export: 176 catalog names, «Пресс/Прес», «Сгибания ног/Згинання ніг», «Тяга верхнего/верхнього блока/блоку»…):
+`NmK` also transliterates (і ї → и, є → е, ы → и, э → е, ь ъ dropped), drops prepositions/conjunctions `NMS0` (в у на з с від от …), maps word stems
+`NMW` (сгиб/згин, разгиб/розгин, свед/звед, развед/розвед, ніг/ног, леж, сид, присед/присід, ягодич/сідничн, румын/румун, гантел, тренаж …), other words → first 5
+letters. Checked on the owner's 176 names: 27 groups merged, all the same exercise (ru/uk, typos «Згиння», «тренажі»), no false merges; different exercises
+(«Тяга горизонтального блока» vs «Тяга блока сидя (горизонтальная тяга)») stay apart. Display name = most used spelling, tie → the UI language (`NmL`).
 
 ## «Вивантажити мої дані» — export of all own data (owner 07.12)
 Settings, last row `DxRow()` (after feedback) → `dexp`: `DxC()` collects ALL of the user's stored data — in Telegram every CloudStorage key (`getKeys`, chunk parts
