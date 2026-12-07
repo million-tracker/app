@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 23:53"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 01:45"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -567,7 +567,7 @@ Data: `LBK` (per canonical key `LbBase(m)`: w/hi/lo/t as [ru, uk, en] + source `
 iron, B12, ferritin+CRP, ferritin+ALT, creatinine±urea, TSH, metabolic, testosterone+prolactin), `LbFlags` (guideline thresholds even inside the lab range: Hct ≥54 %,
 ferritin <35 / 35–50 for athletes, ALT >5×, amylase >3×, LDL ≥4.9 / >3.0, fasting glucose 5.6/7.0, CRP >10 / 3–10, TG >10, PSA >4), `LBAU` UI strings, `LT()` picks the language by `Q`.
 `LbAdvD` = latest result per marker, only markers whose latest date is within 365 days of the newest study; % counts are replaced by absolute ones. Status always from
-the lab's own range (`LbSt`); a marker without a `LBK` entry gets the generic line. New marker → add to `LBK` in all 3 languages with a source; never promise treatment,
+the lab's own range (`LbSt`); a marker without a `LBK` entry gets the generic line. Owner 08.12: every marker of his sheets has an `LBK` entry (+26: RDW-CV/SD, MPV, PDW, PCT, LHD, MaF, NRBC, NLR, monocytes, eosinophils, basophils, IG and the left-shift cells, band/segmented neutrophils, colour index, insulin, DHEA-S, DHT, progesterone, SHBG `shbg`, free testosterone, Lp(a)); `LBCAN` maps SHBG, Lp(a), DHEA-S, progesterone, insulin, colour index. In «Що це за показник» a marker also shows «↑ Вище норми: …» / «↓ Нижче норми: …» for the directions it is not in now (`.lbiw`). New marker → add to `LBK` in all 3 languages with a source; never promise treatment,
 never advise drugs or doses. Help `ci.lab` mentions the review.
 
 ## «Аналізи» redesign (owner 06.12, from the Claude Design mockup «Million — Аналізи: новий інтерфейс»)
