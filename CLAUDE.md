@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 23:53"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 01:20"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -557,6 +557,13 @@ was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (ch
   Markers without conversion show a clean label `LBUP` (мм/год, Од/л, ×10¹²/л …) instead of the raw sheet text.
 - Chart zone labels («Вище норми» / «Норма» / «Нижче норми») never cover a value pill (bug 07.12): `LbCh` collects them in `ZL`, builds the pill/point boxes `B`
   and tries positions (zone middle / top / bottom × right / left / centre) until one is free; with no free spot the label is skipped.
+
+## Search in «Аналізи» (owner 08.12)
+Field `LbQI()` (`#lbq`, type search, magnifier icon, own ✕ `lbqx`) under the tab header; everything below it lives in `#lbbody` = `LbBody(S,M,sec)`.
+Typing (`input` listener, 120 ms) stores `o.lbsq` and re-renders only `#lbbody` (`LbQU`, focus and Million keyboard stay): with a query the summary,
+segment and lists are replaced by a flat list of `LbCard` + «Знайдено: N» / «Нічого не знайдено». Match (`LbQR`): every word of the query is a substring
+of the normalised (`LbQN`: lowercase, ё/і/ї/ы/є/э folded, punctuation dropped) short name in all 3 languages (`LBN`), the sheet name of every result
+and the canonical key — «соэ» finds «ШОЕ», «alt» finds «АЛТ». Enter closes the keyboard. Query survives the marker sheet; reset on `cllab`.
 
 ## «Розбір аналізів» — review of lab results by rules (owner 06.12)
 Rule-based, no AI (owner picked «правила з довідника»), content = the doc «Довідник аналізів крові для спортсмена» (project). Card `LbAdv(M)` at the top of
