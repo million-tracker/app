@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 23:39"`
+It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 23:41"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -426,6 +426,14 @@ Owner 07.12: a client's new max in «Жим від грудей в тренаж�
 was typed by hand and lives in the catalog separately). `To()` (the one source of Progress stats, own and client) is now `NmC(To0())`: names with the
 same key `NmK` (lowercase, ё→е, apostrophes, trailing punctuation, uk «у»↔«в» as a separate word, spaces) are shown under the most used spelling.
 Stored data, the catalog and the diary are unchanged. `AlR` (fixing sets of a workout, `PwKr`) also finds the raw name by `NmK`.
+
+## «Вивантажити мої дані» — export of all own data (owner 07.12)
+Settings, last row `DxRow()` (after feedback) → `dexp`: `DxC()` collects ALL of the user's stored data — in Telegram every CloudStorage key (`getKeys`, chunk parts
+`…__…` and packs `pk`/`pk_*` skipped, packed keys added from `he`, values read through `nt.get` in batches of 40); outside Telegram the `tb_*` localStorage —
+parses JSON values, hides clients' access tokens (`cl[].sh` → «•»), wraps `{app, v, at, lang, coach, data}` and sends it to `POST /api/export {d, l}`. Server: the bot sends
+the JSON back to the SAME user as a document (`sendDocument`, «million-YYYY-MM-DD.json», caption uk/ru/en), stores nothing, 5 exports a day (`exp:<uid>:<day>`,
+owner unlimited), body ≤ 8 MB. Errors: 429 → 5 a day, 413 → too much data, 502 → bot can't write (open the bot, Start). Only inside Telegram. Privacy section 2 (uk/en).
+Use: the owner sends the file to Claude for an analysis of his coaching (plans, edits, reports).
 
 ## Glowing peaks and dips on the 1RM chart (owner 03.12)
 `_r` (Progress → exercise, own and client): a point higher or lower than both neighbours (`XtR`; a flat neighbour counts once) gets a blurred accent
