@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 17:53"`
+It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 23:39"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -142,6 +142,19 @@ on leg days; shoulder → face pull + cable row on upper days; vein → calf rai
 (4 sets, 60→120 s, not with knee). Diabetes → after-cardio ≥20 min and up to 2 cardio days a week.
 Sources and the rules behind them: PROJECT.md in `million-tracker/api` («Здоровье: доказательная база»).
 Keep hints short, name the source, never promise treatment; always "check with your doctor" for heart/diabetes.
+
+## Generator progression and start weights (owner 07.12, formulas review `reports/generator-formuly-07-12.md`)
+- Double progression in `Ec` (`ut`): weekly weight = `WkM(multiplier)` (round to the step: dumbbells 1 kg, else 2.5). When the rounded weight of week C equals
+  the previous week, the working sets get +1 rep per such week in a row (`DP`, max +3); the reps go back to base when the weight grows. Not for the deload week,
+  not when the coach set reps (`ovr.r`). `why.pr` = extra reps («Прибавка недели меньше шага веса…» in `WhyA`).
+- +1 main set for intermediate/advanced only at 1–2 training days (was 1–3): at 3 days full body each muscle already gets 3 × 4 sets a week.
+- Start weight from history (`QuB` own, `QuW` client reports): best set (≤15 reps, Epley) of the last 8 weeks; only older history → that best ×0.9 (`QuR`,
+  `h.old`, why line «подходу больше 8 недель…»). `QuB` matches exercise names across languages by `ExK` (demo/catalog names stored in en were missed in uk/ru).
+- `ll`: the unreachable 3-day branch (PPL for mass) is removed; 3 days stay full body A/B/C.
+- Weight loss intervals: on the LAST workout of each week of the schedule (`zi===za.length-1` in `Ec`), not by the split cycle position.
+- «Розклад» for a beginner: the «По дням недели / По кругу» switch stays hidden unless the schedule already runs in a loop (coach picked a floating split);
+  then «По дням недели» (`gsch wd`) puts the split back to auto (`Hc`, `sa=1`).
+- SEO «Програма тренувань» is regenerated (`tools/seo/extract_prog.js` now taps `gshow` and drops weights/warm-up from the set text).
 
 ## «Створити програму» in the generator (owner 03.12)
 Auto mode (`on()`): after the form (and the «Пульс для кардіо» card) the plan is NOT shown until the user taps «✨ Створити програму»
