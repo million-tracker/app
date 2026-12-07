@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 13:21"`
+It is a hardcoded constant in `index.html`, currently `const Hi="07.12 · 17:53"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -407,6 +407,12 @@ Coach, Progress of a client → Вправи → «По тренуваннях»
 other coach fixes via `CfxW`, cloud `cfx` + `tb_cfxb`); `To()` maps every client set name through `AlN`, so charts, records, Графіки, MetaC
 and analysis show one exercise. The client's diary is not changed. `PwKr` finds the raw name of a merged exercise (`AlR`), so sets of a
 merged workout can still be fixed; the sheet then shows «Зараз у статистиці: …» + «↺ Повернути окремою вправою» (`pwkal`). Not for own history (own exercises have «Перейменувати всюди»).
+
+## Exercise names that differ only in spelling are one exercise in the stats (bug 07.12)
+Owner 07.12: a client's new max in «Жим від грудей в тренажері» did not show on the chart of «Жим від грудей у тренажері» (built-in name; the other
+was typed by hand and lives in the catalog separately). `To()` (the one source of Progress stats, own and client) is now `NmC(To0())`: names with the
+same key `NmK` (lowercase, ё→е, apostrophes, trailing punctuation, uk «у»↔«в» as a separate word, spaces) are shown under the most used spelling.
+Stored data, the catalog and the diary are unchanged. `AlR` (fixing sets of a workout, `PwKr`) also finds the raw name by `NmK`.
 
 ## Glowing peaks and dips on the 1RM chart (owner 03.12)
 `_r` (Progress → exercise, own and client): a point higher or lower than both neighbours (`XtR`; a flat neighbour counts once) gets a blurred accent
