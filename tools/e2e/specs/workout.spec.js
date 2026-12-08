@@ -127,7 +127,7 @@ test('workout history: the finished workout opens in «Історія»', async 
   const wk = await p.acts('#view [data-a=wk]');
   expect(wk.length, 'workout in history').toBeGreaterThan(0);
   await p.act('wk', wk[0].x); await p.waitForTimeout(400);
-  const t = num(await p.txt('body'));
+  const t = num(await p.txt('body')).replace(/≈[\d.]+lb/g, ''); // «50 ≈ 110,2 lb × 10» since app #287
   expect(t).toContain('50×10');
   expect(t).toContain('1000кг');
   expect(p.errs).toEqual([]);
