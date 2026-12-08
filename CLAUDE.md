@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 14:29"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 22:43"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -647,3 +647,8 @@ Same gesture as before: «Суперсет с предыдущим» (`pss` in t
 exercises (`Sr=4`, toast «В суперсете может быть не больше 4 упражнений»). The badge names the group by its size: `SsN(n)` = «Суперсет» (2),
 «Трисет» (3), «Квадросет» (4) — en «Tri-set» / «Quad set». Used in `Ni`/`Bi` (plan lists, coach link previews, plan editor), `Dr` (history,
 coach report) and the workout card. Data unchanged (`ss` per item / `[3]===1` in links), so old plans and the server need nothing.
+
+## «×» on home notice tiles (owner 08.12)
+«Незавершений план» (`ug`, draft `tb_pedraft`) and «Програма тренувань закінчилась» (`ig`) have a small «×» in the top right corner (`KbX(action, x)`, class `.kbx`,
+tile `.kbnote.kbc`). It only hides the tile: the draft stays (Telegram «Back» / «Продовжити» logic unchanged). Hidden = `localStorage.tb_pedx` = the draft's `at`
+(a new draft shows again) and `tb_genx` = the date of the last generator plan (a new program shows again); helpers `KbH`/`KbS`. Subscription notices (`dg`) have no «×» on purpose.
