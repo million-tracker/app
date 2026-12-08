@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 00:21"`
+It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 00:25"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -274,6 +274,15 @@ of every affected screen in Playwright with `devices["iPhone 13"]` (touch on, so
 keyboard and press-and-drag work), in the owner's language (uk) unless asked otherwise, and
 send them to the owner together with the summary — including intermediate states such as
 a drag in progress or an open keyboard.
+
+## Automated tests on every PR (owner 08.12)
+GitHub Actions «Tests» (`.github/workflows/e2e.yml`) runs on every pull request: Playwright scenarios in `tools/e2e/specs`
+(generator in every variant, own workout uk/ru/en, coach → client → report, «Аналізи») and the button audit for uk/ru/en × own/coach
+(`tools/e2e/audit.sh`, fails on any JS error). Wait for green before asking for «сливай»; a red run has the report in the run's artifacts.
+How it works and how to run locally: `tools/e2e/README.md` (fake Telegram + in-memory server, `page.act(...)`, Million keyboard helpers).
+Known unfixed bugs are tests with `test.fail` (green while the bug is there): after fixing one, remove its `test.fail` line in the same PR.
+A change to a covered flow (plan editor, workout screen, coach links, generator form, labs import) may need the matching spec updated.
+The api has its own smoke test of the Worker (`tools/test/smoke.mjs`, workflow «Tests» in api).
 
 ## Before every push: test every button you touched (mandatory)
 The owner has asked for this explicitly. A change is not done until every button

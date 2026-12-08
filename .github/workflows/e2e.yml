@@ -1,0 +1,75 @@
+name: Tests
+
+# Playwright tests on every pull request (and by hand from Actions → Tests → Run workflow).
+#  - e2e: scenarios in tools/e2e/specs (program generator in every variant, own workout, coach → client, «Аналізи»)
+#  - audit: tools/button-audit.js clicks every button of every tab in uk / ru / en, own and coach mode; fails on any JS error
+# Everything runs against the index.html of the pull request; the app's server is replaced by an in-memory stand-in,
+# no secrets and no real accounts are used. Tests for known bugs are marked test.fail (green while the bug is there).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tools/e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/e2e/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+        env:
+          CI: '1'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            tools/e2e/report
+            tools/e2e/results
+          retention-days: 7
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [uk, ru, en]
+        mode: [own, coach]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/e2e/package-lock.json
+      - run: npm ci
+        working-directory: tools/e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: tools/e2e
+      - name: Button audit ${{ matrix.lang }} ${{ matrix.mode }}
+        run: tools/e2e/audit.sh ${{ matrix.lang }} ${{ matrix.mode }}
+        env:
+          TL: '360000'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-${{ matrix.lang }}-${{ matrix.mode }}
+          path: tools/e2e/audit-out
+          retention-days: 7
