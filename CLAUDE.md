@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 23:40"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 23:49"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -169,6 +169,12 @@ Keep hints short, name the source, never promise treatment; always "check with y
   advanced gym `pull`/`dip` hint «легко 10+ — добавьте вес на поясе»). Muscle regex: «гуд-морнинг/good morning» → hamstrings.
 - Bodyweight home (`home==2`): beginner easier variants `BEZ` (push-ups → incline, split squat → reverse lunge …), advanced harder `AHZ` (not in the gentle mode); the health map runs again on the result.
 - Coach tip (lvl 2) «Важкі й об’ємні дні» (Harries 2015, also in `nauka.html`). Plan doc: project file `plans/urovni-generatora-plan-08-12.md`.
+
+## «Запланувати» in a client card opens the last program (owner 08.12)
+The client card note «У клієнта немає запланованих тренувань» has «Запланувати» → `clgenm` (= «Складу сам» of `clqtrain`), so the editor opens the coach's
+last program for this client (`vl` → `ml`, also when all of it is in the past), not an empty one-day plan with «Минулий тиждень». The tile «Тренування на день»
+still opens the one-day editor (`clplan`). The «✨ Скласти програму» link of the weekly volume card in a client's Progress opens `clqtrain` for that client
+(was `hgenc` with an empty name). Own side: «Складу сам» (`qtrain` → `gopen2 man`) already opens the last own program the same way.
 
 ## «Створити програму» in the generator (owner 03.12)
 Auto mode (`on()`): after the form (and the «Пульс для кардіо» card) the plan is NOT shown until the user taps «✨ Створити програму»
@@ -655,3 +661,14 @@ Same gesture as before: «Суперсет с предыдущим» (`pss` in t
 exercises (`Sr=4`, toast «В суперсете может быть не больше 4 упражнений»). The badge names the group by its size: `SsN(n)` = «Суперсет» (2),
 «Трисет» (3), «Квадросет» (4) — en «Tri-set» / «Quad set». Used in `Ni`/`Bi` (plan lists, coach link previews, plan editor), `Dr` (history,
 coach report) and the workout card. Data unchanged (`ss` per item / `[3]===1` in links), so old plans and the server need nothing.
+
+## Pounds next to kilograms in reports and the workout (owner 08.12)
+Same line as in the plan editor (`WLb` = «≈ N lb», 1 kg = 2.20462 lb). Set chips everywhere (history `wk`, superset rounds, the active workout's done sets,
+coach report `Ba`/`RpCh`/`RpWc`, «Результат клиента в прошлый раз» `Qp`) render the weight through `CwL(w)`: the number + a small `u` under it (`.chip .cwl u`,
+chip gets extra bottom padding via `:has(.cwl)`); weight 0 = no line. Plan set lists `Kp` (pview, workout «План», report «План») add `small.vlb` under «60 кг · 12 повт.».
+Superset weight inputs in the workout (`input.win`) have the same `.wlb` line as the single-exercise rows and update while typing. The lock-screen message is unchanged.
+
+## «×» on home notice tiles (owner 08.12)
+«Незавершений план» (`ug`, draft `tb_pedraft`) and «Програма тренувань закінчилась» (`ig`) have a small «×» in the top right corner (`KbX(action, x)`, class `.kbx`,
+tile `.kbnote.kbc`). It only hides the tile: the draft stays (Telegram «Back» / «Продовжити» logic unchanged). Hidden = `localStorage.tb_pedx` = the draft's `at`
+(a new draft shows again) and `tb_genx` = the date of the last generator plan (a new program shows again); helpers `KbH`/`KbS`. Subscription notices (`dg`) have no «×» on purpose.
