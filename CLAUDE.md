@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 00:21"`
+It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 00:25"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -666,6 +666,12 @@ Same gesture as before: «Суперсет с предыдущим» (`pss` in t
 exercises (`Sr=4`, toast «В суперсете может быть не больше 4 упражнений»). The badge names the group by its size: `SsN(n)` = «Суперсет» (2),
 «Трисет» (3), «Квадросет» (4) — en «Tri-set» / «Quad set». Used in `Ni`/`Bi` (plan lists, coach link previews, plan editor), `Dr` (history,
 coach report) and the workout card. Data unchanged (`ss` per item / `[3]===1` in links), so old plans and the server need nothing.
+Replaced after a round (Н2, 09.12): `$c` links the new exercise right after the old one and remembers `act.rj[new] = old` (copied to history `rj`).
+`SsJ(ids, rj)` turns group members into slots — the new exercise continues the old one's slot, so the group keeps its size (a tri-set stays a tri-set,
+never 5 in a quad set) and the columns are old sets + new sets, rounds in line. Used by the workout card `Mp`, history, the coach report (`Qr` sends
+`j` = [[new, old]] exercise indices, `Yi` parses it, `Ba` merges), the access snapshot (`h[6]`, coach «Історія» `Al`) and the coach notification text.
+Header shows «old → new». Coach report groups are parsed up to 8 members (`Vi`; was 3, so quad sets became tri-sets in the report, Н1).
+Test: `tools/e2e/specs/superset-swap.spec.js`.
 
 ## Pounds next to kilograms in reports and the workout (owner 08.12)
 Same line as in the plan editor (`WLb` = «≈ N lb», 1 kg = 2.20462 lb). Set chips everywhere (history `wk`, superset rounds, the active workout's done sets,
