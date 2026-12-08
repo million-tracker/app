@@ -630,6 +630,18 @@ the generator and swaps) and from the «Техніка вправ» list. Every 
 instead (where `dsp` was already there: `smp`). Old workouts and plans keep their names (names are stored, not keys) and show as before; the «🧬 Техніка» button is hidden
 for these names (`D0` rule with key `null`). Don't bring them back unasked.
 
+## Coach sees every ticked set of a client workout (owner 08.12)
+Owner: the coach builds the next plan from the report, so he must see the whole workout with warm-up, ramp-up and working sets — every set the client ticked.
+- Report link (`Qr`): `a` = per exercise the ticked sets in the order done `[[w, r, t]]` (t 0 working / 1 warm-up / 2 ramp-up); `0` when the exercise had no
+  warm-ups. `e[i][1]` stays working-only, so old coach versions and tonnage are unchanged; `Yi` parses `a` with `RpAP`.
+- Shared-access snapshot (`zc`): an exercise with warm-ups gets `x[4]` = the same ordered list (x[3] count kept). `KhA` copies it into snapshot reports
+  (`kh`, `clhrep`), coach «История» (`Al`) shows «Р 20×12 · П 35×8 · 50×8».
+- Report view `Ba`: «Сделано» shows warm-up (Р, green) and ramp-up (П, amber) chips before the numbered working ones (`RpCh`; supersets: `RpW` under the rounds);
+  the line «+ N разминочных…» is shown only for old reports without `a`. Plan editor «Результат клиента в прошлый раз» (`Qp`) shows them too.
+- «Составить следующий план по отчёту» / «Перенести на следующую неделю» (`sp` by fact): `RpM` walks the sent plan and puts the done warm-up/ramp-up and working sets
+  in their slots (not done ones stay from the plan, extra done warm-ups go after the last warm-up, extra working sets at the end); without a plan the done order is used.
+- Old reports/snapshots (no `a` / `x[4]`) work as before. Both phones need this version: the client to send the sets, the coach to see them.
+
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
 exercises (`Sr=4`, toast «В суперсете может быть не больше 4 упражнений»). The badge names the group by its size: `SsN(n)` = «Суперсет» (2),
