@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 13:16"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 13:28"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -573,7 +573,7 @@ was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (ch
 
 - Blood count names (owner 08.12, Synevo ЗАК check): `LbCan(k, n, u)` folds ё → е («Средний объём эритроцита» was missed), knows English names
   (mean corpuscular volume / hemoglobin / concentration, red cell / platelet distribution width, mean platelet volume, thrombocrit / plateletcrit),
-  and an RDW row in fl is RDW-SD even when the sheet name has no «SD» (it used to become «RDW-CV» in фл).
+  and an RDW row in fl is RDW-SD even when the sheet name has no «SD» (it used to become «RDW-CV» in фл). `LbU`: мОд/л · мЕд/л (Dila insulin) = mIU/L.
 
 - Ferritin «low for training» (owner 08.12): inside the lab range but below 50 ng/mL (= µg/L) the status is yellow `.lbwn` «Замало для спорту» (`LbWs(m,v,lo,hi)` returns .5,
   `LbCls` → «wn», `LBST.wn`): value card, bar dot, chart pill, rows, history, «Поза нормою» card, study header count and a 4th summary tile «мало для спорту» (`.lbs4`, only when >0).
