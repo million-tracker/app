@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 20:19"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 23:41"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -656,3 +656,9 @@ Same gesture as before: «Суперсет с предыдущим» (`pss` in t
 exercises (`Sr=4`, toast «В суперсете может быть не больше 4 упражнений»). The badge names the group by its size: `SsN(n)` = «Суперсет» (2),
 «Трисет» (3), «Квадросет» (4) — en «Tri-set» / «Quad set». Used in `Ni`/`Bi` (plan lists, coach link previews, plan editor), `Dr` (history,
 coach report) and the workout card. Data unchanged (`ss` per item / `[3]===1` in links), so old plans and the server need nothing.
+
+## Pounds next to kilograms in reports and the workout (owner 08.12)
+Same line as in the plan editor (`WLb` = «≈ N lb», 1 kg = 2.20462 lb). Set chips everywhere (history `wk`, superset rounds, the active workout's done sets,
+coach report `Ba`/`RpCh`/`RpWc`, «Результат клиента в прошлый раз» `Qp`) render the weight through `CwL(w)`: the number + a small `u` under it (`.chip .cwl u`,
+chip gets extra bottom padding via `:has(.cwl)`); weight 0 = no line. Plan set lists `Kp` (pview, workout «План», report «План») add `small.vlb` under «60 кг · 12 повт.».
+Superset weight inputs in the workout (`input.win`) have the same `.wlb` line as the single-exercise rows and update while typing. The lock-screen message is unchanged.
