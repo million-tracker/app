@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 14:29"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 19:31"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -641,6 +641,14 @@ Owner: the coach builds the next plan from the report, so he must see the whole 
 - «Составить следующий план по отчёту» / «Перенести на следующую неделю» (`sp` by fact): `RpM` walks the sent plan and puts the done warm-up/ramp-up and working sets
   in their slots (not done ones stay from the plan, extra done warm-ups go after the last warm-up, extra working sets at the end); without a plan the done order is used.
 - Old reports/snapshots (no `a` / `x[4]`) work as before. Both phones need this version: the client to send the sets, the coach to see them.
+
+## The workout never fills a planned weight by itself (owner 08.12)
+Owner: «Программа не должна сама менять план, который составил тренер: где в плане 0 или собственный вес — остаётся 0». The set draft `pn(t)` of a planned exercise
+now starts from the next planned set (weight 0 stays 0, reps from the plan); before 08.12 a missing draft (`o.draft` is not saved, so after every app restart)
+became the last history set or 20 kg × 10 — home/bodyweight exercises were logged as 20×12 and superset rounds showed 20×10. Pending rows `pa` of a coach plan (`act.from`)
+never take the client's history for a 0 weight; `sround` does not either. Own plans keep the history helper for 0. Carry-over in the workout (`ArC`, from `Ar`): a weight
+typed in a pending working set goes to the next pending working sets that had the same old value (like `PwP` in the plan editor); in a coach plan only into sets where
+the coach left 0, never over a weight the coach wrote.
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
