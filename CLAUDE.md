@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 13:38"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 14:29"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -165,7 +165,7 @@ Keep hints short, name the source, never promise treatment; always "check with y
   `V` (volume: mains ≥10, accessories ≥12, rest 90–120 s); off in the gentle mode, heart, age <16. `Yu[5]=.82`.
 - Beginner (`bm*`, `bf*`, `bU/bL*`, `bs*`, `bw*`): `Ua` = simple free-weight version (home, mapped by `fc`/`bwc`), `GBG` = machines (gym). Intermediate = the old templates;
   6–7 days use second-round variants `push2/pll2/legs2/wA2/wB2` (same main lifts, other accessories). Advanced (`a*`, `aw*`): barbell variations, heavy/volume days,
-  deload from 5 weeks (`$`). 10 new exercises: `fsq psq bbi cgbp dip pndl pp gm tbar bbc` (in `GTR`, `GCP`, `GBB`, `GLW`, `Ju`, `JuK0`, `fc`, `bwc`, `bwbar`; `dip` is reps-only like `pull`;
+  deload from 5 weeks (`$`). New exercises: `fsq psq bbi cgbp dip pndl gm tbar bbc` (in `GTR`, `GCP`, `GBB`, `GLW`, `Ju`, `JuK0`, `fc`, `bwc`, `bwbar`; `dip` is reps-only like `pull`;
   advanced gym `pull`/`dip` hint «легко 10+ — добавьте вес на поясе»). Muscle regex: «гуд-морнинг/good morning» → hamstrings.
 - Bodyweight home (`home==2`): beginner easier variants `BEZ` (push-ups → incline, split squat → reverse lunge …), advanced harder `AHZ` (not in the gentle mode); the health map runs again on the result.
 - Coach tip (lvl 2) «Важкі й об’ємні дні» (Harries 2015, also in `nauka.html`). Plan doc: project file `plans/urovni-generatora-plan-08-12.md`.
@@ -623,6 +623,12 @@ Status words «Вище норми / Нижче норми / В нормі» (`L
 (coloured value, badge «Вище норми ×2,7» when ≥1.5× the upper limit, date · lab · norm, big range bar), chart, then `LbInfo` = «Що робити» numbered
 steps (status text, flags, combos, how to test) + «Що це за показник» (`details`, source). UI strings `LBU2`. The owner's iPhone cannot open claude.ai
 artifacts: always send designs as PNG pictures in the chat too.
+
+## Removed exercises: overhead press and push press (owner 08.12)
+The owner removed «Жим штанги стоя» (`ohp`, military press) and «Швунг жимовой стоя» (`pp`) from the app: they are gone from the base `xs` (so from «+ Упражнение»,
+the generator and swaps) and from the «Техніка вправ» list. Every template, `Cn.sh`, `yc` (front delts), `GBX`, `fc`/`bwc`/`Ju`/`GCP`/`GBB`/`GTR` use «Жим гантелей сидя» `dsp`
+instead (where `dsp` was already there: `smp`). Old workouts and plans keep their names (names are stored, not keys) and show as before; the «🧬 Техніка» button is hidden
+for these names (`D0` rule with key `null`). Don't bring them back unasked.
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
