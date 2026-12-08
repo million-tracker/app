@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 23:41"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 23:42"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -169,6 +169,12 @@ Keep hints short, name the source, never promise treatment; always "check with y
   advanced gym `pull`/`dip` hint «легко 10+ — добавьте вес на поясе»). Muscle regex: «гуд-морнинг/good morning» → hamstrings.
 - Bodyweight home (`home==2`): beginner easier variants `BEZ` (push-ups → incline, split squat → reverse lunge …), advanced harder `AHZ` (not in the gentle mode); the health map runs again on the result.
 - Coach tip (lvl 2) «Важкі й об’ємні дні» (Harries 2015, also in `nauka.html`). Plan doc: project file `plans/urovni-generatora-plan-08-12.md`.
+
+## «Запланувати» in a client card opens the last program (owner 08.12)
+The client card note «У клієнта немає запланованих тренувань» has «Запланувати» → `clgenm` (= «Складу сам» of `clqtrain`), so the editor opens the coach's
+last program for this client (`vl` → `ml`, also when all of it is in the past), not an empty one-day plan with «Минулий тиждень». The tile «Тренування на день»
+still opens the one-day editor (`clplan`). The «✨ Скласти програму» link of the weekly volume card in a client's Progress opens `clqtrain` for that client
+(was `hgenc` with an empty name). Own side: «Складу сам» (`qtrain` → `gopen2 man`) already opens the last own program the same way.
 
 ## «Створити програму» in the generator (owner 03.12)
 Auto mode (`on()`): after the form (and the «Пульс для кардіо» card) the plan is NOT shown until the user taps «✨ Створити програму»
