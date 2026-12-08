@@ -5,8 +5,8 @@
 //   node tools/button-audit.js [index.html] [uk|ru|en] [out.json] [DEPTH=3] [seed.js]
 //   env TAB=train|hist|food|prog (one tab), R=a-b (slice of top-level buttons), TL=ms time limit
 // seed.js runs in the page before the start state is captured (e.g. tools/seed-coach.js).
-// Playwright: require path below; adjust if `npm root -g` differs.
-const {chromium}=require(process.env.PW||"/home/claude/.npm-global/lib/node_modules/playwright");const fs=require("fs");
+// Playwright: PW env, tools/e2e/node_modules (CI), then the global install. Exit code 1 when any click gave a JS error.
+const PWP=[process.env.PW,__dirname+"/e2e/node_modules/playwright","playwright","/home/claude/.npm-global/lib/node_modules/playwright",require("child_process").execSync("npm root -g").toString().trim()+"/playwright"].filter(Boolean);let PWM;for(const p of PWP){try{PWM=require(p);break}catch{}}const {chromium}=PWM;const fs=require("fs");
 const launch=async(file,lang)=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});
  await ctx.route("https://million-tracker.github.io/**",r=>r.fulfill({contentType:"text/html",body:r.request().url().endsWith("/__blank")?"<!doctype html><title>blank</title>":fs.readFileSync(file)}));
  await ctx.route(/^(?!https:\/\/million-tracker\.github\.io).*/,r=>r.abort());
@@ -48,4 +48,4 @@ const FILE=process.argv[2]||require("path").join(__dirname,"..","index.html"), L
      if(Date.now()-t0>(+process.env.TL||540000)){console.log("TIME LIMIT");return}
    }}
  for(const t of tabs){if(ONLY&&t!==ONLY)continue;await explore([{scope:"main",a:"tab",k:tabs.indexOf(t)}],"main",1,"tab:"+t);fs.writeFileSync(OUT,JSON.stringify(res,null,1))}
- fs.writeFileSync(OUT,JSON.stringify(res,null,1));console.log("DONE clicks",res.length,"time",Math.round((Date.now()-t0)/1000)+"s");await b.close();})();
+ fs.writeFileSync(OUT,JSON.stringify(res,null,1));const nE=res.filter(r=>r.errs&&r.errs.length).length;console.log("DONE clicks",res.length,"errors",nE,"time",Math.round((Date.now()-t0)/1000)+"s");await b.close();if(nE)process.exitCode=1;})();

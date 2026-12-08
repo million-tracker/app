@@ -1,0 +1,125 @@
+// Shared test setup for Million (see README.md next to this file).
+// Every "phone" is its own browser context (iPhone 13, own localStorage = own Telegram CloudStorage),
+// with a fake Telegram.WebApp and a small in-memory stand-in for the Worker API (only the endpoints
+// the scenarios need: status, plan links, coach access). Nothing leaves the machine: every other host is aborted.
+const base = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+
+const APP = process.env.APP_HTML || path.join(__dirname, '..', '..', 'index.html');
+const HTML = fs.readFileSync(APP, 'utf8').replace(/<script src="https:\/\/telegram.org\/js\/telegram-web-app.js"[^>]*><\/script>/, '');
+const ORIGIN = 'https://million-tracker.github.io';
+const URL0 = ORIGIN + '/app/';
+
+// ---- in-memory Worker (one per test, shared by all phones of the test) ----
+function mockApi() {
+  const kv = new Map();
+  const log = [];
+  let n = 0;
+  const id = () => 'T' + String(++n).padStart(8, '0');
+  const handle = (p, body, uid) => {
+    switch (p) {
+      case '/api/status':
+        return { plan: 'coach', until: Math.floor(Date.now() / 1000) + 30 * 864e2, trial: true, lite: 0, coach: 0, td: 14, prices: { lite: 1, coach: 1 }, ct: true, cc: false, tipOff: false, remOff: false, sh: 0 };
+      case '/api/mplan/put': { const i = id(); kv.set('mp:' + i, { by: uid, at: Math.floor(Date.now() / 1000), plan: body.plan }); return { id: i, at: Math.floor(Date.now() / 1000) }; }
+      case '/api/mplan/upd': { const v = kv.get('mp:' + body.id); if (!v) return [404, { error: 'not found' }]; v.plan = body.plan; v.at++; return { ok: true, at: v.at }; }
+      case '/api/mplan/get': { const v = kv.get('mp:' + body.id); return v ? { plan: v.plan, at: v.at, cc: true } : [404, { error: 'not found' }]; }
+      case '/api/mplan/many': return { r: {}, cc: true };
+      case '/api/mplan/got': return { g: {} };
+      case '/api/mplan/mine': return { list: [] };
+      case '/api/share/put': { let t = kv.get('sht-of:' + uid); if (!t) { t = 'S' + id(); kv.set('sht-of:' + uid, t); } kv.set('sht:' + t, { uid, at: Math.floor(Date.now() / 1000), snap: body.snap }); return body.ev ? { tok: t, evr: 1 } : { tok: t }; }
+      case '/api/share/get': { const v = kv.get('sht:' + body.tok); return v ? { snap: v.snap, at: v.at } : [404, { error: 'not found' }]; }
+      case '/api/coach/list': return { list: [] };
+      case '/api/avatars': return {};
+      case '/api/foods/list': return { v: 1, same: true };
+      default: return { ok: true };
+    }
+  };
+  return { kv, log, handle };
+}
+
+// ---- fake Telegram.WebApp, runs in the page before the app ----
+function tgInit([u, ls]) {
+  if (location.pathname === '/__blank') return;
+  const sp = new URLSearchParams(location.search).get('tgsp') || '';
+  if (!localStorage.getItem('__init')) { for (const k in ls) localStorage.setItem(k, ls[k]); localStorage.setItem('__init', '1'); }
+  localStorage.setItem('tb_spl_day', new Date().toDateString()); // no splash
+  const CS = {
+    getItem(k, cb) { cb(null, localStorage.getItem('cs:' + k) || ''); },
+    getItems(ks, cb) { const o = {}; ks.forEach(k => o[k] = localStorage.getItem('cs:' + k) || ''); cb(null, o); },
+    setItem(k, v, cb) { localStorage.setItem('cs:' + k, v); cb && cb(null, true); },
+    removeItem(k, cb) { localStorage.removeItem('cs:' + k); cb && cb(null, true); },
+    removeItems(ks, cb) { ks.forEach(k => localStorage.removeItem('cs:' + k)); cb && cb(null, true); },
+    getKeys(cb) { cb(null, Object.keys(localStorage).filter(k => k.startsWith('cs:')).map(k => k.slice(3))); },
+  };
+  const BB = { _h: [], isVisible: false, show() { this.isVisible = true; }, hide() { this.isVisible = false; }, onClick(f) { this._h.push(f); }, offClick(f) { this._h = this._h.filter(x => x !== f); } };
+  const noop = () => {};
+  window.__opened = [];
+  window.Telegram = { WebApp: {
+    initData: 'user=' + encodeURIComponent(JSON.stringify(u)) + '&auth_date=1&hash=test', initDataUnsafe: { user: u, start_param: sp, auth_date: 1 },
+    platform: 'ios', version: '8.0', isVersionAtLeast: () => true,
+    ready: noop, expand: noop, close() { window.__closed = (window.__closed || 0) + 1; }, onEvent: noop, offEvent: noop,
+    setHeaderColor: noop, setBackgroundColor: noop, setBottomBarColor: noop, enableClosingConfirmation: noop, disableClosingConfirmation: noop,
+    enableVerticalSwipes: noop, disableVerticalSwipes: noop, requestFullscreen: noop, exitFullscreen: noop, isFullscreen: false,
+    safeAreaInset: { top: 0, bottom: 0, left: 0, right: 0 }, contentSafeAreaInset: { top: 0, bottom: 0, left: 0, right: 0 },
+    HapticFeedback: { impactOccurred: noop, notificationOccurred: noop, selectionChanged: noop }, BackButton: BB, CloudStorage: CS,
+    openTelegramLink(x) { window.__opened.push(x); }, openLink(x) { window.__opened.push(x); }, openInvoice: noop,
+    requestWriteAccess(cb) { cb && cb(true); }, showPopup(p, cb) { cb && cb('ok'); }, showConfirm(m, cb) { cb && cb(true); }, showAlert(m, cb) { cb && cb(); },
+  } };
+}
+
+let uidSeq = 5000;
+const test = base.test.extend({
+  api: async ({}, use) => { await use(mockApi()); },
+  // phone({first, un, lang, coach, ls, tg:false}) → page with helpers. tg:false = plain browser (no Telegram, no server).
+  phone: async ({ browser, api }, use) => {
+    const ctxs = [];
+    const make = async ({ first = 'Тест', un, lang = 'uk', coach = false, ls = {}, tg = true } = {}) => {
+      const uid = ++uidSeq;
+      const ctx = await browser.newContext({ ...base.devices['iPhone 13'], locale: lang === 'en' ? 'en-GB' : lang === 'ru' ? 'ru-RU' : 'uk-UA', timezoneId: 'Europe/Kyiv' });
+      ctxs.push(ctx);
+      await ctx.route('**/*', async r => {
+        const u = r.request().url();
+        if (u.startsWith(ORIGIN + '/')) {
+          if (new URL(u).pathname === '/__blank') return r.fulfill({ body: '<html></html>', contentType: 'text/html' });
+          return r.fulfill({ body: HTML, contentType: 'text/html; charset=utf-8' });
+        }
+        if (tg && u.includes('workers.dev')) {
+          const q = r.request(); const p = new URL(u).pathname; let body = {};
+          try { body = JSON.parse(q.postData() || '{}'); } catch {}
+          let out = api.handle(p, body, uid), st = 200;
+          if (Array.isArray(out)) [st, out] = out;
+          api.log.push({ uid, p, st });
+          return r.fulfill({ status: st, body: JSON.stringify(out), headers: { 'content-type': 'application/json', 'access-control-allow-origin': ORIGIN } });
+        }
+        return r.abort();
+      });
+      const user = { id: uid, first_name: first, username: un || ('u' + uid), language_code: lang };
+      const now = String(Date.now());
+      // consent (16+ and terms) already given: otherwise the first save opens the locked consent sheet
+      const L = { 'cs:ok16': now, 'cs:tos1': now, tb_consent: '1', tb_onb: JSON.stringify({ fresh: 0, hide: 1 }), tb_lang: lang, ...(coach ? { tb_home: 'coach' } : {}), ...ls };
+      if (tg) await ctx.addInitScript(tgInit, [user, L]);
+      else await ctx.addInitScript(L2 => { if (location.pathname === '/__blank') return; if (!localStorage.getItem('__init')) { for (const k in L2) localStorage.setItem(k, L2[k]); localStorage.setItem('__init', '1'); } localStorage.setItem('tb_spl_day', new Date().toDateString()); }, L);
+      const page = await ctx.newPage();
+      page.errs = [];
+      page.on('pageerror', e => page.errs.push(String(e.stack || e).slice(0, 400)));
+      page.on('dialog', d => d.accept().catch(() => {}));
+      page.uid = uid; page.lang = lang;
+      page.open = async (sp = '') => { await page.goto(URL0 + (sp ? '?tgsp=' + encodeURIComponent(sp) : '')); await page.waitForFunction(() => document.querySelector('#view') && document.querySelector('#view').children.length > 0); await page.waitForTimeout(800); };
+      // every click in the app goes through document → G[data-a](data-x)
+      page.act = async (a, x) => { await page.evaluate(([a, x]) => { const b = document.createElement('button'); b.dataset.a = a; if (x != null) b.dataset.x = x; document.body.appendChild(b); b.click(); b.remove(); }, [a, x]); await page.waitForTimeout(250); };
+      page.txt = (sel = 'body') => page.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText : ''; }, sel);
+      page.acts = (sel = '[data-a]') => page.evaluate(s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length).map(e => ({ a: e.dataset.a, x: e.dataset.x || '', t: (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60) })), sel);
+      page.opened = () => page.evaluate(() => window.__opened.slice());
+      page.store = k => page.evaluate(k => { const v = localStorage.getItem('cs:' + k) || localStorage.getItem('tb_' + k); try { return JSON.parse(v); } catch { return v; } }, k);
+      page.lastLink = async () => { const o = await page.opened(); const s = decodeURIComponent(o[o.length - 1] || ''); const m = s.match(/startapp=([A-Za-z0-9_.-]+)/); return m && m[1]; };
+      return page;
+    };
+    await use(make);
+    for (const c of ctxs) await c.close();
+  },
+});
+
+// The visible text of the app should never show broken values.
+const BAD = /\bNaN\b|\bundefined\b|\[object Object\]|\bnull\b(?! ?кг)/;
+module.exports = { test, expect: base.expect, BAD, URL0 };

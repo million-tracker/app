@@ -1,0 +1,11 @@
+{
+  "name": "million-e2e",
+  "private": true,
+  "description": "Playwright tests for Million, run on every pull request (.github/workflows/e2e.yml)",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
