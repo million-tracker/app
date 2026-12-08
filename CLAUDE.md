@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 01:59"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 02:21"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -532,6 +532,8 @@ listed in a toast «Без результатів сторінки: 1, 2…» (`
 Missing ranges (owner 08.12: «не везде заполнены поля норм»): before the review `LbNf(e)` fills a row with no lo/hi from the person's latest earlier study of the
 same marker (`LbKey`) in the same unit (`LbU`), same lab (`LbLK`) first; the row shows «Норми немає на бланку — взято з аналізу <date · lab>» (`.lbnf`, flag `r[6]`,
 dropped by `LbPut`). Markers that never had a range (manual leukoformula: promyelocytes …) stay empty — nothing is invented.
+Same result twice (owner 08.12, bilirubin 17,8 three times on 03.11.2025): `LbM` keeps ONE point per marker for the same date and the same value (after unit conversion);
+the copies go to `p.dup` (`sid~j`). The marker sheet shows one row, and its «✕» (`lbdel`, `data-x` = `sid~j|sid~j…`) deletes the result with all copies. Stored data unchanged until deleted.
 JSON import (owner 08.12: «добавь недостающие анализы из файлов»): «📎 Фото, скриншот або PDF» also takes `.json` (`LbJson`): an array of studies, `{studies:[…]}`
 or the «Вивантажити мої дані» export (`data.labs`); each study `{d, lab, it:[[name,key,value,unit,lo,hi]]}` goes into the usual review queue (no server, no
 Telegram needed) and is saved by `LbPut`, so it merges into an existing study of the same date + lab. Used to bring in results Claude extracted from the owner's PDFs.
