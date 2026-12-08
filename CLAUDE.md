@@ -655,6 +655,11 @@ became the last history set or 20 kg × 10 — home/bodyweight exercises were lo
 never take the client's history for a 0 weight; `sround` does not either. Own plans keep the history helper for 0. Carry-over in the workout (`ArC`, from `Ar`): a weight
 typed in a pending working set goes to the next pending working sets that had the same old value (like `PwP` in the plan editor); in a coach plan only into sets where
 the coach left 0, never over a weight the coach wrote.
+Replacing an exercise in the workout (`$c`, «Замінити»): the new exercise takes the old one's place in a superset (`sj`; with sets already done it is linked right
+after the old one), the remaining sets keep the planned reps but the weight starts at 0 (owner 08.12: the coach's weight was for the OLD exercise, the client enters his own; own plans: own history of the new exercise if any). The finished workout keeps `p0` (plan
+at the start) — before 08.12 it was dropped, so the report showed every change made DURING the workout under «Перед тренуванням».
+Each replacement is remembered in `act.sw` [[old, new]] (kept in history `sw`); the report merges «- old» + «+ new» of «Під час тренування» into one row (`RpSw`,
+5th field = old name, kept by `Pch`): «<old> (за планом: …) — замінив на <new>: зробив …» (the plan belongs to the old exercise; the new one has no plan). Older apps show the row as «<new> — за планом … → зробив …».
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
