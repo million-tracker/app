@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 00:09"`
+It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 00:25"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -664,6 +664,11 @@ became the last history set or 20 kg × 10 — home/bodyweight exercises were lo
 never take the client's history for a 0 weight; `sround` does not either. Own plans keep the history helper for 0. Carry-over in the workout (`ArC`, from `Ar`): a weight
 typed in a pending working set goes to the next pending working sets that had the same old value (like `PwP` in the plan editor); in a coach plan only into sets where
 the coach left 0, never over a weight the coach wrote.
+Replacing an exercise in the workout (`$c`, «Замінити»): the new exercise takes the old one's place in a superset (`sj`; with sets already done it is linked right
+after the old one), the remaining sets keep the planned reps but the weight starts at 0 (owner 08.12: the coach's weight was for the OLD exercise, the client enters his own; own plans: own history of the new exercise if any). The finished workout keeps `p0` (plan
+at the start) — before 08.12 it was dropped, so the report showed every change made DURING the workout under «Перед тренуванням».
+Each replacement is remembered in `act.sw` [[old, new]] (kept in history `sw`); the report merges «- old» + «+ new» of «Під час тренування» into one row (`RpSw`,
+5th field = old name, kept by `Pch`): «<old> (за планом: …) — замінив на <new>: зробив …» (the plan belongs to the old exercise; the new one has no plan). Older apps show the row as «<new> — за планом … → зробив …».
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
@@ -680,4 +685,5 @@ Superset weight inputs in the workout (`input.win`) have the same `.wlb` line as
 ## «×» on home notice tiles (owner 08.12)
 «Незавершений план» (`ug`, draft `tb_pedraft`) and «Програма тренувань закінчилась» (`ig`) have a small «×» in the top right corner (`KbX(action, x)`, class `.kbx`,
 tile `.kbnote.kbc`). It only hides the tile: the draft stays (Telegram «Back» / «Продовжити» logic unchanged). Hidden = `localStorage.tb_pedx` = the draft's `at`
-(a new draft shows again) and `tb_genx` = the date of the last generator plan (a new program shows again); helpers `KbH`/`KbS`. Subscription notices (`dg`) have no «×» on purpose.
+(a new draft shows again) and `tb_genx` = the date of the last generator plan (a new program shows again); helpers `KbH`/`KbS`. Subscription notices (`dg`: «Час починати тренування!», «Пробний період закінчується завтра») have a «×» too (owner 08.12) that hides them for the day:
+`tb_subx` = today (`mt()`), they show again the next day (`subh`).
