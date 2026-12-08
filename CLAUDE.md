@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 02:21"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 03:05"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -155,6 +155,20 @@ Keep hints short, name the source, never promise treatment; always "check with y
 - «Розклад» for a beginner: the «По дням недели / По кругу» switch stays hidden unless the schedule already runs in a loop (coach picked a floating split);
   then «По дням недели» (`gsch wd`) puts the split back to auto (`Hc`, `sa=1`).
 - SEO «Програма тренувань» is regenerated (`tools/seo/extract_prog.js` now taps `gshow` and drops weights/warm-up from the set text).
+
+## Level programs in «Million складе» (owner 08.12: «сильнее развести уровни», 10 programs per level)
+- `PRG[lvl]` = 10 programs per level (5 day buckets 1–2 / 3 / 4 / 5 / 6–7 × sex), each `{s, a, b, k, k6?, n[3], d[3]}`; `LvP(t)` picks one, `ll(t)` returns its days
+  (`n0K`: 1–2 days → A/B, else first `days` keys; `k6` = 6-day list). Auto split: `ll` ignores `t.split` while `t.sa` is set (the stored `Hc` id is only a label).
+  `llO` = the old mapping, still used by `Hc` (manual mode «Складу сам», `Rc`) and «Мій спліт» / named splits (`sa=0`) are unchanged. `bl` shows the program name + description.
+- New day templates in `Ua` have a 4th field `2` = exact mode (`X2` in `Ec`): the main and accessory lists are used as written (no level counts, no GCP filter), health extras `HX`
+  still replace the last accessories, `be` fills gaps after health swaps. 5th field = advanced day type `H` (heavy: mains 5 reps, loss 6, +1 set up to 5, rest 3–4 min) or
+  `V` (volume: mains ≥10, accessories ≥12, rest 90–120 s); off in the gentle mode, heart, age <16. `Yu[5]=.82`.
+- Beginner (`bm*`, `bf*`, `bU/bL*`, `bs*`, `bw*`): `Ua` = simple free-weight version (home, mapped by `fc`/`bwc`), `GBG` = machines (gym). Intermediate = the old templates;
+  6–7 days use second-round variants `push2/pll2/legs2/wA2/wB2` (same main lifts, other accessories). Advanced (`a*`, `aw*`): barbell variations, heavy/volume days,
+  deload from 5 weeks (`$`). 10 new exercises: `fsq psq bbi cgbp dip pndl pp gm tbar bbc` (in `GTR`, `GCP`, `GBB`, `GLW`, `Ju`, `JuK0`, `fc`, `bwc`, `bwbar`; `dip` is reps-only like `pull`;
+  advanced gym `pull`/`dip` hint «легко 10+ — добавьте вес на поясе»). Muscle regex: «гуд-морнинг/good morning» → hamstrings.
+- Bodyweight home (`home==2`): beginner easier variants `BEZ` (push-ups → incline, split squat → reverse lunge …), advanced harder `AHZ` (not in the gentle mode); the health map runs again on the result.
+- Coach tip (lvl 2) «Важкі й об’ємні дні» (Harries 2015, also in `nauka.html`). Plan doc: project file `plans/urovni-generatora-plan-08-12.md`.
 
 ## «Створити програму» in the generator (owner 03.12)
 Auto mode (`on()`): after the form (and the «Пульс для кардіо» card) the plan is NOT shown until the user taps «✨ Створити програму»
