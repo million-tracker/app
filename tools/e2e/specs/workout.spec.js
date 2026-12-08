@@ -84,10 +84,9 @@ test('active workout survives a restart', async ({ phone }) => {
   expect(p.errs).toEqual([]);
 });
 
-// Known bug (report «тренер → 5 клієнтів» 08.12, item 2): after the app restarts mid-workout, the superset round fields
-// show 20 × 10 instead of the planned 70 × 8 + 60 × 10. Expected to fail until fixed; then remove test.fail.
+// Bug fixed in app #288 (report «тренер → 5 клієнтів» 08.12, item 2): after the app restarts mid-workout, the superset round fields
+// showed 20 × 10 instead of the planned 70 × 8 + 60 × 10.
 test('superset round fields come from the plan after a restart', async ({ phone }) => {
-  test.fail(true, 'known bug 08.12 #2: superset round shows 20×10 instead of the plan');
   const p = await phone({});
   await p.open();
   await H.makePlan(p, { name: 'E2E суперсет', ex: PLAN });
@@ -100,10 +99,9 @@ test('superset round fields come from the plan after a restart', async ({ phone 
   expect([ss['win:1'], ss['rin:1'], ss['win:2'], ss['rin:2']]).toEqual(['70', '8', '60', '10']);
 });
 
-// Known bug (report 08.12, item 1): after the app restarts mid-workout, exercises without weight in the plan
-// (crunches, push-ups, «власна вага») get 20 kg, and a ✓ records 20 × reps (false tonnage). Expected to fail until fixed.
+// Bug fixed in app #288 (report 08.12, item 1): after the app restarts mid-workout, exercises without weight in the plan
+// (crunches, push-ups, «власна вага») got 20 kg, and a ✓ recorded 20 × reps (false tonnage).
 test('bodyweight exercise keeps no weight after a restart', async ({ phone }) => {
-  test.fail(true, 'known bug 08.12 #1: 20 kg appears in bodyweight sets after a restart');
   const p = await phone({});
   await p.open();
   await H.makePlan(p, { name: 'E2E власна вага', ex: [{ n: EX.bench, s: [[70, 8]] }, { n: EX.crunch, s: [[null, 20], [null, 20]] }] });
@@ -133,10 +131,9 @@ test('workout history: the finished workout opens in «Історія»', async 
   expect(p.errs).toEqual([]);
 });
 
-// Known bug (report «тренер → 5 клієнтів» 08.12, item 4): the plan editor carries the weight of a working set to the
-// next sets with the same weight, the workout does not (60, 0, 0). Expected to fail until fixed; then remove test.fail.
+// Bug fixed in app #288 (report «тренер → 5 клієнтів» 08.12, item 4): the plan editor carries the weight of a working set to the
+// next sets with the same weight, the workout did not (60, 0, 0).
 test('weight typed in set 1 carries to the next sets', async ({ phone }) => {
-  test.fail(true, 'known bug 08.12 #4: weight does not carry to the next sets during a workout');
   const p = await phone({});
   await p.open();
   await H.makePlan(p, { name: 'E2E вага', ex: [{ n: EX.pulldown, s: [[null, 10], [null, 10], [null, 10]] }] });

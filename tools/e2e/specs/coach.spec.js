@@ -106,7 +106,6 @@ test('coach screens in en and ru: client card, plan editor, report', async ({ ph
   }
 });
 
-// Known bug (report 08.12, item 3): replacing an exercise inside a superset during a workout breaks the superset
-// (the new exercise becomes a separate card with weight 0, the old one stays in the superset).
-// Not automated yet: write it when the fix is made.
+// Report 08.12, item 3 (fixed in app #288): replacing an exercise inside a superset during a workout broke the superset.
+// Not automated yet.
 test.fixme('replacing an exercise inside a superset keeps the superset and the planned weights', async () => {});
