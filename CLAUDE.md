@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 23:42"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 23:46"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -663,4 +663,5 @@ Superset weight inputs in the workout (`input.win`) have the same `.wlb` line as
 ## «×» on home notice tiles (owner 08.12)
 «Незавершений план» (`ug`, draft `tb_pedraft`) and «Програма тренувань закінчилась» (`ig`) have a small «×» in the top right corner (`KbX(action, x)`, class `.kbx`,
 tile `.kbnote.kbc`). It only hides the tile: the draft stays (Telegram «Back» / «Продовжити» logic unchanged). Hidden = `localStorage.tb_pedx` = the draft's `at`
-(a new draft shows again) and `tb_genx` = the date of the last generator plan (a new program shows again); helpers `KbH`/`KbS`. Subscription notices (`dg`) have no «×» on purpose.
+(a new draft shows again) and `tb_genx` = the date of the last generator plan (a new program shows again); helpers `KbH`/`KbS`. Subscription notices (`dg`: «Час починати тренування!», «Пробний період закінчується завтра») have a «×» too (owner 08.12) that hides them for the day:
+`tb_subx` = today (`mt()`), they show again the next day (`subh`).
