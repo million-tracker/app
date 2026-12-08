@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 01:55"`
+It is a hardcoded constant in `index.html`, currently `const Hi="08.12 · 01:59"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -524,6 +524,17 @@ groups them by the date of each page (a page without a date takes the last date 
 (`o.lbq` queue, «Аналіз i з N · date · lab», «Далі →» / «Зберегти всі (N)» `lbsaveall`; dateless groups always stop for a date). `LbPut` merges into an existing study
 with the same date + lab (same marker replaced). Server limit 150 pages a day for everyone (owner 06.12, was 60; none for the owner, api #193). Tall screenshots (h > 1.6 w, e.g. two PDF pages in one phone screenshot) are cut into
 overlapping tiles (`LbImg`: tile height 1.3 w, step 85 %), each read as its own page at full width; up to 150 pages per upload, read 3 at a time. Pages are STREAMED (bug 07.12: 50 PDFs reset the mini app — all pages were rendered into memory first, ~3 GB in Chromium): `LbFiles` renders one page, waits for a free slot (≤3 requests in flight), sends it and drops it; `LbPdf(f, cb)` hands each page to the callback, frees the canvas, `pg.cleanup()`, `doc.destroy()`; `LbImg` frees its canvases. Peak in the test: ~0.3 GB instead of ~3 GB.
+PDF text layer (bug 08.12: a 4-page Synevo PDF gave only pages 3–4 — pages 1–2 came back «read» and were dropped silently): `LbPdf` first takes the page text
+(`LbTx`: pdf.js `getTextContent`, items grouped into lines by y, columns joined with « | », the «Клієнт:/Пацієнт:» name line removed, ≤16 000 chars); a page with
+≥150 letters and a digit goes as `{txt}` to `/api/labs/read` (api ≥ 08.12 02:10 reads it as text with the same models). A text page that comes back
+`read`/`img` (old server, nothing found) is re-rendered as a picture after the first pass (`FB`, `LbPdf(f,cb,only)`). Pages that still have no results are
+listed in a toast «Без результатів сторінки: 1, 2…» (`RP`; before 08.12 they were not mentioned). Scanned PDFs (no text) go as pictures as before.
+Missing ranges (owner 08.12: «не везде заполнены поля норм»): before the review `LbNf(e)` fills a row with no lo/hi from the person's latest earlier study of the
+same marker (`LbKey`) in the same unit (`LbU`), same lab (`LbLK`) first; the row shows «Норми немає на бланку — взято з аналізу <date · lab>» (`.lbnf`, flag `r[6]`,
+dropped by `LbPut`). Markers that never had a range (manual leukoformula: promyelocytes …) stay empty — nothing is invented.
+JSON import (owner 08.12: «добавь недостающие анализы из файлов»): «📎 Фото, скриншот або PDF» also takes `.json` (`LbJson`): an array of studies, `{studies:[…]}`
+or the «Вивантажити мої дані» export (`data.labs`); each study `{d, lab, it:[[name,key,value,unit,lo,hi]]}` goes into the usual review queue (no server, no
+Telegram needed) and is saved by `LbPut`, so it merges into an existing study of the same date + lab. Used to bring in results Claude extracted from the owner's PDFs.
 Errors (bug 07.12, owner saw «Нет связи с сервером» for every failure): `LbRq` sends a page itself (not `_t`) and reads the error body: `limit` (daily) stops; 429 `slow down` (per-minute) waits 15 s and retries up to 4 times; `busy` (Workers AI failed, server adds `why`) / 5xx / network retry after 3 s and 8 s; 401 → «Сесія Telegram застаріла…», 413 → «Файл завеликий…», busy → «Сервіс розпізнавання зараз перевантажений…»; the owner (`K.owner`) also sees `why` in brackets. Quota (owner 07.12: `why` = `quota` — the free Workers AI allocation of the Cloudflare account, 10 000 neurons a day, shared by ALL users, resets 00:00 UTC): no retries, upload stops, «Розпізнавання на сьогодні вичерпано. Воно оновиться о HH:MM…» (`LbQT` = local time of the next 00:00 UTC); partial upload → toast «…Решту додайте після HH:MM». Pages that failed (not «not lab results») are counted: «Не прочитано сторінок: N. Додайте їх ще раз.»
 Bug 06.12 (owner: ALT showed 2 results of many): dateless pages of DIFFERENT files went into one shared group and duplicates of the same marker were
 dropped. Now a dateless page takes the date (and lab) of the nearest dated page of the SAME file; a file with no date at all is its own review;
