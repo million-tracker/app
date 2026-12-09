@@ -2,9 +2,34 @@
 
 **Before any work, read `PROJECT.md` in the private repository `million-tracker/api`** (project context: state, decisions, open tasks). **At the end of every task, update it there** (a PR in api; a change to `.md` only does not trigger the Worker deploy).
 
+## Departments («Отделы», owner 09.12)
+The project is split into 10 departments, each with its own agent in `.claude/agents/<name>.md` (server: `million-tracker/api/.claude/agents/server.md`).
+Every agent file holds: its zone, a code map, the owner's rules for the zone, past bugs of the zone and the checks it must run.
+
+| # | Department | Agent | Take it for |
+|---|---|---|---|
+| 1 | Генератор программ | `generator` | «Million складе», «Складу сам», levels, formulas, rest, health limits, SEO program page |
+| 2 | Тренировка | `workout` | active workout, sets, superset/tri/quad, swap, rest timer, short version, lock screen plan, own history, Million keyboard |
+| 3 | Тренер ↔ клиент | `coach-client` | client card, client plan editor, links, report, coach access snapshot, notifications, wellbeing, cases, catalog, isolation |
+| 4 | Питание | `nutrition` | «Харчування», menu, КБЖВ, products, label photo, exclusions |
+| 5 | Анализы | `labs` | «Аналізи»: upload, PDF text, markers, units, ranges, review, search |
+| 6 | Прогресс и замеры | `progress` | Progress charts, 1RM, records, measurements, body weight, meta analysis, odometer 1 000 000 |
+| 7 | Дизайн и переводы | `design-i18n` | look, themes, splash, home layout, mockups, texts and hints, uk/ru/en, exercise names, figures |
+| 8 | Сервер, бот и подписка | `server` (api) | Worker, `/api/*`, KV, cron, bot, Stars subscription, Workers AI, deploy |
+| 9 | Контроль качества | `qa` | mandatory check of every PR before «сливай», post-merge deploy check, report to the owner |
+| 10 | Промо-ролики | `promo` | promo videos, covers, store screenshots, user instructions |
+
+How to work with departments:
+- Run a task in a department's zone through its agent (Agent tool, `subagent_type` = the agent name). The thread itself only splits the task, hands it over and reports.
+- No double work: before starting, check open PRs (`gh api repos/million-tracker/<repo>/pulls?state=open`) and the project doc for the same zone; one zone = one agent at a time.
+  A task across zones gets ONE lead department (where the main logic lives); the others are asked in turn (e.g. `labs` app change + `server` endpoint, texts by `design-i18n`), never in parallel on the same file part.
+- **QA is mandatory:** before asking the owner for «сливай» the `qa` agent checks the branch (its full list); merge only after QA said «готово» and the owner gave the word.
+- When a department finds and fixes a new bug, it adds one line to «Прошлые ошибки» of its agent file in the same PR, so the next task does not repeat it.
+- New zone or a changed map: update the agent file and this table in the same PR. Agent files are internal (`.claude/` is excluded in `pages.yml`) and hold no personal data.
+
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 14:11"`
+It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 16:20"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
