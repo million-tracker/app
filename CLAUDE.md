@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 22:04"`
+It is a hardcoded constant in `index.html`, currently `const Hi="10.12 · 00:45"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -729,8 +729,11 @@ and never «fixes» a word of a built-in name: before 09.12 a uk client's «Ка
 Owner screenshots: a client's report at the coach showed «Вне плана» on most exercises and «Р · 1 · П» under a plan of 3 working sets. It was the client's OWN
 workout (own plan with warm-up / ramp-up sets) done on the day of a coach plan; `Wc` attached the coach plan of that day because one exercise name matched.
 Now the access snapshot (`zc`) sends `h[7]` per workout: the coach plan id (`cpid`), `1` = coach plan without id, `0` = own workout (`h[5]`/`h[6]` are 0 when empty).
-`Wc(t, client, K)`: id → exactly that plan (any date); 0 → no plan; 1 / missing (older client app) → same-day plan with the same name (first 40 chars), the guess by a shared
-exercise only for an unnamed workout. `WcS` (every sync) takes a wrongly attached plan off again (`WcX`: plan-only rows go, `k`/`a` recomputed, the plan is no longer «done»).
+`Wc(t, client, K)`: id → exactly that plan (any date); 0 → no plan; 1 / missing (older client app) or the id is gone → a not done plan with the same name (first 40 chars),
+nearest date within 14 days; the guess by a shared exercise only for an unnamed workout of the same day.
+Real cause (owner 10.12, plan sent for Tue/Thu/Sat, then the same plan again for Mon/Wed/Fri): the coach had two copies, and matching by DATE attached the copy that stood on
+the training day (other set types → «Р · 1 · П» under «3 working»), or none when the trained copy stood on another day («Вне плана» everywhere). Never match a report by date when the plan id is known.
+Test: `tools/e2e/specs/report-plan-other-day.spec.js` (also an older client app via `phone({html})`). `WcS` (every sync) takes a wrongly attached plan off again (`WcX`: plan-only rows go, `k`/`a` recomputed, the plan is no longer «done»).
 A report without any plan no longer labels every exercise «Вне плана» (`Ba`). Test: `tools/e2e/specs/report-own-workout.spec.js`.
 
 ## Superset → tri-set → quad set (owner 04.12)
