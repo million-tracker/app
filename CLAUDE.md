@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 16:31"`
+It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 17:16"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -667,6 +667,12 @@ ferritin <35 / 35–50 for athletes, ALT >5×, amylase >3×, LDL ≥4.9 / >3.0, 
 `LbAdvD` = latest result per marker, only markers whose latest date is within 365 days of the newest study; % counts are replaced by absolute ones. Status always from
 the lab's own range (`LbSt`); a marker without a `LBK` entry gets the generic line. Owner 08.12: every marker of his sheets has an `LBK` entry (+26: RDW-CV/SD, MPV, PDW, PCT, LHD, MaF, NRBC, NLR, monocytes, eosinophils, basophils, IG and the left-shift cells, band/segmented neutrophils, colour index, insulin, DHEA-S, DHT, progesterone, SHBG `shbg`, free testosterone, Lp(a)); `LBCAN` maps SHBG, Lp(a), DHEA-S, progesterone, insulin, colour index. In «Що це за показник» a marker also shows «↑ Вище норми: …» / «↓ Нижче норми: …» for the directions it is not in now (`.lbiw`). New marker → add to `LBK` in all 3 languages with a source; never promise treatment,
 never advise drugs or doses. Help `ci.lab` mentions the review.
+No repeats in «Що робити» (owner 09.12: ALT showed «repeat after 5–7 days», «add GGT/CK» and «muscle after training» twice): `LbCombos(D).by[c]` = the markers that actually triggered the combination
+(out of range in the needed direction); a combination shows on the sheet of those markers only. `LBXT[c][2]` = what it replaces per marker: `s` = the status text (K.hi/K.lo), `t` = K.t
+(e.g. ALT/AST group `mus`/`nog` carry the 7-day note and the retest themselves; `fel` drives ALT only without `liv`). `LbDd` drops a sentence (split at . ; ! ?) already shown in an earlier step, so the same advice is written
+with identical words across `LBK`/flags/combos (CRP «Повторіть через 2 тижні поза хворобою.», TSH «Перевірте вільний Т4.», «Здайте HbA1c.»); `\n` in a text = a separate step
+(the tab card shows it as one paragraph). HbA1c/glucose thresholds flag only while the lab range says normal, ferritin <35 only inside the range. Check: every `LBK` key × status ×
+every combination × flags (`node tools/labs-advice.js uk|ru|en [marker]`) gives no repeated sentence in uk/ru/en and the same drops in all three languages.
 
 ## «Аналізи» redesign (owner 06.12, from the Claude Design mockup «Million — Аналізи: новий інтерфейс»)
 Tab: compact header `.lbhd` («Аналізи» + pill «＋ Додати» `lbadd`), then `LbAdv(M)`: summary `.lbsum` (counts above / below / normal of the latest results +
