@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 17:16"`
+It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 21:56"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -724,6 +724,14 @@ Cardio (`ce()`) in the report `Ba`: «❤️ name» + «✓ Кардіо вик�
 cardio rows are never listed as changes; the bot event line is «❤️ name ✓»; own history shows the same block.
 Typo fixer of exercise names (`Si` «Назви вправ виправлено», `wr`/`hp` hint) knows the built-in names in uk and en too (`g.uk`/`g.en` of `xs` and the cardio list `sr`)
 and never «fixes» a word of a built-in name: before 09.12 a uk client's «Кардіо: бігова доріжка» became «бігова дорожка» right after accepting a plan.
+
+## Shared-access report gets the coach plan only when it was trained from it (bug 09.12)
+Owner screenshots: a client's report at the coach showed «Вне плана» on most exercises and «Р · 1 · П» under a plan of 3 working sets. It was the client's OWN
+workout (own plan with warm-up / ramp-up sets) done on the day of a coach plan; `Wc` attached the coach plan of that day because one exercise name matched.
+Now the access snapshot (`zc`) sends `h[7]` per workout: the coach plan id (`cpid`), `1` = coach plan without id, `0` = own workout (`h[5]`/`h[6]` are 0 when empty).
+`Wc(t, client, K)`: id → exactly that plan (any date); 0 → no plan; 1 / missing (older client app) → same-day plan with the same name (first 40 chars), the guess by a shared
+exercise only for an unnamed workout. `WcS` (every sync) takes a wrongly attached plan off again (`WcX`: plan-only rows go, `k`/`a` recomputed, the plan is no longer «done»).
+A report without any plan no longer labels every exercise «Вне плана» (`Ba`). Test: `tools/e2e/specs/report-own-workout.spec.js`.
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
