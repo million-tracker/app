@@ -157,6 +157,11 @@ test('health base: knee at home, back and heart in the gym', async ({ phone }) =
     expect(r.names.filter(n => /^Станова тяга/.test(n)), 'back gym: no deadlift ' + JSON.stringify(o)).toEqual([]);
     expect(r.names.some(n => /^Румунська тяга на одній нозі/.test(n)), 'back gym: single-leg RDL ' + JSON.stringify(o)).toBe(true);
 
+    o = { lvl, goal: 'mass', sex: 'm', days: 3, home: 1, health: ['back'] };
+    r = await build(p, o);
+    check(r, o);
+    expect(r.names.filter(n => /^Станова тяга|^Румунська тяга з гантелями|^Румунська тяга$/.test(n)), 'back home: hinge = single-leg RDL ' + JSON.stringify(o)).toEqual([]);
+
     o = { lvl, goal: 'mass', sex: 'm', days: 3, home: 0, health: ['heart'] };
     r = await build(p, o);
     check(r, o);
