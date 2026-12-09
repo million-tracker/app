@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 17:16"`
+It is a hardcoded constant in `index.html`, currently `const Hi="10.12 · 00:04"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -716,6 +716,13 @@ after the old one), the remaining sets keep the planned reps but the weight star
 at the start) — before 08.12 it was dropped, so the report showed every change made DURING the workout under «Перед тренуванням».
 Each replacement is remembered in `act.sw` [[old, new]] (kept in history `sw`); the report merges «- old» + «+ new» of «Під час тренування» into one row (`RpSw`,
 5th field = old name, kept by `Pch`): «<old> (за планом: …) — замінив на <new>: зробив …» (the plan belongs to the old exercise; the new one has no plan). Older apps show the row as «<new> — за планом … → зробив …».
+
+## Exercise comment: swap removes it, «N кг с боку» follows the weight (owner 09.12)
+Replacing an exercise in the plan editor (`prep` → `Zd`) deletes the exercise comment `c` and the set comments of the old exercise; in the workout (`$c`) the
+set comments of the moved sets are cleared (the coach comment `pc` is keyed by the old exercise and never moved). A comment with ONE «N кг с боку / сбоку /
+з кожного боку / на сторону / per side» follows the working weight when all working sets have the same weight (`SdW`): machine = weight / 2, barbell
+(name has «штанг»/barbell) = (weight − 20 kg bar) / 2 (owner picked it). Editor: on every render (`SdX`, writes `c`) and while typing a weight (`SdIn`);
+workout: display only (`SdA` in the card and superset card). Different working weights, other units, two «с боку» = left as written. Test: `tools/e2e/specs/comment-side.spec.js`.
 
 ## Coach report: what counts as «Клієнт змінив ваш план», cardio as cardio (owner 09.12, Н3/Н4)
 `PdE(plan, done)` = the same sets: same count, reps and set types, weight equal unless the plan weight is 0. A weight the client typed where the coach left 0
