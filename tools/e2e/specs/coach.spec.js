@@ -107,5 +107,4 @@ test('coach screens in en and ru: client card, plan editor, report', async ({ ph
 });
 
 // Report 08.12, item 3 (fixed in app #288): replacing an exercise inside a superset during a workout broke the superset.
-// Not automated yet.
-test.fixme('replacing an exercise inside a superset keeps the superset and the planned weights', async () => {});
+// Covered by specs/superset-swap.spec.js (Н2: the group keeps its size, the new exercise starts at 0 kg, rounds stay in line).
