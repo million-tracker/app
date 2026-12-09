@@ -61,3 +61,31 @@ for (const lang of ['ru', 'en']) {
     expect(p.errs).toEqual([]);
   });
 }
+
+// PDF text layer (09.12): two printed columns of reference groups become two «REF:» lines under the test,
+// the patient's name and birth date are not sent (age instead); LH and P-LCR get their own key.
+// data/labs-2col.pdf is a made-up sheet.
+test('labs: PDF text layer keeps reference columns apart and hides the patient', async ({ phone }) => {
+  const p = await phone({ coach: true });
+  // pdf.js from the CDN like the app (every other host stays blocked); PDFJS_DIR = a local copy of pdfjs-dist@3.11.174/build where the CDN is not reachable
+  await p.route('**/cdn.jsdelivr.net/**', r => process.env.PDFJS_DIR ? r.fulfill({ path: path.join(process.env.PDFJS_DIR, path.basename(new URL(r.request().url()).pathname)), contentType: 'application/javascript' }) : r.continue());
+  const sent = [];
+  await p.route('**/api/labs/read', r => {
+    const b = JSON.parse(r.request().postData() || '{}'); sent.push(b.txt || '');
+    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://million-tracker.github.io' },
+      body: JSON.stringify({ ok: true, d: '2026-01-05', lab: 'Тест-лаб', items: [{ n: 'Лютеїнізуючий гормон (ЛГ)', k: 'luteinizing_hormone', v: 9.9, u: 'мМО/мл', lo: 0.8, hi: 7.6 }, { n: 'P-LCR коефіцієнт великих тромбоцитів', k: 'p_lcr', v: 31, u: '%', lo: 13, hi: 43 }] }) });
+  });
+  await p.open();
+  await p.act('cllab', 'Тест'); await p.act('lbadd');
+  await p.locator('#lbf').setInputFiles(path.join(__dirname, '..', 'data', 'labs-2col.pdf')); await p.waitForTimeout(3000);
+  expect(sent.length).toBe(1);
+  const tx = sent[0];
+  expect(tx).not.toMatch(/Тестенко|10\.03\.2000/);
+  expect(tx).toMatch(/Пацієнт: • \| Вік: 25 Стать: Чол\./);
+  expect(tx).toMatch(/Лютеїнізуючий гормон \(ЛГ\) сироватка крові \| 9\.9 \| мМО\/мл\nREF: Ф\.ф\.: 1,1-11,6; Л\.ф\.: < 14,7; Постменопауза: 11,3-39,8\nREF: Діти 3 день життя:0,1-2,7; Дорослі чоловіки: 0,8-7,6/);
+  await p.act('lbsave'); await p.waitForTimeout(500); await p.act('close');
+  const v = await p.txt('#view');
+  expect(v).toMatch(/ЛГ/); expect(v).toMatch(/P-LCR \(великі тромбоцити\)/);
+  expect(v).not.toMatch(/Тромбоцити/); expect(v).not.toMatch(BAD);
+  expect(p.errs).toEqual([]);
+});
