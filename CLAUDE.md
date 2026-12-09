@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 00:25"`
+It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 04:01"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -669,6 +669,14 @@ after the old one), the remaining sets keep the planned reps but the weight star
 at the start) — before 08.12 it was dropped, so the report showed every change made DURING the workout under «Перед тренуванням».
 Each replacement is remembered in `act.sw` [[old, new]] (kept in history `sw`); the report merges «- old» + «+ new» of «Під час тренування» into one row (`RpSw`,
 5th field = old name, kept by `Pch`): «<old> (за планом: …) — замінив на <new>: зробив …» (the plan belongs to the old exercise; the new one has no plan). Older apps show the row as «<new> — за планом … → зробив …».
+
+## Coach report: what counts as «Клієнт змінив ваш план», cardio as cardio (owner 09.12, Н3/Н4)
+`PdE(plan, done)` = the same sets: same count, reps and set types, weight equal unless the plan weight is 0. A weight the client typed where the coach left 0
+(or «власна вага») is NOT a change: `PdF`, `PgH` and `PgL` drop such rows; other reps / extra or missing sets / another weight still show.
+Cardio (`ce()`) in the report `Ba`: «❤️ name» + «✓ Кардіо виконано» / «Не виконано» (+ «Поза планом», client note), never «— кг · 1 повторення»;
+cardio rows are never listed as changes; the bot event line is «❤️ name ✓»; own history shows the same block.
+Typo fixer of exercise names (`Si` «Назви вправ виправлено», `wr`/`hp` hint) knows the built-in names in uk and en too (`g.uk`/`g.en` of `xs` and the cardio list `sr`)
+and never «fixes» a word of a built-in name: before 09.12 a uk client's «Кардіо: бігова доріжка» became «бігова дорожка» right after accepting a plan.
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
