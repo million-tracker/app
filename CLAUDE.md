@@ -4,7 +4,7 @@
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 10:29"`
+It is a hardcoded constant in `index.html`, currently `const Hi="09.12 · 14:11"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -607,6 +607,20 @@ was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (ch
 - Ferritin «low for training» (owner 08.12): inside the lab range but below 50 ng/mL (= µg/L) the status is yellow `.lbwn` «Замало для спорту» (`LbWs(m,v,lo,hi)` returns .5,
   `LbCls` → «wn», `LBST.wn`): value card, bar dot, chart pill, rows, history, «Поза нормою» card, study header count and a 4th summary tile «мало для спорту» (`.lbs4`, only when >0).
   The advice lines (`LbFlags`: <35 / 35–50) are unchanged; other markers keep the plain lab status.
+
+## PDF text layer: reference columns, patient privacy, more markers (owner 09.12, 10 Esculab sheets of a client)
+- `LbTx` (text of a PDF page for `/api/labs/read`): a result row («name | value | unit», value = a bare number with a name to its left, `VI`) takes the lines under it
+  until the next row, a big vertical gap, a full-width line (footer) or a left-column line after the 3rd; name continuation lines are joined to the name, reference
+  items go to «REF:» lines — one per printed column when the sheet has two (start x > first column + 60, ≥2 items there). Before 09.12 Esculab's two columns
+  (children/women | men/adults) were read line by line across both («Ф.ф.: 1,1-11,6 | Діти 3 день»), so the AI could not tell which interval was the men's one.
+- The patient's name and birth date never leave the phone: «Пацієнт: • | Вік: 21 Стать: Чол.» (age from the birth date and the first other date on the page).
+- Server (api 09.12 14:05): the prompt explains «REF:» and the choice by sex/age, the model returns the group label `g`; a women's/children's group for a man
+  (or men's for a woman) is dropped (`labGroupBad`), so `LbNf` fills the range from an earlier result or none is shown.
+- New canonical markers (`LBCAN` first rules, `LBN`, `LBK` uk/ru/en with sources): `lh`, `fsh`, `free_t4`, `free_t3`, `anti_tpo`, `igf1`, `hcg`, `afp`, `cea`,
+  `uric_acid`, `potassium`, `sodium`, `plcr`. Before 09.12 they had no short name (the AI's sheet name was shown, e.g. «Ліутеінізуючий гормон (ЛіГ)»), and
+  P-LCR («коефіцієнт великих тромбоцитів») matched the platelets rule (second «Тромбоцити» in %); MCHC written «Hb … (МСНС)» could become hemoglobin.
+- Unit labels of markers without conversion: `LbUD` (LBUP, else LBUL, else as printed): en shows mIU/mL, IU/mL, fL, pg; `LbU` maps «МО/мл» → iu/ml.
+- «Поза нормою» card `.lboc` is a flex-column `<button>`: iOS WebKit did not stretch its children (range bar 0 px wide — only the dot, footer not spread), so `.lboc>*` has width 100 %.
 
 ## Search in «Аналізи» (owner 08.12)
 Field `LbQI()` (`#lbq`, type search, magnifier icon, own ✕ `lbqx`) under the tab header; everything below it lives in `#lbbody` = `LbBody(S,M,sec)`.
