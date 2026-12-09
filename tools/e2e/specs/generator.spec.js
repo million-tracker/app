@@ -33,11 +33,15 @@ async function build(p, o) {
     const mk = sb.querySelector('[data-a=gmake]');
     const w1 = t.slice(t.search(/ТИЖДЕНЬ 1|Тиждень 1/), t.indexOf('Поради тренера') > 0 ? t.indexOf('Поради тренера') : undefined);
     // a day = header line «СР, 9 ГРУД» then its name, then numbered exercises / cardio
-    const days = w1.split(/\n(?=(?:ПН|ВТ|СР|ЧТ|ПТ|СБ|НД), \d+ )/).slice(1).map(b => ({ name: b.split('\n')[1], ex: (b.match(/^\d+\. .+$/gm) || []).length, cardio: /Кардіо/.test(b), sets: b.match(/^\d+ × [^\n]+$/gm) || [] }));
+    const days = w1.split(/\n(?=(?:ПН|ВТ|СР|ЧТ|ПТ|СБ|НД), \d+ )/).slice(1).map(b => ({ name: b.split('\n')[1], ex: (b.match(/^\d+\. .+$/gm) || []).length, list: (b.match(/^\d+\. .+$/gm) || []).map(x => x.replace(/^\d+\. (⛓ )?/, '').replace(/ ✎$/, '').trim()), cardio: /Кардіо/.test(b), sets: b.match(/^\d+ × [^\n]+$/gm) || [] }));
     const names = (w1.match(/^\d+\. .+$/gm) || []).map(x => x.replace(/^\d+\. (⛓ )?/, '').trim());
     return { ok: !!sb.querySelector('.gok'), text: t, make: mk ? mk.innerText : '', days, names, swaps: sb.querySelectorAll('[data-a=gswap]').length };
   });
 }
+
+// «Коліна» by the knowledge base «Тренер Million» (owner 09.12, table JuB): squats stay in a pain-free depth,
+// Bulgarian / sissy / hack squats and forward lunges are replaced (reverse lunges, goblet squat, wall sit)
+const KNEE_BAD = /^Болгарські|^Сіссі|^Гакк|^Випади з гантелями/;
 
 function check(r, o) {
   const tag = JSON.stringify(o);
@@ -86,20 +90,20 @@ test('health chips one by one and all together', async ({ phone }) => {
     const o = { lvl, goal: 'loss', sex: 'm', days: 3, health: h };
     const r = await build(p, o);
     check(r, o);
-    if (h.includes('knee')) expect(r.names.filter(n => /^Присідання зі штангою|^Випади/.test(n)), 'knee: no barbell squats or lunges ' + JSON.stringify(o)).toEqual([]);
+    if (h.includes('knee')) expect(r.names.filter(n => KNEE_BAD.test(n)), 'knee: no deep single-leg knee bends or forward lunges ' + JSON.stringify(o)).toEqual([]);
   }
   expect(p.errs).toEqual([]);
 });
 
 // Chips are toggles: every variant above sets the exact state, here pairs with «Коліна» on all levels
-test('knee with every other chip: no barbell squats or lunges', async ({ phone }) => {
+test('knee with every other chip: no deep single-leg knee bends or forward lunges', async ({ phone }) => {
   const p = await phone({});
   await p.open();
   for (const other of ['back', 'shoulder', 'heart', 'vein', 'diab']) for (const lvl of LVL) {
     const o = { lvl, goal: 'loss', sex: 'm', days: 3, health: ['knee', other] };
     const r = await build(p, o);
     check(r, o);
-    expect(r.names.filter(n => /^Присідання зі штангою|^Випади/.test(n)), JSON.stringify(o)).toEqual([]);
+    expect(r.names.filter(n => KNEE_BAD.test(n)), JSON.stringify(o)).toEqual([]);
   }
   expect(p.errs).toEqual([]);
 });
@@ -131,3 +135,32 @@ for (const lang of ['ru', 'en']) {
     expect(p.errs).toEqual([]);
   });
 }
+
+// Base «Тренер Million» 09.12 (JuB): the swap is checked again after the home conversion. Bug 09.12: «Коліна» at home with
+// dumbbells turned every squat and lunge into a Romanian deadlift (Ju → lp → lc → fc.lc = drdl) and leg extensions vanished.
+test('health base: knee at home, back and heart in the gym', async ({ phone }) => {
+  const p = await phone({});
+  await p.open();
+  for (const lvl of LVL) {
+    let o = { lvl, goal: 'mass', sex: 'm', days: 3, home: 1, health: ['knee'] };
+    let r = await build(p, o);
+    check(r, o);
+    const tag = JSON.stringify(o);
+    expect(r.names.some(n => /^Гоблет|^Випади назад|^Стільчик/.test(n)), 'knee home: goblet / reverse lunges / wall sit ' + tag).toBe(true);
+    expect(r.names.filter(n => KNEE_BAD.test(n)), 'knee home: no Bulgarian / forward lunges ' + tag).toEqual([]);
+    expect(r.days[0].list[0], 'knee home: the squat slot is not a Romanian deadlift ' + tag).not.toMatch(/^Румунська/);
+    expect(r.text, 'knee home: hint «Як адаптувати» ' + tag).toMatch(/Гоблет-присідання з гантеллю: присід на опору/);
+
+    o = { lvl, goal: 'mass', sex: 'm', days: 3, home: 0, health: ['back'] };
+    r = await build(p, o);
+    check(r, o);
+    expect(r.names.filter(n => /^Станова тяга/.test(n)), 'back gym: no deadlift ' + JSON.stringify(o)).toEqual([]);
+    expect(r.names.some(n => /^Румунська тяга на одній нозі/.test(n)), 'back gym: single-leg RDL ' + JSON.stringify(o)).toBe(true);
+
+    o = { lvl, goal: 'mass', sex: 'm', days: 3, home: 0, health: ['heart'] };
+    r = await build(p, o);
+    check(r, o);
+    expect(r.names.filter(n => /^Жим ногами/.test(n)), 'heart gym: no leg press ' + JSON.stringify(o)).toEqual([]);
+  }
+  expect(p.errs).toEqual([]);
+});
