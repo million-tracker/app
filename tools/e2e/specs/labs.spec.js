@@ -90,7 +90,7 @@ test('labs: PDF text layer keeps reference columns apart and hides the patient',
   expect(p.errs).toEqual([]);
 });
 
-// One sheet = one study (bug 10.12, Esculab order of 6 pages sent as 4 tall screenshots → «Аналіз 1 з 4», date = the birth date 23.01):
+// One sheet = one study (bug 10.12, Esculab order of 6 pages sent as 4 tall screenshots → «Аналіз 1 з 4», date = the birth date):
 // pages of the same order (server hash «o») get one date (the latest) and one lab; «Ескулаб» = «Esculab»; the sample material
 // («цільна кров ЗАК», «сироватка крові») and the row number are cut from the name. Made-up values.
 const zlib = require('zlib');
@@ -108,7 +108,7 @@ for (const withO of [true, false]) {
     let n = 0;
     // 4 screenshots × 2 tiles = 8 pages; withO: wrong dates on some pages like the real answers; without «o»: same date, two spellings of the lab
     const pages = withO
-      ? [['2026-12-10', 'Ескулаб'], ['2023-01-23', 'Ескулаб'], ['', ''], ['2026-06-01', 'Esculab'], ['2026-12-10', 'Esculab'], ['', 'Ескулаб'], ['2024-05-21', 'Ескулаб'], ['2026-12-10', '']]
+      ? [['2026-12-10', 'Ескулаб'], ['2023-03-14', 'Ескулаб'], ['', ''], ['2026-06-01', 'Esculab'], ['2026-12-10', 'Esculab'], ['', 'Ескулаб'], ['2024-05-21', 'Ескулаб'], ['2026-12-10', '']]
       : [['2026-12-10', 'Ескулаб'], ['2026-12-10', 'Esculab'], ['', ''], ['2026-12-10', 'ЕСКУЛАБ'], ['2026-12-10', 'Esculab'], ['', 'Ескулаб'], ['2026-12-10', 'Ескулаб'], ['2026-12-10', '']];
     await p.route('**/api/labs/read', r => {
       const [d, lab] = pages[n % 8], i = n++;
