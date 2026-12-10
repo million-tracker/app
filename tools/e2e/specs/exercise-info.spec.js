@@ -24,3 +24,16 @@ for (const lang of ['uk', 'ru', 'en']) for (const [chip, key] of [[[], 'tb_genp'
   expect(await p.evaluate(() => document.querySelector('.kbx3').classList.contains('kbo'))).toBe(false);
   expect(p.errs).toEqual([]);
 });
+
+// Chips with the same advice share one row (owner 10.12): squat + back/knee/heart/vein = 2 rows, not 4.
+test('exercise info: same advice of several chips is one row', async ({ phone }) => {
+  const p = await phone({ lang: 'uk', ls: { tb_gen: JSON.stringify({ health: ['back', 'knee', 'heart', 'vein'], home: 0 }) } });
+  await p.open();
+  await H.makePlan(p, { name: 'E2E', ex: [{ n: EX.squat, s: [[60, 8]] }] });
+  await H.startPlan(p);
+  await p.waitForSelector('.kbx3');
+  const rows = await p.evaluate(() => [...document.querySelectorAll('.kbx3 .kbh')].map(e => e.innerText));
+  expect(rows.length).toBe(2);
+  expect(rows.join('\n')).toMatch(/Спина, грижа · Тиск, серце · Варикоз:/);
+  expect(p.errs).toEqual([]);
+});
