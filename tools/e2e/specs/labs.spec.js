@@ -275,3 +275,28 @@ test('labs: a coach saving for one client during a slow read keeps other clients
   expect(C['тест'].length).toBe(2);
   expect(p.errs).toEqual([]);
 });
+
+// Simulator 10.12 (owner's PDF of 11.11 + 4 screenshots of 10.12 in one upload): if the AI gives both sheets the same «order number», the small sheet of another day
+// stays apart when a marker repeats with another value (ALT 74.3 vs 84.5); a row read twice on overlapping tiles keeps the range from the tile that shows it
+test('labs: a sheet of another day with the same order number and a clashing marker stays apart; overlapping tiles keep the range', async ({ phone }) => {
+  const p = await phone({});
+  const P = [
+    { d: '2026-11-11', items: [{ n: 'АЛТ', k: 'alt', v: 74.3, u: 'Од/л', lo: null, hi: 50 }, { n: 'Холестерин загальний', k: 'cholesterol_total', v: 2.5, u: 'ммоль/л', lo: null, hi: 5.2 }] },
+    { d: '2026-12-10', items: [{ n: 'АЛТ', k: 'alt', v: 84.5, u: 'Од/л', lo: null, hi: 50 }, { n: 'Нейтрофіли (на 100 лейкоцитів)', k: 'neutrophils_pct', v: 52.6, u: '%', lo: null, hi: null }] },
+    { d: '2026-12-10', items: [{ n: 'Нейтрофіли (на 100 лейкоцитів)', k: 'neutrophils_pct', v: 52.6, u: '%', lo: 47, hi: 72 }] },
+    { d: '2026-12-10', items: [{ n: 'Сечовина', k: 'urea', v: 5.91, u: 'ммоль/л', lo: 2.76, hi: 8.07 }] }];
+  let n = 0;
+  await p.route('**/api/labs/read', r => { const x = P[n++ % 4];
+    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://million-tracker.github.io' }, body: JSON.stringify({ ok: true, d: x.d, lab: 'Esculab', o: 'f1101', items: x.items }) }); });
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x'); await p.act('lbadd');
+  await p.locator('#lbf').setInputFiles([0, 1, 2, 3].map(i => ({ name: 'p' + i + '.png', mimeType: 'image/png', buffer: png(400, 500) })));
+  await p.waitForFunction(() => document.querySelector('#sheetBody #lbd'), null, { timeout: 15000 });
+  await p.act('lbsaveall'); await p.waitForTimeout(800); await p.act('close');
+  const L = await p.store('labs');
+  expect(L.map(x => x.d).sort()).toEqual(['2026-11-11', '2026-12-10']);
+  const dec = L.find(x => x.d === '2026-12-10').it;
+  expect(dec.length).toBe(3);
+  expect(dec.find(r => r[1] === 'neutrophils_pct').slice(4, 6)).toEqual([47, 72]);
+  expect(p.errs).toEqual([]);
+});
