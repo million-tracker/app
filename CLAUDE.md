@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="10.12 · 01:57"`
+It is a hardcoded constant in `index.html`, currently `const Hi="10.12 · 11:49"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -730,6 +730,13 @@ set comments of the moved sets are cleared (the coach comment `pc` is keyed by t
 з кожного боку / на сторону / per side» follows the working weight when all working sets have the same weight (`SdW`): machine = weight / 2, barbell
 (name has «штанг»/barbell) = (weight − 20 kg bar) / 2 (owner picked it). Editor: on every render (`SdX`, writes `c`) and while typing a weight (`SdIn`);
 workout: display only (`SdA` in the card and superset card). Different working weights, other units, two «с боку» = left as written. Test: `tools/e2e/specs/comment-side.spec.js`.
+
+## «Що працює · Де найважче · Кому обережно» in the exercise card (owner 09.12, for all users)
+The open exercise card of a workout (after the «Замінити / Техніка» buttons) shows `KbB(name, act)`: three lines from the knowledge base «Тренер Million»
+(`KBM[id]` = [[muscles ru,uk,en],[hardest point ru,uk,en]], 103 non-cardio ids of `xs`; `KbId` maps any language's name to the id) and the chips `Xu` that touch
+the exercise (a swap in `JuB[place]` or a tip in `HMD`). Collapsed: each line clamped to one row, tap toggles `.kbo`; the open block ends with a «Згорнути» button `.kbcl` (owner 09.12). Chips of the person's generator profile
+(`KbPr`: own = the live generator profile `tb_gen` (old users, synced), else `tb_genp` `@me`; or `c:<client>` for a client workout; place from `home`) are highlighted (`.kbc`) and add a line `.kbh`: «краще замінити — <swap>»
+or the coach tip `HMT`; chips with the same line share one row («Спина, грижа · Тиск, серце · Варикоз: краще замінити — …», owner 10.12). Texts in uk/ru/en; source scripts in project files `baza-znan/skripty/` (`kbm.js` → `KBM`). Test: `tools/e2e/specs/exercise-info.spec.js`.
 
 ## Coach report: what counts as «Клієнт змінив ваш план», cardio as cardio (owner 09.12, Н3/Н4)
 `PdE(plan, done)` = the same sets: same count, reps and set types, weight equal unless the plan weight is 0. A weight the client typed where the coach left 0
