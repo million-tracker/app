@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="10.12 · 21:57"`
+It is a hardcoded constant in `index.html`, currently `const Hi="10.12 · 22:36"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -591,7 +591,7 @@ PDF text layer (bug 08.12: a 4-page Synevo PDF gave only pages 3–4 — pages 1
 `read`/`img` (old server, nothing found) is re-rendered as a picture after the first pass (`FB`, `LbPdf(f,cb,only)`). Pages that still have no results are
 listed in a toast «Без результатів сторінки: 1, 2…» (`RP`; before 08.12 they were not mentioned). Scanned PDFs (no text) go as pictures as before.
 Missing ranges (owner 08.12: «не везде заполнены поля норм»): before the review `LbNf(e)` fills a row with no lo/hi from the person's latest earlier study of the
-same marker (`LbKey`) in the same unit (`LbU`), same lab (`LbLK`) first; the row shows «Норми немає на бланку — взято з аналізу <date · lab>» (`.lbnf`, flag `r[6]`,
+same marker (`LbKey`) in the same unit (`LbU`), ONLY of the same lab (`LbLK`; owner 10.12: «каждый бланк имеет свою норму, каждая лаборатория сохраняется отдельно» — before 10.12 another lab was used as a fallback); the row shows «Норми немає на бланку — взято з аналізу <date · lab>» (`.lbnf`, flag `r[6]`,
 dropped by `LbPut`). Markers that never had a range (manual leukoformula: promyelocytes …) stay empty — nothing is invented.
 Same result twice (owner 08.12, bilirubin 17,8 three times on 03.11.2025): `LbM` keeps ONE point per marker for the same date and the same value (after unit conversion);
 the copies go to `p.dup` (`sid~j`). The marker sheet shows one row, and its «✕» (`lbdel`, `data-x` = `sid~j|sid~j…`) deletes the result with all copies. Stored data unchanged until deleted.
@@ -648,6 +648,8 @@ was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (ch
   the sample material after the name («цільна кров ЗАК», «сироватка крові», serum) and the row number «1. » are cut (`LAB_SMP`; app `LbSN` does the same for old servers).
 - App `LbFiles`: `LbOrd` — pages with the same `o` take the LATEST date ≤ today and one lab; a page without `o` in a file of one order joins it. If the whole upload has one date + lab,
   dateless pages join it. `LbLK` folds c/k and double letters, so «Ескулаб» = «Esculab». Different orders / dates still give separate studies.
+- Reference group lines are not markers (bug 10.12 after the merge: 55 rows instead of 33 — a tile starting inside the prolactin list gave «Вагітні жінки II триместр», «Дорослі жінки»,
+  «Чоловіки» as markers): app `LbRG` drops such names in `LbFiles`, server `LAB_RG` + prompt line (api 10.12 22:29). «Лютеїнізуючий» / «Фолікулостимулюючий» stay (hormones, not cycle phases).
   Test: `tools/e2e/specs/labs.spec.js` «screenshots of one order make one study» (with and without `o`).
 
 ## PDF text layer: reference columns, patient privacy, more markers (owner 09.12, 10 Esculab sheets of a client)
