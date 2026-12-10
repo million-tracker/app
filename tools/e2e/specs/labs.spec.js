@@ -231,3 +231,47 @@ test('labs: one-time restart clears old studies once and keeps a copy on the pho
   expect((await p.store('labs')).length, 'imported studies kept after a restart of the app').toBe(2);
   expect(p.errs).toEqual([]);
 });
+
+// QA 10.12 on the restart: cloud reads of «labs» / «clab» delayed by 4 s, the user saves in the meantime
+const slowCloud = (p, key) => p.addInitScript(k => { const t = setInterval(() => { const C = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage; if (!C || C.__s) return; C.__s = 1;
+  const g = C.getItems.bind(C); C.getItems = (ks, cb) => ks.includes(k) ? setTimeout(() => g(ks, cb), 4000) : g(ks, cb); clearInterval(t); }, 1); }, key);
+const OLD = [{ id: 'lbold1', d: '2023-04-01', lab: 'Synevo', it: [['Феритин', 'ferritin', 30, 'нг/мл', 20, 200]] }];
+
+test('labs: studies added during a slow cloud read are kept with the stored ones', async ({ phone }) => {
+  const p = await phone({ ls: { 'cs:labs': JSON.stringify(OLD), 'cs:labr': '1' } });
+  await slowCloud(p, 'labs');
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x');
+  await p.act('lbadd'); await p.locator('#lbf').setInputFiles(FILE); await p.waitForTimeout(800);
+  await p.act('lbsaveall'); await p.waitForTimeout(6000); await p.act('close');
+  const L = await p.store('labs');
+  expect(L.map(x => x.id)).toContain('lbold1');
+  expect(L.length, 'old + 2 imported').toBe(3);
+  expect(p.errs).toEqual([]);
+});
+
+test('labs: a demo user keeps studies added after «clear demo» (the restart never runs on them)', async ({ phone }) => {
+  const p = await phone({ ls: { 'cs:cfg': '{"demo":true}' } });
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x'); await p.waitForTimeout(1000);
+  await p.act('cleardemo'); await p.waitForTimeout(800);
+  await p.act('tab', 'lab');
+  await p.act('lbadd'); await p.locator('#lbf').setInputFiles(FILE); await p.waitForTimeout(1200);
+  await p.act('lbsaveall'); await p.waitForTimeout(800); await p.act('close');
+  await p.reload(); await p.waitForTimeout(1500); await p.act('tab', 'lab'); await p.waitForTimeout(1500);
+  expect((await p.store('labs')).length, 'still 2 after a restart of the app').toBe(2);
+  expect(p.errs).toEqual([]);
+});
+
+test('labs: a coach saving for one client during a slow read keeps other clients', async ({ phone }) => {
+  const p = await phone({ coach: true, ls: { 'cs:labr': '1', 'cs:clab': JSON.stringify({ 'інший': OLD }) } });
+  await slowCloud(p, 'clab');
+  await p.open();
+  await p.act('cllab', 'Тест');
+  await p.act('lbadd'); await p.locator('#lbf').setInputFiles(FILE); await p.waitForTimeout(800);
+  await p.act('lbsaveall'); await p.waitForTimeout(6000); await p.act('close');
+  const C = await p.store('clab');
+  expect(Object.keys(C).length).toBe(2); expect(Object.keys(C)).toEqual(expect.arrayContaining(['інший', 'тест']));
+  expect(C['тест'].length).toBe(2);
+  expect(p.errs).toEqual([]);
+});
