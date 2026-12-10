@@ -3,8 +3,9 @@ const { test, expect } = require('../fixtures');
 const H = require('../helpers');
 const EX = { squat: { uk: 'Присідання зі штангою', ru: 'Присед со штангой', en: 'Barbell squat' }, bench: { uk: 'Жим лежачи', ru: 'Жим лёжа', en: 'Bench press' } };
 const HD = { uk: ['Що працює', 'Де найважче', 'Кому обережно', 'Коліна'], ru: ['Что работает', 'Где тяжелее всего', 'Кому осторожно', 'Колени'], en: ['What works', 'Hardest point', 'Take care with', 'Knee'] };
-for (const lang of ['uk', 'ru', 'en']) for (const chip of [[], ['knee']]) test(`exercise info ${lang} ${chip.join('') || 'none'}`, async ({ phone }) => {
-  const p = await phone({ lang, ls: { tb_genp: JSON.stringify({ '@me': { health: chip, home: 0 } }) } });
+for (const lang of ['uk', 'ru', 'en']) for (const [chip, key] of [[[], 'tb_genp'], [['knee'], 'tb_genp'], [['knee'], 'tb_gen']]) test(`exercise info ${lang} ${chip.join('') || 'none'} ${key}`, async ({ phone }) => {
+  const pr = { health: chip, home: 0 };
+  const p = await phone({ lang, ls: { [key]: JSON.stringify(key === 'tb_gen' ? pr : { '@me': pr }) } });
   await p.open();
   await H.makePlan(p, { name: 'E2E', ex: [{ n: EX.squat, s: [[60, 8], [60, 8]] }, { n: EX.bench, s: [[70, 8]] }] });
   await H.startPlan(p);
