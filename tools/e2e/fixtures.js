@@ -7,7 +7,8 @@ const fs = require('fs');
 const path = require('path');
 
 const APP = process.env.APP_HTML || path.join(__dirname, '..', '..', 'index.html');
-const HTML = fs.readFileSync(APP, 'utf8').replace(/<script src="https:\/\/telegram.org\/js\/telegram-web-app.js"[^>]*><\/script>/, '');
+const noTg = h => h.replace(/<script src="https:\/\/telegram.org\/js\/telegram-web-app.js"[^>]*><\/script>/, '');
+const HTML = noTg(fs.readFileSync(APP, 'utf8'));
 const ORIGIN = 'https://million-tracker.github.io';
 const URL0 = ORIGIN + '/app/';
 
@@ -71,18 +72,19 @@ function tgInit([u, ls]) {
 let uidSeq = 5000;
 const test = base.test.extend({
   api: async ({}, use) => { await use(mockApi()); },
-  // phone({first, un, lang, coach, ls, tg:false}) → page with helpers. tg:false = plain browser (no Telegram, no server).
+  // phone({first, un, lang, coach, ls, tg:false, html}) → page with helpers. tg:false = plain browser (no Telegram, no server).
+  // html = another app version for this phone (e.g. an older client app), as a string.
   phone: async ({ browser, api }, use) => {
     const ctxs = [];
-    const make = async ({ first = 'Тест', un, lang = 'uk', coach = false, ls = {}, tg = true } = {}) => {
-      const uid = ++uidSeq;
+    const make = async ({ first = 'Тест', un, lang = 'uk', coach = false, ls = {}, tg = true, html } = {}) => {
+      const uid = ++uidSeq, BODY = html ? noTg(html) : HTML;
       const ctx = await browser.newContext({ ...base.devices['iPhone 13'], locale: lang === 'en' ? 'en-GB' : lang === 'ru' ? 'ru-RU' : 'uk-UA', timezoneId: 'Europe/Kyiv' });
       ctxs.push(ctx);
       await ctx.route('**/*', async r => {
         const u = r.request().url();
         if (u.startsWith(ORIGIN + '/')) {
           if (new URL(u).pathname === '/__blank') return r.fulfill({ body: '<html></html>', contentType: 'text/html' });
-          return r.fulfill({ body: HTML, contentType: 'text/html; charset=utf-8' });
+          return r.fulfill({ body: BODY, contentType: 'text/html; charset=utf-8' });
         }
         if (tg && u.includes('workers.dev')) {
           const q = r.request(); const p = new URL(u).pathname; let body = {};
