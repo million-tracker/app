@@ -89,3 +89,46 @@ test('labs: PDF text layer keeps reference columns apart and hides the patient',
   expect(v).not.toMatch(/Тромбоцити/); expect(v).not.toMatch(BAD);
   expect(p.errs).toEqual([]);
 });
+
+// One sheet = one study (bug 10.12, Esculab order of 6 pages sent as 4 tall screenshots → «Аналіз 1 з 4», date = the birth date 23.01):
+// pages of the same order (server hash «o») get one date (the latest) and one lab; «Ескулаб» = «Esculab»; the sample material
+// («цільна кров ЗАК», «сироватка крові») and the row number are cut from the name. Made-up values.
+const zlib = require('zlib');
+function png(w, h) { // plain white PNG, w×h
+  const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = b => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const ch = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+  const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2;
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(w * 3, 255)]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch('IHDR', ih), ch('IDAT', zlib.deflateSync(Buffer.concat(Array(h).fill(row)))), ch('IEND', Buffer.alloc(0))]);
+}
+for (const withO of [true, false]) {
+  test(`labs: screenshots of one order make one study${withO ? '' : ' (older server without «o»)'}`, async ({ phone }) => {
+    const p = await phone({});
+    let n = 0;
+    // 4 screenshots × 2 tiles = 8 pages; withO: wrong dates on some pages like the real answers; without «o»: same date, two spellings of the lab
+    const pages = withO
+      ? [['2026-12-10', 'Ескулаб'], ['2023-01-23', 'Ескулаб'], ['', ''], ['2026-06-01', 'Esculab'], ['2026-12-10', 'Esculab'], ['', 'Ескулаб'], ['2024-05-21', 'Ескулаб'], ['2026-12-10', '']]
+      : [['2026-12-10', 'Ескулаб'], ['2026-12-10', 'Esculab'], ['', ''], ['2026-12-10', 'ЕСКУЛАБ'], ['2026-12-10', 'Esculab'], ['', 'Ескулаб'], ['2026-12-10', 'Ескулаб'], ['2026-12-10', '']];
+    await p.route('**/api/labs/read', r => {
+      const [d, lab] = pages[n % 8], i = n++;
+      r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://million-tracker.github.io' },
+        body: JSON.stringify({ ok: true, d, lab, ...(withO && i !== 2 ? { o: 'p5d32g' } : {}), items: [
+          { n: (i % 3 === 0 ? (i + 1) + '. ' : '') + 'Показник ' + i + (i % 2 ? ' сироватка крові' : 'цільна кров ЗАК'), k: 'test_' + i, v: 10 + i, u: '%', lo: 1, hi: 99 },
+          { n: 'Ще показник ' + i, k: 'more_' + i, v: 20 + i, u: 'г/л', lo: 1, hi: 99 }] }) });
+    });
+    await p.open();
+    await p.act('tab', 'lab'); await p.act('help', 'x'); await p.act('lbadd');
+    await p.locator('#lbf').setInputFiles([1, 2, 3, 4].map(i => ({ name: 'IMG_609' + i + '.png', mimeType: 'image/png', buffer: png(400, 865) })));
+    await p.waitForFunction(() => document.querySelector('#sheetBody #lbd'), null, { timeout: 15000 });
+    expect(n, '8 tiles read').toBe(8);
+    expect(await p.locator('#sheetBody [data-a=lbsaveall]').count(), 'one study, not «1 of 4»').toBe(0);
+    expect(await p.locator('#lbd').inputValue()).toBe('2026-12-10');
+    const names = await p.locator('#sheetBody [data-lbf="0"]').evaluateAll(a => a.map(x => x.value));
+    expect(names.length, 'all 16 rows in the one study').toBe(16);
+    expect(names.join('|')).not.toMatch(/кров|^\d\.|\|\d\./);
+    await p.act('lbsave'); await p.waitForTimeout(500); await p.act('close');
+    expect(await p.evaluate(() => JSON.parse(localStorage.getItem('cs:labs') || localStorage.getItem('tb_labs') || '[]').length)).toBe(1);
+    expect(p.errs).toEqual([]);
+  });
+}
