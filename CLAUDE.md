@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="10.12 · 11:49"`
+It is a hardcoded constant in `index.html`, currently `const Hi="10.12 · 21:57"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -641,6 +641,14 @@ was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (ch
 - Ferritin «low for training» (owner 08.12): inside the lab range but below 50 ng/mL (= µg/L) the status is yellow `.lbwn` «Замало для спорту» (`LbWs(m,v,lo,hi)` returns .5,
   `LbCls` → «wn», `LBST.wn`): value card, bar dot, chart pill, rows, history, «Поза нормою» card, study header count and a 4th summary tile «мало для спорту» (`.lbs4`, only when >0).
   The advice lines (`LbFlags`: <35 / 35–50) are unchanged; other markers keep the plain lab status.
+
+## One sheet = one study (bug 10.12, Esculab order sent as 4 screenshots became «Аналіз 1 з 4» dated by the birth date)
+- Server (api 10.12 21:55): `/api/labs/read` answers `o` = short hash of the order number printed on the page (the number itself and the birth date are never returned);
+  the prompt says date = order / collection date, never the birth date (ДН) or a form/version date («Ф_11.01 … від 01.06.2026»); a date with the day and month of the birth date is dropped;
+  the sample material after the name («цільна кров ЗАК», «сироватка крові», serum) and the row number «1. » are cut (`LAB_SMP`; app `LbSN` does the same for old servers).
+- App `LbFiles`: `LbOrd` — pages with the same `o` take the LATEST date ≤ today and one lab; a page without `o` in a file of one order joins it. If the whole upload has one date + lab,
+  dateless pages join it. `LbLK` folds c/k and double letters, so «Ескулаб» = «Esculab». Different orders / dates still give separate studies.
+  Test: `tools/e2e/specs/labs.spec.js` «screenshots of one order make one study» (with and without `o`).
 
 ## PDF text layer: reference columns, patient privacy, more markers (owner 09.12, 10 Esculab sheets of a client)
 - `LbTx` (text of a PDF page for `/api/labs/read`): a result row («name | value | unit», value = a bare number with a name to its left, `VI`) takes the lines under it
