@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="10.12 · 00:45"`
+It is a hardcoded constant in `index.html`, currently `const Hi="10.12 · 01:57"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -161,10 +161,17 @@ written in Ukrainian and translated at runtime through the `__T()` dictionary
 
 ## Health limits in the program generator (evidence, owner 27.11)
 Chips `Xu` (back, knee, shoulder, heart, vein, diab) change the plan in `Ec` and the hints in `sh`.
-Swaps: `Ju` (generator) and `JuK0` (old knee map, used only when a user reports knee pain on an exercise).
+Swaps in «Million складе» (owner 09.12, knowledge base «Тренер Million», project file `baza-znan/baza-znan-trener-million-09-12.md`, sections 5–8):
+table `JuB[place][chip][id]`, place `g` gym / `d` home dumbbells / `b` home bodyweight. `L` in `Ec` first converts the template exercise to the place
+(`fc`; `bwbar`/`bwc` + `BEZ`/`AHZ`), THEN `JuP(place, chips, id)` applies `JuB` (repeated while something changes, ≤3 passes); chips never delete an
+exercise. Cardio (`Ac`) goes through `JuP` too (diab: step/jump rope → walk). Bug 09.12: the swap ran before the home conversion, so «Коліна» at home
+with dumbbells made every squat/lunge a Romanian deadlift (Ju → lp → lc → fc.lc = drdl) and leg extensions vanished. Knee no longer removes `wsit`
+(wall sit 45–60°, Rio 2015). `Ju` (gym map, old) / `JuK0` (knee) stay only for the swap after a pain report (`ar`).
+«Як адаптувати»: `HMT` ([ru, uk, en] texts) + `HMD[id][chip]` → `sh(t, e, D)` adds «<exercise>: <text>» to section 3 «Здоров’я» for exercises of the
+built week (`D`, unique, in order, ≤6). New swap or text → `JuB`/`HMT` (and the base), source in `nauka.html`.
 Extra exercises after the compounds (`HX` in `Ec`): back → plank every day; knee → leg extension + hip abduction
 on leg days; shoulder → face pull + cable row on upper days; vein → calf raises; heart → wall sit `wsit`
-(4 sets, 60→120 s, not with knee). Diabetes → after-cardio ≥20 min and up to 2 cardio days a week.
+(4 sets, 60→120 s). A day never holds the same exercise twice (`ut` skips it, `be` fills the gap). Diabetes → after-cardio ≥20 min and up to 2 cardio days a week.
 Sources and the rules behind them: PROJECT.md in `million-tracker/api` («Здоровье: доказательная база»).
 Keep hints short, name the source, never promise treatment; always "check with your doctor" for heart/diabetes.
 
@@ -716,6 +723,13 @@ after the old one), the remaining sets keep the planned reps but the weight star
 at the start) — before 08.12 it was dropped, so the report showed every change made DURING the workout under «Перед тренуванням».
 Each replacement is remembered in `act.sw` [[old, new]] (kept in history `sw`); the report merges «- old» + «+ new» of «Під час тренування» into one row (`RpSw`,
 5th field = old name, kept by `Pch`): «<old> (за планом: …) — замінив на <new>: зробив …» (the plan belongs to the old exercise; the new one has no plan). Older apps show the row as «<new> — за планом … → зробив …».
+
+## Exercise comment: swap removes it, «N кг с боку» follows the weight (owner 09.12)
+Replacing an exercise in the plan editor (`prep` → `Zd`) deletes the exercise comment `c` and the set comments of the old exercise; in the workout (`$c`) the
+set comments of the moved sets are cleared (the coach comment `pc` is keyed by the old exercise and never moved). A comment with ONE «N кг с боку / сбоку /
+з кожного боку / на сторону / per side» follows the working weight when all working sets have the same weight (`SdW`): machine = weight / 2, barbell
+(name has «штанг»/barbell) = (weight − 20 kg bar) / 2 (owner picked it). Editor: on every render (`SdX`, writes `c`) and while typing a weight (`SdIn`);
+workout: display only (`SdA` in the card and superset card). Different working weights, other units, two «с боку» = left as written. Test: `tools/e2e/specs/comment-side.spec.js`.
 
 ## Coach report: what counts as «Клієнт змінив ваш план», cardio as cardio (owner 09.12, Н3/Н4)
 `PdE(plan, done)` = the same sets: same count, reps and set types, weight equal unless the plan weight is 0. A weight the client typed where the coach left 0
