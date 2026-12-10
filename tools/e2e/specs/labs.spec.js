@@ -115,7 +115,9 @@ for (const withO of [true, false]) {
       r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://million-tracker.github.io' },
         body: JSON.stringify({ ok: true, d, lab, ...(withO && i !== 2 ? { o: 'p5d32g' } : {}), items: [
           { n: (i % 3 === 0 ? (i + 1) + '. ' : '') + 'Показник ' + i + (i % 2 ? ' сироватка крові' : 'цільна кров ЗАК'), k: 'test_' + i, v: 10 + i, u: '%', lo: 1, hi: 99 },
-          { n: 'Ще показник ' + i, k: 'more_' + i, v: 20 + i, u: 'г/л', lo: 1, hi: 99 }] }) });
+          { n: 'Ще показник ' + i, k: 'more_' + i, v: 20 + i, u: 'г/л', lo: 1, hi: 99 },
+          // a tile cut inside a long reference list: group lines came back as markers (bug 10.12, 55 instead of 33)
+          ...(i === 3 ? ['Вагітні жінки II триместр', 'Дорослі жінки', 'Чоловіки', 'Діти (Ч) 14-15 років'].map((n, j) => ({ n, k: '', v: 13 + j, u: '', lo: 1, hi: 25 })) : [])] }) });
     });
     await p.open();
     await p.act('tab', 'lab'); await p.act('help', 'x'); await p.act('lbadd');
@@ -132,3 +134,20 @@ for (const withO of [true, false]) {
     expect(p.errs).toEqual([]);
   });
 }
+
+// A sheet without a range takes it only from an earlier sheet of the SAME lab (owner 10.12: «каждый бланк имеет свою норму, каждая лаборатория сохраняется отдельно»).
+test('labs: a missing range is taken only from the same lab', async ({ phone }) => {
+  const p = await phone({});
+  let lab = 'Esculab';
+  await p.route('**/api/labs/read', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://million-tracker.github.io' },
+    body: JSON.stringify({ ok: true, d: '2026-12-01', lab, items: [{ n: 'Гемоглобін', k: 'hemoglobin', v: 160, u: 'г/л', lo: null, hi: null }] }) }));
+  await p.open();
+  await importLabs(p); // Synevo studies with hemoglobin 130–170
+  const up = async () => { await p.act('lbadd'); await p.locator('#lbf').setInputFiles([{ name: 'a.png', mimeType: 'image/png', buffer: png(400, 500) }]);
+    await p.waitForFunction(() => document.querySelector('#sheetBody #lbd'), null, { timeout: 15000 });
+    const v = await p.locator('#sheetBody .lbr input').evaluateAll(a => a.map(x => x.value)); await p.act('close'); return v; };
+  expect((await up()).join('|'), 'another lab: no range borrowed').not.toMatch(/\|130\|170/);
+  lab = 'Синево';
+  expect((await up()).join('|'), 'same lab (Synevo = Синево): range from its earlier sheet').toMatch(/\|130\|170/);
+  expect(p.errs).toEqual([]);
+});
