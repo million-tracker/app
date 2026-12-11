@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 17:39"`
+It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 18:05"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -452,6 +452,13 @@ Barcode removed completely (owner 03.12): no scanner, no «Ввести код»
 `/api/foods/bc` and the `bc` field of `/api/foods/add` for old app versions (the app now always sends `bc:""`).
 Check «Білків, жирів і вуглеводів разом більше 100 г» (`uc`, also manual entry; owner 03.12): labels round every value, so 100.5–105 g warns only
 when kcal ≠ 4P+9F+4C by more than max(25, 10 %); above 105 g always. Server: `cleanFood` (shared catalog) and `readLabel` accept up to 105 g.
+
+## One main button above the Million keyboard in food sheets (owner 11.12, «Убрать кнопку готово. Оставить 1 кнопку добавить в меню»)
+A sheet's main button marked `data-kbmain` (empty = serves every field of the sheet `.panel`, else a space-separated list of field ids; optional `data-kbl` = short label)
+replaces «Готово» on the keyboard bar (`kbM()` in `gi`, key `main` → `vt()`, blur, `B.click()`), and while it is shown the big button is hidden (`html.kbmain [data-kbmain]`);
+other fields keep «Готово». Used: product sheet `dc` (`fsave`: «Додати в меню» / «Додати» off-menu / «Зберегти»), «Свій продукт» `pd` (`mycsave`, label «Додати»),
+client menu `Bu` (`mpcreatec`). Bug fixed with it: pieces in the product sheet were capped at 30 (`Ko`), so 150 pcs showed «30 шт · 900 г»; now ≤1000 pcs, and more than
+5000 g at a time is refused on save with «Не більше 5000 г продукту за раз.». Test: `tools/e2e/specs/food-keyboard.spec.js`.
 
 ## «Харчування» layout B «Тиждень зверху» (owner 04.12, picked from 3 mockups, `screens/kharchuvannia-makety/`)
 Own screen (`FN`) only: under the header the week strip `FWk(e)` (7 chips `.fwd` of the selected day's week: weekday, date, eaten kcal or dim planned kcal
