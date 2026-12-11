@@ -271,6 +271,20 @@ keyboard (`gi`) draws its own caret `#mkcar` (blinking, `var(--accent)`): `CarTi
 `CarPos` measures inputs with canvas (respects text-align) and textareas with a mirror div; the native caret of the active
 field is hidden with `.mkcf`. Hidden in select-all mode (`mkpAll`), with a selection, outside the field or behind the keyboard.
 
+## Emoji panel of the Million keyboard like iOS (owner 11.12)
+Key `emoji` (`ly=3` in `gi`) opens a panel as tall as the letter layout (the grid `.kesc` is resized to the measured letter height `d._lh`).
+Categories in iOS order: Frequently used (`emR` = recent `localStorage.tb_emr` ≤32 + the old fitness set `EMO` to fill; snapshot taken when the panel opens,
+so it does not reorder while typing), Smileys & People, Animals & Nature, Food & Drink, Activity (sports first, then sport people, awards, arts/music, games),
+Travel & Places, Objects, Symbols, Flags. Data = space-separated strings `EMC` (7 categories), flags `EMF` + country codes `EMFC` (2 letters → regional
+indicators) + `EMF2`; only Emoji ≤ 14.0 (iOS 16.0+ shows all); generator `tools/emoji-gen.js` (unicode-emoji-json data-by-group).
+Grid: 4 rows, column-major, scrolled sideways by our own drag + inertia (`ES`, `EsIn`; `#mkp` prevents native touch), wheel on desktop; label `.kelb`
+(`EMN` uk/ru/en) and the active icon of the bar `.kecat` follow the scroll (`EsUpd`); icon tap = `ecat:<i>` jumps. Bar: «АБВ» left, 9 icons (`ECI`), «⌫» right.
+Skin tones: emoji with `data-e` (`EmOk`: Emoji_Modifier_Base, not families/👯/🤼) — long press (420 ms) shows 6 variants in `#mkpop` (`popAlts(B,list,ai)`),
+slide + release inserts; the tone is remembered per emoji (`tb_emt` {base without FE0F/tones: 0–5}, `EmTo` puts the modifier after every base code point).
+Insertion goes through `U()` (maxlength, `#mkcar`, `TypFx`); ⌫ (both layouts) deletes one grapheme (`lastG`: `Intl.Segmenter`, fallback joins ZWJ/VS16/
+tone/tag sequences and flag pairs). No emoji search: keywords in 3 languages would add tens of KB and need a second text field inside the keyboard.
+Test: `tools/e2e/specs/emoji-keyboard.spec.js`.
+
 ## Data received from a client (owner 28.11)
 Wellbeing answers (`WRecv`), measurements (`T0`) and a menu for review (`Ku`): if the sender matches an existing client
 (`KCf`: name, case-insensitive, or Telegram username via `Ve`), the coach is not asked for a name — `KCl` shows the client
