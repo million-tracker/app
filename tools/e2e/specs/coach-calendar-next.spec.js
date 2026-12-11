@@ -13,6 +13,20 @@ const RW = { uk: 'Тяга горизонтального блока', ru: 'Тя
 const OLD = (() => { const s = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8'); const k = ',h[7]=p.cpid?Y(String(p.cpid),24):p.from?1:0'; return s.includes(k) ? s.replace(k, '') : null; })();
 const calDots = c => c.evaluate(() => [...document.querySelectorAll('#sheetBody .mday')].filter(b => b.querySelector('.pl')).map(b => b.dataset.d));
 
+// owner 11.12 (app #310): a sent week reaches the client by itself — through the server inbox (no share dialog: the client app takes it
+// on the next open; an older client app opens the bot's startapp link) or by the link (share dialog); «Додати» only on older apps
+async function deliver(c, m, api, send, old) {
+  const n0 = (await c.opened()).length, b0 = (api.bot || []).length;
+  await send(); await c.waitForTimeout(1200);
+  if ((await c.opened()).length > n0) { await m.open(await c.lastLink()); await m.waitForTimeout(800); }
+  else {
+    const it = (api.bot || []).slice(b0).filter(x => x.k === 'plan' && x.to === m.uid).pop();
+    expect(it, 'inbox delivery to the client').toBeTruthy();
+    if (old) { await m.open(it.id); await m.waitForTimeout(800); } else { await m.open(); await m.waitForTimeout(4500); }
+  }
+  const acc = (await m.acts('#sheetBody [data-a]')).find(x => /^(racw|racc)$/.test(x.a)); if (acc) { await m.act(acc.a); await m.waitForTimeout(800); }
+}
+
 for (const old of [false, true]) test('next plan from a report stays in the coach calendar after the client accepts it' + (old ? ' (older client app)' : ''), async ({ phone, api }) => {
   test.setTimeout(300000);
   if (old && !OLD) test.skip();
@@ -28,9 +42,8 @@ for (const old of [false, true]) test('next plan from a report stays in the coac
   await c.open(await m.lastLink()); await c.act('shsave'); await c.waitForTimeout(800); await c.act('close');
   // week 1: «Плечи+Спина» today
   await H.makePlan(c, { who: 'Аня', name: 'Плечи+Спина', date: day(0), ex: [{ n: SH, s: [[16, 10], [16, 10]] }, { n: RW, s: [[40, 12], [40, 12]] }] });
-  await c.act('wksend', (await c.acts('#sheetBody [data-a=wksend]'))[0].x); await c.waitForTimeout(1200);
-  await m.open(await c.lastLink()); await m.waitForTimeout(600);
-  const acc = (await m.acts('#sheetBody [data-a]')).find(x => /^(racw|racc)$/.test(x.a)); if (acc) { await m.act(acc.a); await m.waitForTimeout(800); }
+  const w1 = (await c.acts('#sheetBody [data-a=wksend]'))[0].x;
+  await deliver(c, m, api, () => c.act('wksend', w1), old);
   // client trains it and sends the report by link (snapshot held back)
   hold = true;
   await m.act('pstart', (await m.store('plans')).find(x => x.name === 'Плечи+Спина').id); await m.waitForTimeout(800); await m.act('help', 'x');
@@ -51,9 +64,7 @@ for (const old of [false, true]) test('next plan from a report stays in the coac
   await c.act('clplans', 'Аня'); await c.waitForTimeout(400);
   const wks = (await c.acts('#sheetBody [data-a=wksend]'));
   expect(wks.length, '«Надіслати тиждень» for next week').toBeGreaterThan(0);
-  await c.act('wksend', wks[wks.length - 1].x); await c.waitForTimeout(1200);
-  await m.open(await c.lastLink()); await m.waitForTimeout(800);
-  const acc2 = (await m.acts('#sheetBody [data-a]')).find(x => /^(racw|racc)$/.test(x.a)); if (acc2) { await m.act(acc2.a); await m.waitForTimeout(800); }
+  await deliver(c, m, api, () => c.act('wksend', wks[wks.length - 1].x), old);
   const mp = (await m.store('plans')).filter(p => p.name === 'Плечи+Спина' && !p.done);
   expect(mp.map(p => p.date), 'client calendar').toEqual([day(7)]);
   // both apps sync (client snapshot, coach import) a few times
