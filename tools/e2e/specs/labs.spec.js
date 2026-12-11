@@ -128,7 +128,8 @@ test('labs: PDF text layer keeps reference columns apart and hides the patient',
   expect(tx).toMatch(/Пацієнт: • \| Вік: 25 Стать: Чол\./);
   expect(tx).toMatch(/Лютеїнізуючий гормон \(ЛГ\) сироватка крові \| 9\.9 \| мМО\/мл\nREF: Ф\.ф\.: 1,1-11,6; Л\.ф\.: < 14,7; Постменопауза: 11,3-39,8\nREF: Діти 3 день життя:0,1-2,7; Дорослі чоловіки: 0,8-7,6/);
   await p.act('lbsave'); await p.waitForTimeout(500); await p.act('close');
-  const v = await p.txt('#view');
+  await p.act('lbsec', 'all');
+  const v = await p.txt('#lbbody');
   expect(v).toMatch(/ЛГ/); expect(v).toMatch(/P-LCR \(великі тромбоцити\)/);
   expect(v).not.toMatch(/Тромбоцити/); expect(v).not.toMatch(BAD);
   expect(p.errs).toEqual([]);

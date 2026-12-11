@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 02:57"`
+It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 03:08"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -790,7 +790,7 @@ range «норма lo – hi unit» or «норма не вказана», value
 rows with a numeric value open the marker (`lbm`), rows without (text values) are plain. «Змінити» (`lbed`) when editable, `LbDis`.
 Marker chips group cards by «date · lab» of the latest result (`.lbgh`), card sub-line = range or «норма не вказана».
 Back: «‹ Назад» in the sheet and in the marker sheet `LbMV` is `lbback` = one step (`bg()`), like Telegram Back (marker → sheet → closed).
-Strings `LBU3` [ru, uk, en]. `LbSys`/`LbStd`/`lbop` are no longer used by the tab. Steps 3–4 (marker screen as in Діла) — later.
+Strings `LBU3` [ru, uk, en]; the tab help `ci.lab` describes the chips and the sheet. `LbSys`/`LbStd`/`lbop` are no longer used by the tab. Steps 3–4 (marker screen as in Діла) — later.
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
