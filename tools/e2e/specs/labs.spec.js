@@ -90,6 +90,21 @@ test('labs: chips, date · lab groups, the study sheet and Back one step', async
   expect(p.errs).toEqual([]);
 });
 
+// QA 11.12: the same result in two studies of the same date (one point in LbM, the copy in p.dup) keeps its status in the sheet of BOTH studies
+test('labs: a duplicate of another study keeps its status in the sheet', async ({ phone }) => {
+  const S = [{ id: 'd1', d: '2024-02-03', it: [['Гемоглобін', 'hemoglobin', 151, 'г/л', 130, 170]] },
+    { id: 'd2', d: '2024-02-03', lab: 'Synevo', it: [['Гемоглобін', 'hemoglobin', 151, 'г/л', 130, 170], ['АЛТ', 'alt', 62, 'Од/л', 0, 45]] }];
+  const p = await phone({ ls: { 'cs:labs': JSON.stringify(S), 'cs:labr': '1' } });
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x'); await p.waitForTimeout(1500);
+  for (const id of ['d1', 'd2']) {
+    await p.act('lbbl', id);
+    expect(await p.locator('#sheetBody .lbbr .lbs.lbok').count(), id + ': hemoglobin «В нормі»').toBe(1);
+    await p.act('close');
+  }
+  expect(p.errs).toEqual([]);
+});
+
 for (const lang of ['ru', 'en']) {
   test(`labs in ${lang}: imported results render without broken values`, async ({ phone }) => {
     const p = await phone({ lang });
