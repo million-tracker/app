@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 23:15"`
+It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 23:24"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -290,7 +290,7 @@ the word is not a prefix of a dictionary word (or the correction is far more fre
 (catalog `o.ex` + `xs` in all languages), words with digits/@/#// before them, capitals inside a word, words under 3 letters, client name fields.
 Not in number fields, search fields, the emoji panel. Hint/recording messages still show in the bar (`.klbl`).
 Dictionaries: `kbd/uk.txt`, `kbd/ru.txt`, `kbd/en.txt` (25 000 words each, one per line, most frequent first, ~190–390 KB, loaded lazily by `AcLd` on the
-first text field; `?v=AcV` — raise `AcV` when the files change). Source: Hermit Dave, FrequencyWords — OpenSubtitles 2018 frequency lists
+first text field; `?v=AcV` — raise `AcV` when the files change). Obscene words and slurs are removed (`BAD` in `tools/kbdict-build.js`, `--clean` filters the files in place; QA 11.12: subtitles gave «fucking» for «fu», «хуй» for «ху»). Source: Hermit Dave, FrequencyWords — OpenSubtitles 2018 frequency lists
 (https://github.com/hermitdave/FrequencyWords, content licence CC BY-SA 4.0) + words of the app's own texts (exercise names, hints); built by
 `node tools/kbdict-build.js <dir with uk_50k.txt ru_50k.txt en_50k.txt>` (uk drops Russian words of the uk subtitles: relative frequency < 0.6 of ru).
 Test: `tools/e2e/specs/keyboard-caret-autocorrect.spec.js` (the e2e fixture serves `/app/kbd/*.txt` from the repository).

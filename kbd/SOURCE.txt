@@ -3,5 +3,5 @@ Million keyboard dictionaries (uk.txt, ru.txt, en.txt): one word per line, most 
 Based on FrequencyWords by Hermit Dave (OpenSubtitles 2018 frequency lists),
 https://github.com/hermitdave/FrequencyWords - content licensed under CC BY-SA 4.0
 (https://creativecommons.org/licenses/by-sa/4.0/). Changes: filtered to the letters of each language,
-Russian words removed from the Ukrainian list, cut to 25 000 words, words of the Million app texts added.
+Russian words removed from the Ukrainian list, obscene words and slurs removed, cut to 25 000 words, words of the Million app texts added.
 These lists are shared under the same licence, CC BY-SA 4.0.

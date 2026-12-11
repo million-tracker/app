@@ -15,6 +15,20 @@
 //   «лопаток», «присідання» are never "corrected" (en: only words already in the 50k list).
 const fs = require('fs');
 const path = require('path');
+// - obscene words and slurs are never suggested (QA 11.12: «fu» offered «fucking», «ху» offered «хуй» — subtitles are full of them):
+//   BAD below is applied to the source lists and to the app words; `node tools/kbdict-build.js --clean` filters kbd/*.txt in place.
+const BAD = {
+  ru: /^(на|по|от|ни|за|о|а)?ху[йеёяи]|^хуи$|хули$|пизд|^бля|^блят|блядь|выбляд|^[её]б(а|у|ну|ан|ёт|ет|ись|ло|ля|учий|е$)|ъеб|^[её]бан|(за|на|вы|по)[её]бан|^сук[аиуо]$|^сук(ин|ой|ины|ина)|^сучк|^сучар|^мудак|^мудил|шлюх|^педик|^пидор|^пидар|^пидр|^хер$|^хер[аунюи]$|^херн|^нахер|^похер|дерьм|говн|^жоп|(^|за|об|на|по)сран|^срат|насрат|^дроч|^мраз|ублюд|гр[её]бан|залуп|гандон|курв|^жид(ы|ов|ам|овка|яра)?$|^ебе$/,
+  uk: /^(на|по|от|ни|за|о|а)?ху[йеєяиї]|^хуі$|пизд|^бля|^блят|блядь|^[єе]б(а|у|ну|ан|ать|ись|ло|ля)|ъеб|'єб|^сук[аиуо]$|^сук(ин|ою)|^сучк|^мудак|^мудил|шлюх|^педик|^підор|^підар|^пидор|^хер$|^херн|^нахер|^похер|лайн[оау]$|^срак|(^|за|об|на|по)сран|^срат|^дроч|^мраз|ублюд|гр[ьи]?обан|гр[её]бан|залуп|гандон|курв|^жид(и|ів|ам|івка|яра)?$/,
+  en: /fuck|shit|^bitch|^cunt|asshole|arsehole|^whore|^slut|nigg|^fag(s|got|gots)?$|^dick(s|head|heads)?$|^cock(s|sucker)?$|^puss(y|ies)$|^twat|^wank|^bastard|^retard|dumbass|jackass|^bollocks$|^tits$|^titties$|^piss|^ass$|^asses$|^motherf/,
+};
+if (process.argv[2] === '--clean') {
+  for (const l of ['uk', 'ru', 'en']) {
+    const f = path.join(__dirname, '..', 'kbd', l + '.txt'), w = fs.readFileSync(f, 'utf8').split('\n').filter(Boolean), o = w.filter(x => !BAD[l].test(x));
+    fs.writeFileSync(f, o.join('\n') + '\n'); console.log(l, w.length, '→', o.length, 'removed:', w.filter(x => BAD[l].test(x)).join(' '));
+  }
+  process.exit(0);
+}
 const src = process.argv[2] || '/tmp/kbsrc';
 const root = path.join(__dirname, '..');
 const N = 25000;
@@ -50,7 +64,7 @@ for (const ch of html.split(/["`<>]|\\n/)) {
 fs.mkdirSync(path.join(root, 'kbd'), { recursive: true });
 for (const l of ['uk', 'ru', 'en']) {
   const { m, tot, order } = D[l];
-  const ok = w => RE[l].test(w) && !/^'|'$/.test(w) && (w.length > 1 || ONE[l].includes(w)) && m.get(w) >= 3;
+  const ok = w => RE[l].test(w) && !BAD[l].test(w) && !/^'|'$/.test(w) && (w.length > 1 || ONE[l].includes(w)) && m.get(w) >= 3;
   let out = order.filter(ok);
   if (l === 'uk') {
     const r = D.ru;
@@ -58,7 +72,7 @@ for (const l of ['uk', 'ru', 'en']) {
   }
   out = out.slice(0, N);
   const have = new Set(out);
-  const extra = [...appW[l].entries()].filter(([w]) => !have.has(w) && RE[l].test(w) && (l !== 'en' || m.has(w)))
+  const extra = [...appW[l].entries()].filter(([w]) => !have.has(w) && RE[l].test(w) && !BAD[l].test(w) && (l !== 'en' || m.has(w)))
     .sort((a, b) => b[1] - a[1]).map(x => x[0]);
   const all = out.slice(0, N - Math.min(extra.length, 4000)).concat(extra.slice(0, 4000));
   fs.writeFileSync(path.join(root, 'kbd', l + '.txt'), all.join('\n') + '\n');
