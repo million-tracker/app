@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 11:20"`
+It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 17:39"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -777,7 +777,14 @@ Now the access snapshot (`zc`) sends `h[7]` per workout: the coach plan id (`cpi
 nearest date within 14 days; the guess by a shared exercise only for an unnamed workout of the same day.
 Real cause (owner 10.12, plan sent for Tue/Thu/Sat, then the same plan again for Mon/Wed/Fri): the coach had two copies, and matching by DATE attached the copy that stood on
 the training day (other set types → «Р · 1 · П» under «3 working»), or none when the trained copy stood on another day («Вне плана» everywhere). Never match a report by date when the plan id is known.
-Test: `tools/e2e/specs/report-plan-other-day.spec.js` (also an older client app via `phone({html})`). `WcS` (every sync) takes a wrongly attached plan off again (`WcX`: plan-only rows go, `k`/`a` recomputed, the plan is no longer «done»).
+Test: `tools/e2e/specs/report-plan-other-day.spec.js` (also an older client app via `phone({html})`).
+Bug 11.12 (owner: coach «Марія» → client «Аня», report → «Скласти наступний план за звітом» → next week sent and accepted, the coach calendar showed «у плані 0»
+while the client had the plan): a guessed match (name / shared exercise: older client app, `h[7]` = 1, or the plan id gone) took the NEXT plan of the same name
+(within 14 days) and marked it done, so it vanished from the coach calendar. Now the snapshot carries `pp` = cpids of the client's pending coach plans (`zc`);
+`kh` sets `WcPP` and a guess (`WcOk`) never takes a plan in `pp` or a plan made after the workout (`PcT` = creation date from the id «p<base36 time>»).
+`WcS` re-checks every attached snapshot report on each sync: a plan that fails `WcOk` is given back (`WcX`) — wrongly «done» plans return to the coach calendar
+by themselves (with `pp` once the client runs this version; plans made after the workout at once). «На наступний тиждень» = report date + 7 days (`ap`), so a
+Friday report gives the next Friday. Test: `tools/e2e/specs/coach-calendar-next.spec.js`. `WcS` (every sync) takes a wrongly attached plan off again (`WcX`: plan-only rows go, `k`/`a` recomputed, the plan is no longer «done»).
 A report without any plan no longer labels every exercise «Вне плана» (`Ba`). Test: `tools/e2e/specs/report-own-workout.spec.js`.
 
 ## «Аналізи» list and sheet after Діла, steps 1–2 (owner 11.12)
