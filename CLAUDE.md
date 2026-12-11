@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 00:44"`
+It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 10:45"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -277,7 +277,7 @@ Categories in iOS order: Frequently used (`emR` = recent `localStorage.tb_emr` �
 so it does not reorder while typing), Smileys & People, Animals & Nature, Food & Drink, Activity (sports first, then sport people, awards, arts/music, games),
 Travel & Places, Objects, Symbols, Flags. Data = space-separated strings `EMC` (7 categories), flags `EMF` + country codes `EMFC` (2 letters → regional
 indicators) + `EMF2`; only Emoji ≤ 14.0 (iOS 16.0+ shows all); generator `tools/emoji-gen.js` (unicode-emoji-json data-by-group).
-Grid: 4 rows, column-major, scrolled sideways by our own drag + inertia (`ES`, `EsIn`; `#mkp` prevents native touch), wheel on desktop; label `.kelb`
+Grid: 4 rows (`minmax(0,1fr)`, buttons `nowrap`: a ZWJ sequence that a font draws as several glyphs must not stretch the rows of its category), column-major, scrolled sideways by our own drag + inertia (`ES`, `EsIn`; `#mkp` prevents native touch), wheel on desktop; label `.kelb`
 (`EMN` uk/ru/en) and the active icon of the bar `.kecat` follow the scroll (`EsUpd`); icon tap = `ecat:<i>` jumps. Bar: «АБВ» left, 9 icons (`ECI`), «⌫» right.
 Skin tones: emoji with `data-e` (`EmOk`: Emoji_Modifier_Base, not families/👯/🤼) — long press (420 ms) shows 6 variants in `#mkpop` (`popAlts(B,list,ai)`),
 slide + release inserts; the tone is remembered per emoji (`tb_emt` {base without FE0F/tones: 0–5}, `EmTo` puts the modifier after every base code point).

@@ -33,6 +33,9 @@ for (const lang of ['uk', 'ru', 'en']) {
     expect(s.lbl).toBe(LBL[lang][0]); expect(s.on).toBe(0);
     expect(await p.locator('#mkp .kesec[data-c="0"] button').first().textContent()).toBe('💪');
     expect(await p.locator('#mkp .kesec button').count()).toBeGreaterThan(1700);
+    // every category has the same 4 rows (a long ZWJ sequence drawn as several glyphs must not stretch its rows)
+    const rows = await p.evaluate(() => [...document.querySelectorAll('#mkp .kesec')].map(x => [...x.querySelectorAll('button')].slice(0, 4).map(b => Math.round(b.getBoundingClientRect().height)).join(',')));
+    expect(new Set(rows).size).toBe(1);
     // the field and the bottom bar of the sheet stay above the keyboard
     const top = await p.evaluate(() => document.getElementById('mkp').getBoundingClientRect().top);
     const tb = await p.locator(TA).boundingBox(); expect(tb.y + tb.height).toBeLessThanOrEqual(top + 1);
