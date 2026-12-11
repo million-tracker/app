@@ -22,6 +22,7 @@ test('labs: import, summary, marker in two units, search, delete all', async ({ 
   expect(num(v), 'latest results: 7 markers').toMatch(/7показн/);
   // ferritin 42 ng/mL is inside the lab range but under 50: «мало для спорту»
   expect(num(v)).toMatch(/1малодляспорту/);
+  await p.act('lbsec', 'all');
   const marks = (await p.acts('#view [data-a=lbm]')).map(x => x.x);
   expect(marks).toEqual(expect.arrayContaining(['ferritin', 'hemoglobin', 'testosterone_total']));
   // HbA1c is its own marker, not a second «Гемоглобін»
@@ -49,13 +50,71 @@ test('labs: import, summary, marker in two units, search, delete all', async ({ 
   expect(p.errs).toEqual([]);
 });
 
+// Layout after Діла (11.12, steps 1–2): chips «Дослідження / Всі показники / В нормі / Не в нормі (N) / Без норми»,
+// markers grouped by «date · lab» of their latest result, a study opens as its sheet, «Назад» goes back one step.
+test('labs: chips, date · lab groups, the study sheet and Back one step', async ({ phone }) => {
+  const p = await phone({});
+  await p.open();
+  await importLabs(p);
+  const chips = (await p.acts('#view [data-a=lbsec]')).map(x => x.x);
+  expect(chips).toEqual(['st', 'all', 'ok', 'bad', 'nr']);
+  // default = studies, newest first, each opens its sheet
+  const studies = await p.acts('#view [data-a=lbbl]');
+  expect(studies.length, 'two studies').toBe(2);
+  expect(await p.locator('#view .lbc').count(), 'no marker cards on the studies chip').toBe(0);
+  await p.act('lbsec', 'all');
+  const nAll = await p.locator('#view .lbc').count();
+  expect(nAll).toBeGreaterThan(0);
+  expect(await p.locator('#view .lbgh').count(), 'date · lab groups').toBeGreaterThanOrEqual(1);
+  await p.act('lbsec', 'ok'); const nOk = await p.locator('#view .lbc').count();
+  await p.act('lbsec', 'bad'); const nBad = await p.locator('#view .lbc').count();
+  await p.act('lbsec', 'nr'); const nNr = await p.locator('#view .lbc').count();
+  expect(nOk + nBad + nNr, 'the three filters split all markers').toBe(nAll);
+  const badChip = await p.txt('#view [data-a=lbsec][data-x=bad]');
+  expect(badChip.replace(/\D/g, '')).toBe(nBad ? String(nBad) : '');
+  // the sheet: every row of the study, value as printed, range, status
+  await p.act('lbsec', 'st');
+  await p.act('lbbl', studies[0].x);
+  const b = await p.txt('#sheetBody');
+  expect(b).not.toMatch(BAD); expect(b).toMatch(/норма/);
+  const rows = await p.locator('#sheetBody .lbbr').count();
+  expect(rows).toBeGreaterThan(0);
+  // a row opens the marker; «Назад» returns to the sheet, not to the tab
+  const r0 = (await p.acts('#sheetBody [data-a=lbm]'))[0];
+  await p.act('lbm', r0.x);
+  expect(await p.locator('#sheetBody .lbmt').count()).toBe(1);
+  await p.act('lbback');
+  expect(await p.locator('#sheetBody .lbbr').count(), 'back to the sheet').toBe(rows);
+  await p.act('lbback');
+  expect(await p.locator('#sheet').isHidden(), 'second Back closes').toBe(true);
+  expect(p.errs).toEqual([]);
+});
+
+// QA 11.12: the same result in two studies of the same date (one point in LbM, the copy in p.dup) keeps its status in the sheet of BOTH studies
+test('labs: a duplicate of another study keeps its status in the sheet', async ({ phone }) => {
+  const S = [{ id: 'd1', d: '2024-02-03', it: [['Гемоглобін', 'hemoglobin', 151, 'г/л', 130, 170]] },
+    { id: 'd2', d: '2024-02-03', lab: 'Synevo', it: [['Гемоглобін', 'hemoglobin', 151, 'г/л', 130, 170], ['АЛТ', 'alt', 62, 'Од/л', 0, 45]] }];
+  const p = await phone({ ls: { 'cs:labs': JSON.stringify(S), 'cs:labr': '1' } });
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x'); await p.waitForTimeout(1500);
+  for (const id of ['d1', 'd2']) {
+    await p.act('lbbl', id);
+    expect(await p.locator('#sheetBody .lbbr .lbs.lbok').count(), id + ': hemoglobin «В нормі»').toBe(1);
+    await p.act('close');
+  }
+  expect(p.errs).toEqual([]);
+});
+
 for (const lang of ['ru', 'en']) {
   test(`labs in ${lang}: imported results render without broken values`, async ({ phone }) => {
     const p = await phone({ lang });
     await p.open();
     await importLabs(p);
     expect(await p.txt('#view')).not.toMatch(BAD);
-    for (const sec of ['sys', 'st', 'all']) { await p.act('lbsec', sec); expect(await p.txt('#view')).not.toMatch(BAD); }
+    for (const sec of ['st', 'all', 'ok', 'bad', 'nr']) { await p.act('lbsec', sec); expect(await p.txt('#view')).not.toMatch(BAD); }
+    await p.act('lbsec', 'st');
+    const st = (await p.acts('#view [data-a=lbbl]'))[0];
+    await p.act('lbbl', st.x); expect(await p.txt('#sheetBody')).not.toMatch(BAD);
     await p.act('lbm', 'ferritin');
     expect(await p.txt('#sheetBody')).not.toMatch(BAD);
     expect(p.errs).toEqual([]);
@@ -84,7 +143,8 @@ test('labs: PDF text layer keeps reference columns apart and hides the patient',
   expect(tx).toMatch(/Пацієнт: • \| Вік: 25 Стать: Чол\./);
   expect(tx).toMatch(/Лютеїнізуючий гормон \(ЛГ\) сироватка крові \| 9\.9 \| мМО\/мл\nREF: Ф\.ф\.: 1,1-11,6; Л\.ф\.: < 14,7; Постменопауза: 11,3-39,8\nREF: Діти 3 день життя:0,1-2,7; Дорослі чоловіки: 0,8-7,6/);
   await p.act('lbsave'); await p.waitForTimeout(500); await p.act('close');
-  const v = await p.txt('#view');
+  await p.act('lbsec', 'all');
+  const v = await p.txt('#lbbody');
   expect(v).toMatch(/ЛГ/); expect(v).toMatch(/P-LCR \(великі тромбоцити\)/);
   expect(v).not.toMatch(/Тромбоцити/); expect(v).not.toMatch(BAD);
   expect(p.errs).toEqual([]);
