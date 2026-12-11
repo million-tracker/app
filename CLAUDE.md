@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 17:34"`
+It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 18:34"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -270,6 +270,20 @@ iOS hides the native caret when the value/selection is changed by script (every 
 keyboard (`gi`) draws its own caret `#mkcar` (blinking, `var(--accent)`): `CarTick` runs on rAF while a field is active,
 `CarPos` measures inputs with canvas (respects text-align) and textareas with a mirror div; the native caret of the active
 field is hidden with `.mkcf`. Hidden in select-all mode (`mkpAll`), with a selection, outside the field or behind the keyboard.
+
+## Emoji panel of the Million keyboard like iOS (owner 11.12)
+Key `emoji` (`ly=3` in `gi`) opens a panel as tall as the letter layout (the grid `.kesc` is resized to the measured letter height `d._lh`).
+Categories in iOS order: Frequently used (`emR` = recent `localStorage.tb_emr` ≤32 + the old fitness set `EMO` to fill; snapshot taken when the panel opens,
+so it does not reorder while typing), Smileys & People, Animals & Nature, Food & Drink, Activity (sports first, then sport people, awards, arts/music, games),
+Travel & Places, Objects, Symbols, Flags. Data = space-separated strings `EMC` (7 categories), flags `EMF` + country codes `EMFC` (2 letters → regional
+indicators) + `EMF2`; only Emoji ≤ 14.0 (iOS 16.0+ shows all); generator `tools/emoji-gen.js` (unicode-emoji-json data-by-group).
+Grid: 4 rows (`minmax(0,1fr)`, buttons `nowrap`: a ZWJ sequence that a font draws as several glyphs must not stretch the rows of its category), column-major, scrolled sideways by our own drag + inertia (`ES`, `EsIn`; `#mkp` prevents native touch), wheel on desktop; label `.kelb`
+(`EMN` uk/ru/en) and the active icon of the bar `.kecat` follow the scroll (`EsUpd`); icon tap = `ecat:<i>` jumps. Bar: «АБВ» left, 9 icons (`ECI`), «⌫» right.
+Skin tones: emoji with `data-e` (`EmOk`: Emoji_Modifier_Base, not families/👯/🤼) — long press (420 ms) shows 6 variants in `#mkpop` (`popAlts(B,list,ai)`),
+slide + release inserts; the tone is remembered per emoji (`tb_emt` {base without FE0F/tones: 0–5}, `EmTo` puts the modifier after every base code point).
+Insertion goes through `U()` (maxlength, `#mkcar`, `TypFx`); ⌫ (both layouts) deletes one grapheme (`lastG`: `Intl.Segmenter`, fallback joins ZWJ/VS16/
+tone/tag sequences and flag pairs). No emoji search: keywords in 3 languages would add tens of KB and need a second text field inside the keyboard.
+Test: `tools/e2e/specs/emoji-keyboard.spec.js`.
 
 ## Data received from a client (owner 28.11)
 Wellbeing answers (`WRecv`), measurements (`T0`) and a menu for review (`Ku`): if the sender matches an existing client
@@ -795,7 +809,14 @@ Now the access snapshot (`zc`) sends `h[7]` per workout: the coach plan id (`cpi
 nearest date within 14 days; the guess by a shared exercise only for an unnamed workout of the same day.
 Real cause (owner 10.12, plan sent for Tue/Thu/Sat, then the same plan again for Mon/Wed/Fri): the coach had two copies, and matching by DATE attached the copy that stood on
 the training day (other set types → «Р · 1 · П» under «3 working»), or none when the trained copy stood on another day («Вне плана» everywhere). Never match a report by date when the plan id is known.
-Test: `tools/e2e/specs/report-plan-other-day.spec.js` (also an older client app via `phone({html})`). `WcS` (every sync) takes a wrongly attached plan off again (`WcX`: plan-only rows go, `k`/`a` recomputed, the plan is no longer «done»).
+Test: `tools/e2e/specs/report-plan-other-day.spec.js` (also an older client app via `phone({html})`).
+Bug 11.12 (owner: coach «Марія» → client «Аня», report → «Скласти наступний план за звітом» → next week sent and accepted, the coach calendar showed «у плані 0»
+while the client had the plan): a guessed match (name / shared exercise: older client app, `h[7]` = 1, or the plan id gone) took the NEXT plan of the same name
+(within 14 days) and marked it done, so it vanished from the coach calendar. Now the snapshot carries `pp` = cpids of the client's pending coach plans (`zc`);
+`kh` sets `WcPP` and a guess (`WcOk`) never takes a plan in `pp` or a plan made after the workout (`PcT` = creation date from the id «p<base36 time>»).
+`WcS` re-checks every attached snapshot report on each sync: a plan that fails `WcOk` is given back (`WcX`) — wrongly «done» plans return to the coach calendar
+by themselves (with `pp` once the client runs this version; plans made after the workout at once). «На наступний тиждень» = report date + 7 days (`ap`), so a
+Friday report gives the next Friday. Test: `tools/e2e/specs/coach-calendar-next.spec.js`. `WcS` (every sync) takes a wrongly attached plan off again (`WcX`: plan-only rows go, `k`/`a` recomputed, the plan is no longer «done»).
 A report without any plan no longer labels every exercise «Вне плана» (`Ba`). Test: `tools/e2e/specs/report-own-workout.spec.js`.
 
 ## «Аналізи» list and sheet after Діла, steps 1–2 (owner 11.12)
