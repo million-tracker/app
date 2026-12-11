@@ -23,7 +23,7 @@ test('own workout on the day of a coach plan: no coach plan, no «Вне пла�
   const m = await phone({ first: 'Максим', un: 'max_t' });
   await m.open(link);
   const a = (await m.acts('#sheetBody [data-a]')).find(x => /^(racw|racc|racwall|raccall)$/.test(x.a));
-  await m.act(a.a, a.x || undefined); await m.waitForTimeout(800);
+  if (a) { await m.act(a.a, a.x || undefined); await m.waitForTimeout(800); } // older client app: «Додати»; this version adds coach plans by itself
   // shared access: coach asks, client opens, coach saves
   await c.act('clcardh', 'Максим'); await c.act('shask', 'Максим'); await c.waitForTimeout(800);
   await m.open(await c.lastLink()); await m.act('shon'); await m.waitForTimeout(1500);

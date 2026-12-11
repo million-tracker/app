@@ -7,10 +7,11 @@ const H = require('../helpers');
 const num = s => s.replace(/[\s  ,]/g, '');
 const clients = (...n) => ({ 'cs:cl': JSON.stringify(n.map(x => ({ n: x, at: Date.now() - 864e5 }))) });
 
+// owner 11.12: a coach plan is added by itself when the link opens — no «Додати» / «Не зараз», a notice card instead
 async function accept(m) {
-  const a = (await m.acts('#sheetBody [data-a]')).find(x => /^(racw|racc|racwall|raccall)$/.test(x.a));
-  expect(a, 'accept button on the link sheet').toBeTruthy();
-  await m.act(a.a, a.x || undefined); await m.waitForTimeout(800);
+  const a = (await m.acts('[data-a]')).find(x => /^(racw|racc|racwall|raccall)$/.test(x.a));
+  expect(a, 'no accept button any more').toBeFalsy();
+  expect(await m.locator('#view .ntc [data-a=ntclose]').count(), 'notice «Тренер надіслав план» on the home').toBeGreaterThan(0);
 }
 
 test('coach plan → client workout → report back to the coach', async ({ phone, api }) => {
@@ -30,9 +31,9 @@ test('coach plan → client workout → report back to the coach', async ({ phon
   // client
   const m = await phone({ first: 'Максим', un: 'max_t' });
   await m.open(link); await m.waitForTimeout(800);
-  const s = await m.txt('#sheetBody');
-  expect(s).toMatch(/Андрій/i); expect(s).toMatch(/E2E клієнт/i); expect(s).not.toMatch(BAD);
   await accept(m);
+  const s = await m.txt('#view .ntl');
+  expect(s).toMatch(/Тренер Андрій надіслав план/i); expect(s).toMatch(/Приймати нічого не потрібно/); expect(s).not.toMatch(BAD);
   expect(await m.locator('#view [data-a=pstart]').count(), 'plan for today on the client home').toBeGreaterThan(0);
   await H.startPlan(m);
   const in0 = Object.fromEntries(await H.inputs(m));
@@ -84,8 +85,9 @@ test('coach program («Million складе») for a client: client adds the who
 
   const m = await phone({ first: 'Ольга', lang: 'en' }); // client app in English, coach in Ukrainian
   await m.open(link); await m.waitForTimeout(800);
-  expect(await m.txt('#sheetBody')).not.toMatch(BAD);
+  expect(await m.txt('#view')).not.toMatch(BAD);
   await accept(m);
+  expect(await m.txt('#view .ntl')).toMatch(/Your coach Андрій sent a plan/);
   await H.startPlan(m);
   const cs = await H.cards(m);
   expect(cs.length, 'exercises in today’s workout').toBeGreaterThan(3);

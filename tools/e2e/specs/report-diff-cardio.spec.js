@@ -30,7 +30,7 @@ test('weights typed where the coach left 0 are not a change; cardio shows as car
   const m = await phone({ first: 'Ольга', un: 'olga_t' });
   await m.open(link);
   const a = (await m.acts('#sheetBody [data-a]')).find(x => /^(racw|racc|racwall|raccall)$/.test(x.a));
-  await m.act(a.a, a.x || undefined); await m.waitForTimeout(800);
+  if (a) { await m.act(a.a, a.x || undefined); await m.waitForTimeout(800); } // older client app: «Додати»; this version adds coach plans by itself
   await H.startPlan(m);
   const k = await H.cards(m);
   expect(k.length, 'two exercises + cardio').toBe(3);

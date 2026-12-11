@@ -29,7 +29,7 @@ for (const old of [false, true]) test('coach plan trained on another day keeps i
   const m = await phone({ first: 'Taras', un: 'taras_t', ...(old ? { html: OLD } : {}) });
   await m.open(link);
   const a = (await m.acts('#sheetBody [data-a]')).find(x => /^(racw|racc|racwall|raccall)$/.test(x.a));
-  await m.act(a.a, a.x || undefined); await m.waitForTimeout(800);
+  if (a) { await m.act(a.a, a.x || undefined); await m.waitForTimeout(800); } // older client app: «Додати»; this version adds coach plans by itself
   await c.act('clcardh', 'Taras'); await c.act('shask', 'Taras'); await c.waitForTimeout(800);
   await m.open(await c.lastLink()); await m.act('shon'); await m.waitForTimeout(1500);
   await c.open(await m.lastLink()); await c.act('shsave'); await c.waitForTimeout(800);
@@ -69,7 +69,7 @@ test('plan sent twice: the report keeps the copy the client trained', async ({ p
   const m = await phone({ first: 'Taras', un: 'taras_t' });
   await m.open(link);
   const a = (await m.acts('#sheetBody [data-a]')).find(x => /^(racw|racc|racwall|raccall)$/.test(x.a));
-  await m.act(a.a, a.x || undefined); await m.waitForTimeout(800);
+  if (a) { await m.act(a.a, a.x || undefined); await m.waitForTimeout(800); } // older client app: «Додати»; this version adds coach plans by itself
   await c.act('clcardh', 'Taras'); await c.act('shask', 'Taras'); await c.waitForTimeout(800);
   await m.open(await c.lastLink()); await m.act('shon'); await m.waitForTimeout(1500);
   await c.open(await m.lastLink()); await c.act('shsave'); await c.waitForTimeout(800);

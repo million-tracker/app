@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 18:48"`
+It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 23:46"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -406,6 +406,24 @@ Rule (owner): the coach's weights never reach a client's program, a client's dat
   - Blank client name never matches own plans (`I(undefined,"")` is true): guards in `gcurbase`, `GSP`, `wksend`.
   - B's snapshot to A (`zc` → `/api/share/put`) holds only B's own data (checked: no client names, reports or measurements).
 
+## Coach plans arrive by themselves; notices until «Закрити» (owner 11.12)
+Owner: «план автоматически принимается клиентом без подтверждения … уведомления висят, пока их не закроют».
+- Link (`s`, `x`, old inline codes): `fu` → `RcGo` → `RcAuto` saves at once with the old «Додати» rules (`RcD`/`del`, `ec`, `sid`/`wsid`, `seen`, `EmX`) — no
+  «Додати / Не зараз» screen. The same link again: plans still there → the notice sheet; deleted → added again. The coach's own link (`RcOwn`: one of his client plans
+  carries that `sid`/`wsid`, or `/api/mplan/get` says `own`) = preview only (`Xi(…,1)`, `gu(1)`), never into own plans. A coach with the Coach tariff no longer gets
+  «Зберегти як план клієнта» on a received single plan (it lands in own plans like for everyone).
+- Inbox without a link (api, protocol in the PR / `million-tracker/api` task): after creating a link `GSP`/`wksend`/`psend` call `IbS(who, code)` → `/api/inbox/put
+  {id, tok (cl[].sh), un (Ve / cl[].u), c, lk}`; `to:1` → sheet «✅ План уже в застосунку клієнта…» + «Надіслати також посилання» (`ibshare`), otherwise the old share dialog.
+  Client: `IbG()` 3 s after start, on visible, every 2 min → `/api/inbox/get` → `/api/mplan/get` → `RcAuto` → `/api/inbox/ack`. 404 = old server: inbox off for 6 h (put: 1 h), links work.
+- Notices `NTF` = `localStorage.tb_ntf` + CloudStorage `ntf` (merged on start, closed wins), `[{k, t:"p"|"g", at, c|n, ids, m, d0, d1, rp, x}]`, closed ones kept 60 days
+  (no re-show), ≤40. Home (tab train, no workout) shows `NtB()` above everything: «Я» = `t:"p"` «Тренер <ім’я> надіслав план. / Натисніть, щоб ознайомитися. Приймати
+  нічого не потрібно.» + range + «Замінено ваш план: …» (own undone plans on those days that `ec` replaced); «Тренер» = `t:"g"` «<Клієнт> отримав план.».
+  Tap `ntopen`: one plan → `pview`, several → sheet `NtS` (rows → `pview`), coach → `clcard`. Button «Закрити / Закрыть / Close» (`ntclose`) — a word, not ×.
+- Coach «отримав план» comes from the existing `got` (`PGt` → `/api/mplan/got`, now also at start / visible / every 2 min) → `NtGot`, only for plans sent after this
+  version first ran (`tb_ntf0`), one notice per link.
+- Test: `tools/e2e/specs/coach-inbox.spec.js` (inbox, old server + own link, restart, ru texts, single plan + Telegram «Назад»); the mock server has `/api/inbox/*`
+  (`api.noInbox = true` = old server). Older client apps (`phone({html})`) still press «Додати».
+
 ## Coach program for a client: replace, sync, client edits (meta check 01.12)
 - A new generator program (`gmake` / `gman`) removes the future undone plans of earlier programs (`gen`) of the same client; the client name
   is matched case-insensitively and taken from the client list (`CLn`), so «наташа» no longer makes a second client and keeps the old program.
@@ -466,6 +484,13 @@ Barcode removed completely (owner 03.12): no scanner, no «Ввести код»
 `/api/foods/bc` and the `bc` field of `/api/foods/add` for old app versions (the app now always sends `bc:""`).
 Check «Білків, жирів і вуглеводів разом більше 100 г» (`uc`, also manual entry; owner 03.12): labels round every value, so 100.5–105 g warns only
 when kcal ≠ 4P+9F+4C by more than max(25, 10 %); above 105 g always. Server: `cleanFood` (shared catalog) and `readLabel` accept up to 105 g.
+
+## One main button above the Million keyboard in food sheets (owner 11.12, «Убрать кнопку готово. Оставить 1 кнопку добавить в меню»)
+A sheet's main button marked `data-kbmain` (empty = serves every field of the sheet `.panel`, else a space-separated list of field ids; optional `data-kbl` = short label)
+replaces «Готово» on the keyboard bar (`kbM()` in `gi`, key `main` → `vt()`, blur, `B.click()`), and while it is shown the big button is hidden (`html.kbmain [data-kbmain]`);
+other fields keep «Готово». Used: product sheet `dc` (`fsave`: «Додати в меню» / «Додати» off-menu / «Зберегти»), «Свій продукт» `pd` (`mycsave`, label «Додати»),
+client menu `Bu` (`mpcreatec`). Bug fixed with it: pieces in the product sheet were capped at 30 (`Ko`), so 150 pcs showed «30 шт · 900 г»; now ≤1000 pcs, and more than
+5000 g at a time is refused on save with «Не більше 5000 г продукту за раз.». Test: `tools/e2e/specs/food-keyboard.spec.js`.
 
 ## «Харчування» layout B «Тиждень зверху» (owner 04.12, picked from 3 mockups, `screens/kharchuvannia-makety/`)
 Own screen (`FN`) only: under the header the week strip `FWk(e)` (7 chips `.fwd` of the selected day's week: weekday, date, eaten kcal or dim planned kcal
