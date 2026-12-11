@@ -27,6 +27,7 @@ async function sendWeek(c, who) {
 }
 
 test('inbox: the plan reaches the client without a link; notices on both sides stay until «Закрити»', async ({ phone, api }) => {
+  test.setTimeout(240000); // two phones, 6 relaunches: ~85 s alone, over 120 s on a busy runner
   const c = await phone({ first: 'Андрій', coach: true, ls: clients('Максим') });
   await c.open();
   const m = await phone({ first: 'Максим', un: 'max_ib' });
