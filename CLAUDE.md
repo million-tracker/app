@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 23:24"`
+It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 23:56"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -509,6 +509,13 @@ Barcode removed completely (owner 03.12): no scanner, no «Ввести код»
 Check «Білків, жирів і вуглеводів разом більше 100 г» (`uc`, also manual entry; owner 03.12): labels round every value, so 100.5–105 g warns only
 when kcal ≠ 4P+9F+4C by more than max(25, 10 %); above 105 g always. Server: `cleanFood` (shared catalog) and `readLabel` accept up to 105 g.
 
+## One main button above the Million keyboard in food sheets (owner 11.12, «Убрать кнопку готово. Оставить 1 кнопку добавить в меню»)
+A sheet's main button marked `data-kbmain` (empty = serves every field of the sheet `.panel`, else a space-separated list of field ids; optional `data-kbl` = short label)
+replaces «Готово» on the keyboard bar (`kbM()` in `gi`, key `main` → `vt()`, blur, `B.click()`), and while it is shown the big button is hidden (`html.kbmain [data-kbmain]`);
+other fields keep «Готово». Used: product sheet `dc` (`fsave`: «Додати в меню» / «Додати» off-menu / «Зберегти»), «Свій продукт» `pd` (`mycsave`, label «Додати»),
+client menu `Bu` (`mpcreatec`). Bug fixed with it: pieces in the product sheet were capped at 30 (`Ko`), so 150 pcs showed «30 шт · 900 г»; now ≤1000 pcs, and more than
+5000 g at a time is refused on save with «Не більше 5000 г продукту за раз.». Test: `tools/e2e/specs/food-keyboard.spec.js`.
+
 ## «Харчування» layout B «Тиждень зверху» (owner 04.12, picked from 3 mockups, `screens/kharchuvannia-makety/`)
 Own screen (`FN`) only: under the header the week strip `FWk(e)` (7 chips `.fwd` of the selected day's week: weekday, date, eaten kcal or dim planned kcal
 for the rest of the current week, colour `Su` = calendar legend, tap = `mcd`), then the day card `FBx(label, eaten, norm, right, warn)` (from `Fh` on own screen;
@@ -520,6 +527,12 @@ Meals = timeline (`.stack.tls`, articles `.tlm`): a circle `.tld` on the line = 
 The chevron `.mcol` stays, and the header `.meal-h` and the product row `.msrow` are `mcol` too (`onclick=""` so iOS fires the click; bug 04.12: no way to open a meal), kcal on the right of the title, products (wrap fully when collapsed, no clamp); product kcal in an expanded meal is plain accent text, no pill border (owner 04.12), the row `li.fedit` stays the tap target, footer `.tlf`: Б·Ж·В, «лише цей день», drag grip ⠿ (`.dgh`). КБЖВ as a right-hand column (like mockup C) was tried in app #234 and reverted by the owner 04.12 («Верни предыдущий дизайн кбжв») — don't bring it back unasked. Expanded meals keep
 everything (list, ✓/✕, «+ Продукт», «⇄ Замінити прийом»). Bottom calendar: `.fmc.fmw` hides the week grid while the month is collapsed (month header,
 «Показати весь місяць», legend stay). Help `ci.food` (uk/ru/en) describes the week, the circle and tap-to-collapse.
+
+## Recipe line of a meal only while the meal is still that dish (owner 11.12, «Продукты которые вписываются пользователем должны отображаться»)
+A generated meal keeps the dish recipe in `m.r` (🍳 `.mhow`). When the user replaced the products (eggs, bread, spaghetti… under «Тёплую киноа смешать с йогуртом»), the recipe stayed
+on top of them, and since a recipe sentence is shown once per day (`RH`), the real dish later in the day lost its recipe. `MrOk(m)`: the dish is found by its recipe text in `Qo`;
+the line shows only when at least half of the meal products (or of the dish products, whichever is fewer) are products of that dish (names in ru/uk/en from `pe`). A recipe not found in `Qo`
+(old text) shows as before. Stored menus are unchanged. «З’їдено» counts the meal's own products once the meal is marked eaten (circle `.tld`); «0 / 1» = eaten meals / meals of the day.
 
 ## «Харчування» layout (owner 03.12, after the top-5 comparison)
 Own food screen (`FNW()`: tab food, `o.msel==="me"`, not the «Скласти меню» sub-screen): no logo (`body.fnew` hides `.brandbar`), first a header row
