@@ -7,7 +7,7 @@ description: Отдел «Анализы». Используй для задач
 Общие правила — `CLAUDE.md` (разделы «Аналізи», «Lab markers and units», «PDF text layer…», «Search…», «Розбір аналізів», redesign). Здесь — только твоя зона.
 
 ## Зона ответственности
-- Вкладка `LbV()`, шапка `.lbhd`, сводка/разбор `LbAdv`/`LbAdvD`, сегменты `LbSys`/`LbStd`/все, поиск `LbQI`/`LbQR`/`LbQN`/`LbBody`/`LbQU`.
+- Вкладка `LbV()`, шапка `.lbhd`, сводка/разбор `LbAdv`/`LbAdvD`, чипы `LbSec`/`lbsec` (Дослідження `LbStL` / Всі / В нормі / Не в нормі / Без норми), бланк `LbBl`/`LbBR` (`lbbl`), «Назад» на шаг `lbback`, поиск `LbQI`/`LbQR`/`LbQN`/`LbBody`/`LbQU`.
 - Данные: свои `LB` (ключ `labs`), добавленные тренером `CLB` (`clab`), клиента — из снимка `lb`; владелец записи `o.lbe.who` → `LbPut`/`LbSv`/`LbArr`.
 - Показатели: `LbKey`, `LbCan` (регулярки `LBCAN`, порядок правил важен), `LBN` (короткие имена + группа), `LbBase`, дубли `LbM` (`p.dup`).
 - Единицы: `LBC` (база + множители), `LbCK`, `LbU`, `LbUE`, `LBUL`/`LBUP`/`LbUD`, переключатель `.lbus` (`tb_lbu`, у клиента `tb_lbuc`), `LbPD`, `LbR`.
