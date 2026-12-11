@@ -270,6 +270,30 @@ iOS hides the native caret when the value/selection is changed by script (every 
 keyboard (`gi`) draws its own caret `#mkcar` (blinking, `var(--accent)`): `CarTick` runs on rAF while a field is active,
 `CarPos` measures inputs with canvas (respects text-align) and textareas with a mirror div; the native caret of the active
 field is hidden with `.mkcf`. Hidden in select-all mode (`mkpAll`), with a selection, outside the field or behind the keyboard.
+Textarea map (owner 11.12, bug: the caret sat on the line above while the word wrapped): `TaL(P)` lays the WHOLE text into one mirror (same font,
+padding, width = `clientWidth`) and takes a Range rect per offset → `X/Y/ln` (caret point and line of every offset, cached by text + width + font);
+`CarPos(P, at)` uses it (+ field scroll), `TaHit(P, x, y)` is the reverse (point → offset: nearest line, nearest x). Checked against the browser's own
+hit test on every offset (`caretPositionFromPoint`), with wraps inside words, empty lines, emoji and an inner scroll.
+Trackpad (owner 11.12, «как на iPhone»): hold the space bar 380 ms (or slide > 18 px on it) → `TpGo` (keys go blank, `.ktrack`), the caret follows the
+finger in 2D (`TpMv`: start point + whole move × 1.15, clamped to the text, scrolls the line into view `CarVis`); release keeps it (`TpEnd` re-applies
+the selection for 600 ms — the iOS video showed it jumping back). Tap inside the focused field: the app places the caret itself (`touchend`
+preventDefault + `TaHit`), so iOS shows no «Вставити / Вибрати» menu on a tap at the caret; fields of the Million keyboard get `spellcheck=false`,
+`autocorrect=off`, `autocomplete=off` and `.mkfld` (`-webkit-touch-callout:none`) in `Ht` (removed again when the person switches to the system keyboard).
+
+## QuickType strip and autocorrect of the Million keyboard (owner 11.12)
+The bar above the keys has no field label and no «N / M» counter any more (owner): between «‹ ›» and «Готово» there is `.ksug` with up to 3 suggestions
+(`SgH`, updated by `SgUpd` after every key, ⌫, caret move): the typed word «in quotes» (keep = learn it, `tb_kbw` ≤300), the correction (highlighted
+`.ksgh`) and completions (most frequent first, best in the middle). Space or . , ! ? ; : applies the highlighted correction (`AcFix`); ⌫ right after it gives
+the typed word back and learns it (`AcRv`); a tap inserts the suggestion + space (`SgGo`). Correction = weighted Damerau–Levenshtein (`AcDist`: neighbour
+keys of the layout 0.6, doubled letter 0.6, swap 0.8, other first letter +0.5; ≤1 up to 4 letters, ≤1.6 up to 6, ≤2.2 longer) + frequency; auto only when
+the word is not a prefix of a dictionary word (or the correction is far more frequent, «teh» → «the»). Never corrected: words of exercise names
+(catalog `o.ex` + `xs` in all languages), words with digits/@/#// before them, capitals inside a word, words under 3 letters, client name fields.
+Not in number fields, search fields, the emoji panel. Hint/recording messages still show in the bar (`.klbl`).
+Dictionaries: `kbd/uk.txt`, `kbd/ru.txt`, `kbd/en.txt` (25 000 words each, one per line, most frequent first, ~190–390 KB, loaded lazily by `AcLd` on the
+first text field; `?v=AcV` — raise `AcV` when the files change). Source: Hermit Dave, FrequencyWords — OpenSubtitles 2018 frequency lists
+(https://github.com/hermitdave/FrequencyWords, content licence CC BY-SA 4.0) + words of the app's own texts (exercise names, hints); built by
+`node tools/kbdict-build.js <dir with uk_50k.txt ru_50k.txt en_50k.txt>` (uk drops Russian words of the uk subtitles: relative frequency < 0.6 of ru).
+Test: `tools/e2e/specs/keyboard-caret-autocorrect.spec.js` (the e2e fixture serves `/app/kbd/*.txt` from the repository).
 
 ## Emoji panel of the Million keyboard like iOS (owner 11.12)
 Key `emoji` (`ly=3` in `gi`) opens a panel as tall as the letter layout (the grid `.kesc` is resized to the measured letter height `d._lh`).

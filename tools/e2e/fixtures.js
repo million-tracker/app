@@ -6,7 +6,8 @@ const base = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
 
-const APP = process.env.APP_HTML || path.join(__dirname, '..', '..', 'index.html');
+const ROOT = path.join(__dirname, '..', '..');
+const APP = process.env.APP_HTML || path.join(ROOT, 'index.html');
 const noTg = h => h.replace(/<script src="https:\/\/telegram.org\/js\/telegram-web-app.js"[^>]*><\/script>/, '');
 const HTML = noTg(fs.readFileSync(APP, 'utf8'));
 const ORIGIN = 'https://million-tracker.github.io';
@@ -109,6 +110,8 @@ const test = base.test.extend({
         const u = r.request().url();
         if (u.startsWith(ORIGIN + '/')) {
           if (new URL(u).pathname === '/__blank') return r.fulfill({ body: '<html></html>', contentType: 'text/html' });
+          const kb = new URL(u).pathname.match(/^\/app\/(kbd\/[a-z]{2}\.txt)$/); // keyboard dictionaries next to index.html
+          if (kb) return fs.existsSync(path.join(ROOT, kb[1])) ? r.fulfill({ body: fs.readFileSync(path.join(ROOT, kb[1]), 'utf8'), contentType: 'text/plain; charset=utf-8' }) : r.fulfill({ status: 404, body: '' });
           return r.fulfill({ body: BODY, contentType: 'text/html; charset=utf-8' });
         }
         if (tg && u.includes('workers.dev')) {
