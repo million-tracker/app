@@ -21,7 +21,7 @@ async function coachPlan(c, who, ex) {
 }
 async function accept(m) {
   const a = (await m.acts('#sheetBody [data-a]')).find(x => /^(racw|racc|racwall|raccall)$/.test(x.a));
-  await m.act(a.a, a.x || undefined); await m.waitForTimeout(800);
+  if (a) { await m.act(a.a, a.x || undefined); await m.waitForTimeout(800); } // older client app: «Додати»; this version adds coach plans by itself
 }
 // records one round of the open group card
 async function round(m) { const b = (await m.acts('#view [data-a=sround]'))[0]; await m.act('sround', b.x); await m.act('restskip'); }
