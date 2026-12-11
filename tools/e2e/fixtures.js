@@ -18,15 +18,39 @@ function mockApi() {
   const log = [];
   let n = 0;
   const id = () => 'T' + String(++n).padStart(8, '0');
+  const now = () => Math.floor(Date.now() / 1000);
+  const api = { kv, log, noInbox: false };
   const handle = (p, body, uid) => {
+    // username → account (like KV un:<username>, written by /api/status on the real server)
+    try { const u = JSON.parse(new URLSearchParams(body.initData || '').get('user') || '{}'); if (u.username) kv.set('un:' + String(u.username).toLowerCase(), uid); } catch {}
+    if (api.noInbox && p.startsWith('/api/inbox/')) return [404, { error: 'not found' }];
     switch (p) {
       case '/api/status':
         return { plan: 'coach', until: Math.floor(Date.now() / 1000) + 30 * 864e2, trial: true, lite: 0, coach: 0, td: 14, prices: { lite: 1, coach: 1 }, ct: true, cc: false, tipOff: false, remOff: false, sh: 0 };
       case '/api/mplan/put': { const i = id(); kv.set('mp:' + i, { by: uid, at: Math.floor(Date.now() / 1000), plan: body.plan }); return { id: i, at: Math.floor(Date.now() / 1000) }; }
       case '/api/mplan/upd': { const v = kv.get('mp:' + body.id); if (!v) return [404, { error: 'not found' }]; v.plan = body.plan; v.at++; return { ok: true, at: v.at }; }
-      case '/api/mplan/get': { const v = kv.get('mp:' + body.id); return v ? { plan: v.plan, at: v.at, cc: true } : [404, { error: 'not found' }]; }
-      case '/api/mplan/many': return { r: {}, cc: true };
-      case '/api/mplan/got': return { g: {} };
+      case '/api/mplan/get': { const v = kv.get('mp:' + body.id); return v ? { plan: v.plan, at: v.at, cc: true, ...(api.noInbox || v.by !== uid ? {} : { own: 1 }) } : [404, { error: 'not found' }]; }
+      case '/api/mplan/many': { (body.ids || []).forEach(i => { const v = kv.get('mp:' + i); if (v && v.by !== uid) { v.got = v.got || now(); kv.set('rel:' + v.by + ':' + uid, 1); } }); return { r: {}, cc: true }; }
+      case '/api/mplan/got': { const g = {}; (body.ids || []).forEach(i => { const v = kv.get('mp:' + i); if (v && v.by === uid && v.got) g[i] = v.got; }); return { g }; }
+      // inbox (protocol: /tmp/cc-inbox-protocol.md): the coach puts a sent link into the client's inbox, the client's app takes it on open
+      case '/api/inbox/put': {
+        const id = String(body.id || ''); if (!/^[sx][A-Za-z0-9]{6,16}$/.test(id)) return [400, { error: 'id' }];
+        const v = kv.get('mp:' + id.slice(1)); if (!v || v.by !== uid) return [403, { error: 'not yours' }];
+        let to = 0;
+        if (body.tok) { const sh = kv.get('sht:' + body.tok); if (sh && (kv.get('lk:' + uid) || []).includes(body.tok)) to = sh.uid; }
+        if (!to && body.un) { const u = kv.get('un:' + String(body.un).toLowerCase()); if (u && u !== uid && kv.get('rel:' + uid + ':' + u)) to = u; }
+        if (!to) return { ok: true, to: 0 };
+        const L = (kv.get('ib:' + to) || []).filter(x => x.id !== id); L.push({ id, by: uid, c: String(body.c || '').slice(0, 40), at: now() }); kv.set('ib:' + to, L.slice(-20));
+        api.bot = api.bot || []; api.bot.push({ to, k: 'plan', id });
+        return { ok: true, to: 1 };
+      }
+      case '/api/inbox/get': return { list: (kv.get('ib:' + uid) || []).map(x => ({ id: x.id, c: x.c, at: x.at })) };
+      case '/api/inbox/ack': {
+        const ids = (body.ids || []).map(String), L = kv.get('ib:' + uid) || [];
+        L.filter(x => ids.includes(x.id)).forEach(x => { const v = kv.get('mp:' + x.id.slice(1)); if (v && !v.got) v.got = now(); kv.set('rel:' + x.by + ':' + uid, 1); api.bot = api.bot || []; api.bot.push({ to: x.by, k: 'got', id: x.id }); });
+        kv.set('ib:' + uid, L.filter(x => !ids.includes(x.id))); return { ok: true };
+      }
+      case '/api/share/link': { const L = kv.get('lk:' + uid) || []; if (body.del) kv.set('lk:' + uid, L.filter(x => x !== body.tok)); else if (!L.includes(body.tok)) kv.set('lk:' + uid, L.concat(body.tok)); return { ok: true }; }
       case '/api/mplan/mine': return { list: [] };
       case '/api/share/put': { let t = kv.get('sht-of:' + uid); if (!t) { t = 'S' + id(); kv.set('sht-of:' + uid, t); } kv.set('sht:' + t, { uid, at: Math.floor(Date.now() / 1000), snap: body.snap }); return body.ev ? { tok: t, evr: 1 } : { tok: t }; }
       case '/api/share/get': { const v = kv.get('sht:' + body.tok); return v ? { snap: v.snap, at: v.at } : [404, { error: 'not found' }]; }
@@ -36,7 +60,8 @@ function mockApi() {
       default: return { ok: true };
     }
   };
-  return { kv, log, handle };
+  api.handle = handle;
+  return api;
 }
 
 // ---- fake Telegram.WebApp, runs in the page before the app ----

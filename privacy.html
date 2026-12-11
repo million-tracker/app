@@ -21,7 +21,7 @@ ul{padding-left:20px}a{color:var(--accent)}
 </head>
 <body><main>
 <h1>Million — політика конфіденційності</h1>
-<p class="muted">Бот @set_tracker_bot і мініапка Million · Редакція від 8 грудня 2026 р.</p>
+<p class="muted">Бот @set_tracker_bot і мініапка Million · Редакція від 11 грудня 2026 р.</p>
 <nav><a href="#uk">Українська</a><a href="#en">English</a></nav>
 
 <section id="uk">
@@ -50,10 +50,11 @@ ul{padding-left:20px}a{color:var(--accent)}
 <li><b>План тренування на заблокованому екрані.</b> Під час тренування застосунок надсилає на сервер текст плану решти підходів (вправи, вага, повтори), і бот надсилає його вам повідомленням. Сервер текст не зберігає; він пам’ятає лише номер повідомлення (до 2 днів), щоб замінити його новим і видалити після тренування.</li>
 <li><b>Фото профілю.</b> Щоб тренер і клієнт бачили фото одне одного, сервер пам’ятає, якому ID Telegram належить ваше ім’я користувача (до року), і фото профілю (до 3 днів).</li>
 <li>На нашому сервері (Cloudflare) зберігаються: статус підписки й платежі, подарункові коди, опубліковані анкети тренерів, а також плани, звіти й меню, які ви надсилаєте посиланням, — щоб посилання було коротким (до 180 днів).</li>
+<li>Вхідні плани від тренера: коли тренер надсилає план клієнту, який відкрив йому доступ або вже отримував від нього план, сервер кладе у «вхідні» клієнта лише номер посилання, ім’я тренера й час (до 30 днів). Застосунок клієнта забирає план при наступному відкритті, і запис одразу видаляється; тренер бачить лише, що клієнт отримав план. Щоб знати, кому можна доставити план, сервер пам’ятає пару «тренер — клієнт» після першого отриманого плану (до 1 року). Сповіщення в застосунку зберігаються лише на вашому пристрої та у вашому сховищі Telegram.</li>
 <li>Дані, які ви надсилаєте іншій людині посиланням (план, звіт, заміри, відповіді анкети), бачить отримувач. Відповіді анкети «Оцінка стану» передаються тільки в самому посиланні й на нашому сервері не зберігаються.</li>
 </ul>
 <h2>4. Навіщо</h2>
-<p>Лише для роботи сервісу: зберігати ваші тренування, рахувати навантаження й калорії, складати програми й меню, вмикати оплачений тариф, показувати каталог тренерів, надсилати нагадування про кінець пробного періоду, поради дня й похвалу (не частіше разу на день), план поточного тренування і повідомлення тренеру про тренування клієнта, який відкрив йому доступ. Ми не продаємо дані, не показуємо рекламу всередині застосунку й не передаємо дані третім особам, крім технічних сервісів, через які працює Million: Telegram (месенджер і платежі), Cloudflare (сервер), GitHub Pages (хостинг застосунку).</p>
+<p>Лише для роботи сервісу: зберігати ваші тренування, рахувати навантаження й калорії, складати програми й меню, вмикати оплачений тариф, показувати каталог тренерів, надсилати нагадування про кінець пробного періоду, поради дня й похвалу (не частіше разу на день), план поточного тренування, повідомлення клієнту «Тренер надіслав план» і тренеру «Клієнт отримав план», повідомлення тренеру про тренування клієнта, який відкрив йому доступ. Ми не продаємо дані, не показуємо рекламу всередині застосунку й не передаємо дані третім особам, крім технічних сервісів, через які працює Million: Telegram (месенджер і платежі), Cloudflare (сервер), GitHub Pages (хостинг застосунку).</p>
 <h2>5. Дані про здоров’я</h2>
 <p>Позначки про стан здоров’я, проблеми з травленням і відповіді анкети «Оцінка стану» використовуються тільки на вашому пристрої для підбору вправ, продуктів і підказок і на наш сервер не надсилаються. Тренер бачить відповіді анкети, лише якщо ви самі надішлете йому посилання.</p>
 <p><b>Результати аналізів</b> зберігаються у вашому акаунті Telegram і на пристрої. Тренер бачить їх, лише поки у вас відкритий доступ тренеру; тренер також може сам додати ваші аналізи у вашу картку — вони зберігаються в його акаунті. Нормальні значення беруться з бланка лабораторії; Million не ставить діагнозів.</p>
@@ -61,7 +62,7 @@ ul{padding-left:20px}a{color:var(--accent)}
 <h2>6. Вік</h2>
 <p>Сервіс призначений для користувачів від 16 років.</p>
 <h2>7. Ваші права</h2>
-<p>Ви можете в будь-який момент видалити свої тренування й плани в застосунку, закрити доступ тренеру, вимкнути поради дня (кнопкою під порадою або командою /tips у боті) і нагадування про тренування (кнопкою «🔕» під нагадуванням), зняти анкету тренера з публікації або попросити видалити всі дані на сервері — напишіть нам (див. п. 1), ми зробимо це протягом 30 днів. Ви також маєте права, передбачені Законом України «Про захист персональних даних».</p>
+<p>Ви можете в будь-який момент видалити свої тренування й плани в застосунку, закрити доступ тренеру, вимкнути поради дня (кнопкою під порадою або командою /tips у боті) і нагадування про тренування (кнопкою «🔕» під нагадуванням), зняти анкету тренера з публікації (а також закрити доступ тренеру, щоб нові плани приходили лише за посиланням) або попросити видалити всі дані на сервері — напишіть нам (див. п. 1), ми зробимо це протягом 30 днів. Ви також маєте права, передбачені Законом України «Про захист персональних даних».</p>
 <h2>8. Зміни</h2>
 <p>Ми можемо оновлювати цю політику. Актуальна версія завжди за цим посиланням.</p>
 </section>
@@ -92,10 +93,11 @@ ul{padding-left:20px}a{color:var(--accent)}
 <li><b>Workout plan on the lock screen.</b> During a workout the app sends our server the text of the remaining sets (exercises, weight, reps), and the bot sends it to you as a message. The server does not keep the text; it only remembers the message number (up to 2 days) to replace it with a new one and delete it after the workout.</li>
 <li><b>Profile photos.</b> So that coaches and clients can see each other’s photos, the server remembers which Telegram ID your username belongs to (up to a year) and your profile photo (up to 3 days).</li>
 <li>Our server (Cloudflare) stores subscription status and payments, gift codes, published coach profiles, and plans, reports and menus you share by link, to keep the link short (up to 180 days).</li>
+<li>Incoming coach plans: when a coach sends a plan to a client who gave them access or has already received a plan from them, the server puts only the link number, the coach’s name and the time into the client’s inbox (up to 30 days). The client’s app takes the plan on its next start and the entry is deleted at once; the coach only sees that the client received the plan. To know whom a plan may be delivered to, the server remembers the coach–client pair after the first received plan (up to 1 year). In-app notices are kept only on your device and in your Telegram storage.</li>
 <li>Whatever you send to someone by link (a plan, report, measurements or wellbeing answers) is visible to the recipient. Wellbeing answers travel only inside the link itself and are not stored on our server.</li>
 </ul>
 <h2>4. Why</h2>
-<p>Only to run the service: store your workouts, calculate load and calories, build programs and menus, activate paid plans, show the coach directory, and send trial-ending reminders, daily tips and praise (at most once a day), the plan of the current workout and notifications to a coach about workouts of a client who opened access to them. We don’t sell data, show ads inside the app or share data with third parties other than the technical services Million runs on: Telegram (messaging and payments), Cloudflare (server) and GitHub Pages (app hosting).</p>
+<p>Only to run the service: store your workouts, calculate load and calories, build programs and menus, activate paid plans, show the coach directory, and send trial-ending reminders, daily tips and praise (at most once a day), the plan of the current workout, the messages «Your coach sent a plan» to a client and «The client received the plan» to a coach, and notifications to a coach about workouts of a client who opened access to them. We don’t sell data, show ads inside the app or share data with third parties other than the technical services Million runs on: Telegram (messaging and payments), Cloudflare (server) and GitHub Pages (app hosting).</p>
 <h2>5. Health data</h2>
 <p>Health limits, digestive problems and wellbeing answers are used only on your device to pick exercises, foods and hints, and are never sent to our server. A coach sees your wellbeing answers only if you send them the link yourself.</p>
 <p><b>Lab results</b> are kept in your Telegram account and on your device. A coach sees them only while your coach access is open; a coach may also add your results to your card themselves — those are kept in the coach’s account. Reference ranges come from the lab’s sheet; Million does not diagnose.</p>
@@ -103,7 +105,7 @@ ul{padding-left:20px}a{color:var(--accent)}
 <h2>6. Age</h2>
 <p>The service is for users aged 16 and over.</p>
 <h2>7. Your rights</h2>
-<p>You can delete your workouts and plans in the app at any time, close coach access, turn off daily tips (with the button under a tip or /tips in the bot) and workout reminders (with the «🔕» button under a reminder), unpublish your coach profile, or ask us to delete all your data on the server — contact us (see section 1) and we’ll do it within 30 days. You also have the rights provided by data protection law.</p>
+<p>You can delete your workouts and plans in the app at any time, close coach access, turn off daily tips (with the button under a tip or /tips in the bot) and workout reminders (with the «🔕» button under a reminder), unpublish your coach profile (and close coach access so new plans come only by link), or ask us to delete all your data on the server — contact us (see section 1) and we’ll do it within 30 days. You also have the rights provided by data protection law.</p>
 <h2>8. Changes</h2>
 <p>We may update this policy. The current version is always at this link.</p>
 </section>
