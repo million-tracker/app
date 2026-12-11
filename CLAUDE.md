@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 11:27"`
+It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 17:34"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -797,6 +797,18 @@ Real cause (owner 10.12, plan sent for Tue/Thu/Sat, then the same plan again for
 the training day (other set types → «Р · 1 · П» under «3 working»), or none when the trained copy stood on another day («Вне плана» everywhere). Never match a report by date when the plan id is known.
 Test: `tools/e2e/specs/report-plan-other-day.spec.js` (also an older client app via `phone({html})`). `WcS` (every sync) takes a wrongly attached plan off again (`WcX`: plan-only rows go, `k`/`a` recomputed, the plan is no longer «done»).
 A report without any plan no longer labels every exercise «Вне плана» (`Ba`). Test: `tools/e2e/specs/report-own-workout.spec.js`.
+
+## «Аналізи» list and sheet after Діла, steps 1–2 (owner 11.12)
+The segment «За системами / За датами / А–Я» is replaced by chips `.lbchips` (`lbsec`, `o.lsec`, `LbSec()`): «Дослідження» `st` (default) /
+«Всі показники» `all` / «В нормі» `ok` / «Не в нормі (N)» `bad` (count badge) / «Без норми» `nr` — status of the LATEST result (`LbSt`; ferritin
+«Замало для спорту» counts as normal). `LbAdv` (summary, urgent, «Поза нормою», combos) stays above the chips. «Дослідження» = `LbStL`: one card
+`.lbsl` per study (date badge, lab or «Аналіз», N markers, coloured counts, ›) under a year header; tap = `lbbl` → sheet `LbBl(id)` («бланк»):
+«Аналіз · date», lab · N · «поза нормою: K», every row of the study in sheet order (`LbBR`: marker short name + «sheet name» when different,
+range «норма lo – hi unit» or «норма не вказана», value and unit AS PRINTED (`ov`/`olo`/`ohi`/`ou`), status word, 3-segment `LbInd`);
+rows with a numeric value open the marker (`lbm`), rows without (text values) are plain. «Змінити» (`lbed`) when editable, `LbDis`.
+Marker chips group cards by «date · lab» of the latest result (`.lbgh`), card sub-line = range or «норма не вказана».
+Back: «‹ Назад» in the sheet and in the marker sheet `LbMV` is `lbback` = one step (`bg()`), like Telegram Back (marker → sheet → closed).
+Strings `LBU3` [ru, uk, en]; the tab help `ci.lab` describes the chips and the sheet. `LbSys`/`LbStd`/`lbop` are no longer used by the tab. Steps 3–4 (marker screen as in Діла) — later.
 
 ## Superset → tri-set → quad set (owner 04.12)
 Same gesture as before: «Суперсет с предыдущим» (`pss` in the plan editor, `ass` in the workout) links the next exercise to the group; up to 4
