@@ -151,3 +151,152 @@ test('labs: a missing range is taken only from the same lab', async ({ phone }) 
   expect((await up()).join('|'), 'same lab (Synevo = Синево): range from its earlier sheet').toMatch(/\|130\|170/);
   expect(p.errs).toEqual([]);
 });
+
+// Bug 10.12 (owner: dozens of sheets over several years, «only one result left»): the AI returned a number printed on every Esculab sheet as the order
+// number, so every page took the latest date and the group kept one row per marker. Sheets of different days stay apart now.
+test('labs: sheets of different days with one repeated «order number» stay separate', async ({ phone }) => {
+  const p = await phone({});
+  const D = ['2024-01-15', '2024-06-03', '2025-02-20', '2025-09-11', '2026-03-02', '2026-05-12'];
+  let n = 0;
+  await p.route('**/api/labs/read', r => { const i = n++, d = D[i % 6];
+    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://million-tracker.github.io' },
+      body: JSON.stringify({ ok: true, d, lab: i % 2 ? 'Esculab' : 'Ескулаб', o: 'same01', items: [
+        { n: 'Аспартатамінотрансфераза (АСТ, AST)', k: 'ast', v: 30 + i, u: 'Од/л', lo: null, hi: 40 },
+        { n: 'Аланінамінотрансфераза (АЛТ, ALT)', k: 'alt', v: 20 + i, u: 'Од/л', lo: null, hi: 41 }] }) }); });
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x'); await p.act('lbadd');
+  await p.locator('#lbf').setInputFiles(Array.from({ length: 12 }, (_, i) => ({ name: 'IMG_' + i + '.png', mimeType: 'image/png', buffer: png(400, 500) })));
+  await p.waitForFunction(() => document.querySelector('#sheetBody #lbd'), null, { timeout: 30000 });
+  expect(n).toBe(12);
+  expect(await p.locator('#sheetBody [data-a=lbsaveall]').count(), 'a review per date').toBe(1);
+  await p.act('lbsaveall'); await p.waitForTimeout(800); await p.act('close');
+  const L = await p.store('labs');
+  expect(L.map(x => x.d).sort(), 'one study per day').toEqual(D);
+  expect(L.reduce((k, x) => k + x.it.length, 0), 'both pages of every day, every value kept').toBe(24);
+  const ast = (await p.acts('#view [data-a=lbm]')).find(x => /АСТ/.test(x.t));
+  await p.act('lbm', ast.x);
+  expect(await p.locator('#sheetBody [data-a=lbdel]').count(), 'AST: 12 results, not 1').toBe(12);
+  expect(p.errs).toEqual([]);
+});
+
+// Bug 10.12: a save made before the stored studies were read (slow or failed cloud read) overwrote them all.
+test('labs: a save before the cloud answered keeps the stored studies', async ({ phone }) => {
+  const old = [{ id: 'lbold1', d: '2023-04-01', lab: 'Synevo', it: [['Феритин', 'ferritin', 30, 'нг/мл', 20, 200]] },
+    { id: 'lbold2', d: '2024-04-01', lab: 'Synevo', it: [['Феритин', 'ferritin', 45, 'нг/мл', 20, 200]] }];
+  const p = await phone({ ls: { 'cs:labs': JSON.stringify(old), 'cs:labr': '1' } });
+  await p.addInitScript(() => { window.__lf = 1; const W = () => window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage;
+    const t = setInterval(() => { const C = W(); if (!C || C.__p) return; C.__p = 1; const g = C.getItems.bind(C); C.getItems = (ks, cb) => ks.includes('labs') && window.__lf ? cb('fail', null) : g(ks, cb); clearInterval(t); }, 1); });
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x');
+  await p.waitForTimeout(7000); // the read gives up (4 tries) → the tab is empty, nothing loaded
+  await p.evaluate(() => { window.__lf = 0; });
+  await p.act('lbadd');
+  await p.locator('#lbf').setInputFiles(FILE); await p.waitForTimeout(1200);
+  await p.act('lbsaveall'); await p.waitForTimeout(2500); await p.act('close');
+  const L = await p.store('labs');
+  expect(L.map(x => x.id), 'old studies kept').toEqual(expect.arrayContaining(['lbold1', 'lbold2']));
+  expect(L.length, 'old + imported').toBeGreaterThan(2);
+  expect(p.errs).toEqual([]);
+});
+
+// A cloud value that cannot be read as JSON (a lost part) is not replaced by an empty list: the local copy / the readable studies are used.
+test('labs: a broken cloud value falls back to the local copy', async ({ phone }) => {
+  const old = [{ id: 'lbold1', d: '2023-04-01', lab: 'Synevo', it: [['Феритин', 'ferritin', 30, 'нг/мл', 20, 200]] },
+    { id: 'lbold2', d: '2024-04-01', lab: 'Synevo', it: [['Феритин', 'ferritin', 45, 'нг/мл', 20, 200]] }];
+  const s = JSON.stringify(old);
+  const p = await phone({ ls: { 'cs:labs': s.slice(0, s.length - 30), tb_bk_labs: s, 'cs:labr': '1' } });
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x'); await p.waitForTimeout(2500);
+  await p.act('lbm', 'ferritin');
+  expect(await p.locator('#sheetBody [data-a=lbdel]').count(), 'both results back').toBe(2);
+  expect((await p.store('labs')).length, 'repaired in the cloud').toBe(2);
+  expect(p.errs).toEqual([]);
+});
+
+// Owner 10.12: the section restarts from zero — once per account every stored study (own and coach-added client studies) is cleared, a copy stays on the phone.
+test('labs: one-time restart clears old studies once and keeps a copy on the phone', async ({ phone }) => {
+  const old = [{ id: 'lbold1', d: '2023-04-01', lab: 'Synevo', it: [['Феритин', 'ferritin', 30, 'нг/мл', 20, 200]] }];
+  const p = await phone({ ls: { 'cs:labs': JSON.stringify(old), 'cs:clab': JSON.stringify({ 'оля': old }) } });
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x'); await p.waitForTimeout(1500);
+  expect(await p.store('labs'), 'cleared').toEqual([]);
+  expect(await p.store('clab')).toEqual({});
+  expect(await p.store('labr')).toBe(1);
+  expect(await p.evaluate(() => JSON.parse(localStorage.getItem('tb_labs_old'))[0].id), 'copy on the phone').toBe('lbold1');
+  // new studies after the restart stay: the restart happens only once
+  await p.act('lbadd'); await p.locator('#lbf').setInputFiles(FILE); await p.waitForTimeout(1200);
+  await p.act('lbsaveall'); await p.waitForTimeout(800); await p.act('close');
+  await p.reload(); await p.waitForTimeout(1500);
+  await p.act('tab', 'lab'); await p.waitForTimeout(1500);
+  expect((await p.store('labs')).length, 'imported studies kept after a restart of the app').toBe(2);
+  expect(p.errs).toEqual([]);
+});
+
+// QA 10.12 on the restart: cloud reads of «labs» / «clab» delayed by 4 s, the user saves in the meantime
+const slowCloud = (p, key) => p.addInitScript(k => { const t = setInterval(() => { const C = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage; if (!C || C.__s) return; C.__s = 1;
+  const g = C.getItems.bind(C); C.getItems = (ks, cb) => ks.includes(k) ? setTimeout(() => g(ks, cb), 4000) : g(ks, cb); clearInterval(t); }, 1); }, key);
+const OLD = [{ id: 'lbold1', d: '2023-04-01', lab: 'Synevo', it: [['Феритин', 'ferritin', 30, 'нг/мл', 20, 200]] }];
+
+test('labs: studies added during a slow cloud read are kept with the stored ones', async ({ phone }) => {
+  const p = await phone({ ls: { 'cs:labs': JSON.stringify(OLD), 'cs:labr': '1' } });
+  await slowCloud(p, 'labs');
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x');
+  await p.act('lbadd'); await p.locator('#lbf').setInputFiles(FILE); await p.waitForTimeout(800);
+  await p.act('lbsaveall'); await p.waitForTimeout(6000); await p.act('close');
+  const L = await p.store('labs');
+  expect(L.map(x => x.id)).toContain('lbold1');
+  expect(L.length, 'old + 2 imported').toBe(3);
+  expect(p.errs).toEqual([]);
+});
+
+test('labs: a demo user keeps studies added after «clear demo» (the restart never runs on them)', async ({ phone }) => {
+  const p = await phone({ ls: { 'cs:cfg': '{"demo":true}' } });
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x'); await p.waitForTimeout(1000);
+  await p.act('cleardemo'); await p.waitForTimeout(800);
+  await p.act('tab', 'lab');
+  await p.act('lbadd'); await p.locator('#lbf').setInputFiles(FILE); await p.waitForTimeout(1200);
+  await p.act('lbsaveall'); await p.waitForTimeout(800); await p.act('close');
+  await p.reload(); await p.waitForTimeout(1500); await p.act('tab', 'lab'); await p.waitForTimeout(1500);
+  expect((await p.store('labs')).length, 'still 2 after a restart of the app').toBe(2);
+  expect(p.errs).toEqual([]);
+});
+
+test('labs: a coach saving for one client during a slow read keeps other clients', async ({ phone }) => {
+  const p = await phone({ coach: true, ls: { 'cs:labr': '1', 'cs:clab': JSON.stringify({ 'інший': OLD }) } });
+  await slowCloud(p, 'clab');
+  await p.open();
+  await p.act('cllab', 'Тест');
+  await p.act('lbadd'); await p.locator('#lbf').setInputFiles(FILE); await p.waitForTimeout(800);
+  await p.act('lbsaveall'); await p.waitForTimeout(6000); await p.act('close');
+  const C = await p.store('clab');
+  expect(Object.keys(C).length).toBe(2); expect(Object.keys(C)).toEqual(expect.arrayContaining(['інший', 'тест']));
+  expect(C['тест'].length).toBe(2);
+  expect(p.errs).toEqual([]);
+});
+
+// Simulator 10.12 (owner's PDF of 11.11 + 4 screenshots of 10.12 in one upload): if the AI gives both sheets the same «order number», the small sheet of another day
+// stays apart when a marker repeats with another value (ALT 74.3 vs 84.5); a row read twice on overlapping tiles keeps the range from the tile that shows it
+test('labs: a sheet of another day with the same order number and a clashing marker stays apart; overlapping tiles keep the range', async ({ phone }) => {
+  const p = await phone({});
+  const P = [
+    { d: '2026-11-11', items: [{ n: 'АЛТ', k: 'alt', v: 74.3, u: 'Од/л', lo: null, hi: 50 }, { n: 'Холестерин загальний', k: 'cholesterol_total', v: 2.5, u: 'ммоль/л', lo: null, hi: 5.2 }] },
+    { d: '2026-12-10', items: [{ n: 'АЛТ', k: 'alt', v: 84.5, u: 'Од/л', lo: null, hi: 50 }, { n: 'Нейтрофіли (на 100 лейкоцитів)', k: 'neutrophils_pct', v: 52.6, u: '%', lo: null, hi: null }] },
+    { d: '2026-12-10', items: [{ n: 'Нейтрофіли (на 100 лейкоцитів)', k: 'neutrophils_pct', v: 52.6, u: '%', lo: 47, hi: 72 }] },
+    { d: '2026-12-10', items: [{ n: 'Сечовина', k: 'urea', v: 5.91, u: 'ммоль/л', lo: 2.76, hi: 8.07 }] }];
+  let n = 0;
+  await p.route('**/api/labs/read', r => { const x = P[n++ % 4];
+    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://million-tracker.github.io' }, body: JSON.stringify({ ok: true, d: x.d, lab: 'Esculab', o: 'f1101', items: x.items }) }); });
+  await p.open();
+  await p.act('tab', 'lab'); await p.act('help', 'x'); await p.act('lbadd');
+  await p.locator('#lbf').setInputFiles([0, 1, 2, 3].map(i => ({ name: 'p' + i + '.png', mimeType: 'image/png', buffer: png(400, 500) })));
+  await p.waitForFunction(() => document.querySelector('#sheetBody #lbd'), null, { timeout: 15000 });
+  await p.act('lbsaveall'); await p.waitForTimeout(800); await p.act('close');
+  const L = await p.store('labs');
+  expect(L.map(x => x.d).sort()).toEqual(['2026-11-11', '2026-12-10']);
+  const dec = L.find(x => x.d === '2026-12-10').it;
+  expect(dec.length).toBe(3);
+  expect(dec.find(r => r[1] === 'neutrophils_pct').slice(4, 6)).toEqual([47, 72]);
+  expect(p.errs).toEqual([]);
+});

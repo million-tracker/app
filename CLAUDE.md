@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="10.12 · 22:36"`
+It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 00:44"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -651,6 +651,19 @@ was sent; the sheet one is now `ShPv`. Never reuse a top-level function name (ch
 - Reference group lines are not markers (bug 10.12 after the merge: 55 rows instead of 33 — a tile starting inside the prolactin list gave «Вагітні жінки II триместр», «Дорослі жінки»,
   «Чоловіки» as markers): app `LbRG` drops such names in `LbFiles`, server `LAB_RG` + prompt line (api 10.12 22:29). «Лютеїнізуючий» / «Фолікулостимулюючий» stay (hormones, not cycle phases).
   Test: `tools/e2e/specs/labs.spec.js` «screenshots of one order make one study» (with and without `o`).
+
+## Stored studies are never overwritten by a failed read; one order number ≠ one study (bug 10.12, owner: «one result left of ~100 pages»)
+- `LbL` (one promise `LbLP`) sets `LbLd` only after a successful read; `LbSv` of own studies waits for it (studies added before the read are merged in by id).
+  A cloud value that is not valid JSON is retried once, then salvaged with `Ca` (raw copy in `localStorage.tb_labs_raw`); `tb_bk_labs` (written by `nt.set` like plans)
+  is used when the cloud value is empty or broken and holds more rows. A failed read shows «Не вдалося завантажити дані» (once a minute) instead of an empty tab.
+- `LbOrd`: pages with the same `o` share one date only when at least half of their dated pages show it (no tie) and the lab is one; otherwise `o` is dropped and every
+  page keeps its own date (the AI returned a number printed on every Esculab sheet as the order). In a review group a marker row is dropped only when the same value repeats
+  (overlapping tiles; the copy that shows a range wins); `LbPut` into an existing study replaces the row with the same key and value first and never two incoming rows into one.
+  A page more than 3 days from the order's date joins the order only when none of its markers has another value there (simulator 10.12: PDF of 11.11 + screenshots of 10.12
+  with one wrong «order number» became one study on main). Simulator: project file `patches/simulator-analizy/sim.spec.js` (app + Worker in Node, AI answers recorded per tile).
+- Coach-added client studies (`CLbL`, `CLbLd`) follow the same rule: `LbSv(who)` waits for a successful read of `clab`, studies added before it are merged in by id, an unreadable value blocks saving (raw copy `tb_clab_raw`).
+- Restart of the section (owner 10.12, «у всех пользователей»): once per account (cloud flag `labr`) `LbL` clears `labs` and `clab`; a copy stays on the phone (`tb_labs_old`, `tb_clab_old`).
+  In demo mode nothing is cleared but the flag is set, so studies added after «clear demo» are never wiped. Studies added while the first read runs are merged after the clear.
 
 ## PDF text layer: reference columns, patient privacy, more markers (owner 09.12, 10 Esculab sheets of a client)
 - `LbTx` (text of a PDF page for `/api/labs/read`): a result row («name | value | unit», value = a bare number with a name to its left, `VI`) takes the lines under it
