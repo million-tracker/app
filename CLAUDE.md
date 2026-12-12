@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 23:56"`
+It is a hardcoded constant in `index.html`, currently `const Hi="12.12 · 11:58"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -433,7 +433,7 @@ Rule (owner): the coach's weights never reach a client's program, a client's dat
 ## Coach plans arrive by themselves; notices until «Закрити» (owner 11.12)
 Owner: «план автоматически принимается клиентом без подтверждения … уведомления висят, пока их не закроют».
 - Link (`s`, `x`, old inline codes): `fu` → `RcGo` → `RcAuto` saves at once with the old «Додати» rules (`RcD`/`del`, `ec`, `sid`/`wsid`, `seen`, `EmX`) — no
-  «Додати / Не зараз» screen. The same link again: plans still there → the notice sheet; deleted → added again. The coach's own link (`RcOwn`: one of his client plans
+  «Додати / Не зараз» screen. The same link again: plans still there → the notice sheet; plans the client deleted or already did are NOT added again (below). The coach's own link (`RcOwn`: one of his client plans
   carries that `sid`/`wsid`, or `/api/mplan/get` says `own`) = preview only (`Xi(…,1)`, `gu(1)`), never into own plans. A coach with the Coach tariff no longer gets
   «Зберегти як план клієнта» on a received single plan (it lands in own plans like for everyone).
 - Inbox without a link (api, protocol in the PR / `million-tracker/api` task): after creating a link `GSP`/`wksend`/`psend` call `IbS(who, code)` → `/api/inbox/put
@@ -445,6 +445,17 @@ Owner: «план автоматически принимается клиент
   Tap `ntopen`: one plan → `pview`, several → sheet `NtS` (rows → `pview`), coach → `clcard`. Button «Закрити / Закрыть / Close» (`ntclose`) — a word, not ×.
 - Coach «отримав план» comes from the existing `got` (`PGt` → `/api/mplan/got`, now also at start / visible / every 2 min) → `NtGot`, only for plans sent after this
   version first ran (`tb_ntf0`), one notice per link.
+- A coach plan replaces the client's plans of its day (owner 12.12, «План тренера заменяет все свои планы»): `ec(d, extra, KP)` removes the plans of that date
+  without `who` that are NOT done (`done`, `st:"done"` stay), not the plan of the running workout (`o.act.pid`) and not a plan of the same delivery (`KP`: two coach plans
+  on one day both stay); it returns the removed plans, and `RcAuto` lists ALL of them (except copies of the same link) in the notice `rp` (≤20): card «Замінено ваш план:
+  «A» · date, «B» · date, «C» · date та ще N», sheet `NtS` the full list. Before 12.12 `ec` dropped every plan of the day, done ones and the running one included.
+- Deleted stays deleted (owner 12.12): the client deleting a received plan (`pdel`, `pconfrep`) → `RdAdd` tombstone in `RDL` = `localStorage.tb_rdl` + CloudStorage `rdl`
+  (merged on start / before a link or the inbox is handled: `RdLd`), `[code s…|w…|"", cpid, version hash, link at, deleted at, date+name hash]`, 180 days, ≤200.
+  Version hash = `rh` (= `RcH(d)` of the received coach version, stored by `ec` and refreshed by `nc` on a coach update); a plan received before 12.12 uses
+  «c»+hash of name + sets `co` (`RdK`), with neither the link `at`. `RcAuto` skips items with a tombstone of the same link + id + version (`RdHas`) and items already in
+  the history (`o.hist` `cpid`). A changed plan (new version of the same link) or a new link adds as usual. Nothing left → no notice; opened by hand → sheet `RdV`
+  «Ці тренування ви видалили» + «Повернути в календар» (`rdback` drops the tombstones of that link and adds them) / «Ці тренування вже виконано». Test:
+  `tools/e2e/specs/coach-replace-own.spec.js`.
 - Test: `tools/e2e/specs/coach-inbox.spec.js` (inbox, old server + own link, restart, ru texts, single plan + Telegram «Назад»); the mock server has `/api/inbox/*`
   (`api.noInbox = true` = old server). Older client apps (`phone({html})`) still press «Додати».
 
