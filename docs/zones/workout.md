@@ -1,0 +1,92 @@
+# Zone «Тренировка» (department `workout`), including the Million keyboard
+
+Shared nodes and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/workout.md`. Full bug history: PROJECT.md (api).
+The keyboard and the field observers are shared nodes: every screen with inputs depends on them (see `CLAUDE.md` «Общие узлы»).
+
+## Карта кода
+- Активная тренировка `o.act`: старт `pstart`/`cloff`/`cloffgo`, черновик подхода `pn(t)`, ожидающие подходы `pa`, перенос веса `ArC` (из `Ar`), завершение `exdone`, одно нажатие «Завершити».
+- Пустая тренировка `EmA()`/`EmX()` — никогда не перекрывает план.
+- Связки: «Суперсет с предыдущим» `pss` (редактор) / `ass` (тренировка), лимит `Sr=4`, подпись `SsN(n)`, слоты `SsJ(ids, rj)`, карточка `Mp`, круги `sround`.
+- Замена `$c`: место в связке (`sj`), `act.sw` [[старое, новое]], `act.rj[new]=old`, вес нового = 0 в плане тренера; `p0` (план на старте) сохраняется в историю.
+- Сохранение при перезапуске Telegram: `It()` → CloudStorage + `localStorage.tb_actm` (`_sv`), загрузка `mp()`, заставка пропускается.
+- План на экране блокировки: `LsPt`, `LsPs`, `LsP0`, `Nk`, `tb_wlm`, отправка только при скрытии (`visibilitychange`, `d:10`), `{del}` при возврате.
+- Короткая версия `pshort`/`ShPk`/`ShD`/`shmore`/`ShPv`, напоминания `RmB`/`RmS0`/`RemS`/`RmOk`/`tb_rem` (серверную часть делает агент `server`).
+- История: `hday`, `Dr`, `wk`, фунты `CwL`/`WLb`; поля `wsv/win/rin`; клавиатура Million `gi`, каретка `#mkcar` (`CarTick`/`CarPos`, карта строк textarea `TaL`, попадание `TaHit`), трекпад на пробеле `TpGo`/`TpMv`/`TpEnd`, свой тап в поле (`touchend`), автоисправление QuickType `AcSt`/`AcFix`/`AcRv`/`SgH`/`SgGo` + словари `kbd/<lang>.txt` (`tools/kbdict-build.js`), выученные слова `tb_kbw`, анимация ввода `TypFx`. Панель эмодзи как в iOS (`ly=3`): категории `EMC`/`EMF`/`EMFC`, недавние `tb_emr`, тона `tb_emt`, прокрутка `ES`/`EsIn`/`EsUpd`.
+- Гантели: шаг 1 кг `Dn`, подпись «вага 1 гантелі» `DbL`.
+
+## Active workout survives a Telegram restart (owner 30.11)
+`It()` saves `o.act` with `_sv` to CloudStorage and to `localStorage.tb_actm`; `mp()` takes the local copy when it is the same workout (`id`) and newer; cloud without a workout clears it. Splash skipped while `tb_actm` exists.
+
+## Empty workout never blocks a plan (03.12)
+Empty = no sets, exercises, client, name (`EmA()`, next to `RcD`). «Почати» (`pstart`) and «Тренування з клієнтом» (`cloff`) replace it; `racc`/`racw` drop it (`EmX()`). A workout with anything in it is never touched.
+
+## The workout never fills a planned weight (owner 08.12)
+Owner: «Программа не должна сама менять план, который составил тренер: где в плане 0 или собственный вес — остаётся 0».
+- Set draft `pn(t)` starts from the next planned set (0 stays 0, reps from the plan); `o.draft` is not saved. Pending rows `pa` of a coach plan (`act.from`) never take history for 0; nor `sround`. Own plans keep the history helper for 0.
+- Carry-over `ArC` (from `Ar`): a weight typed in a pending working set goes to next pending working sets with the same old value (like `PwP` in the editor); in a coach plan only into sets the coach left 0.
+- Replacing (`$c`, «Замінити»): new exercise takes the old one's slot (`sj`; after done sets it is linked right after), remaining sets keep planned reps, weight 0 (own plans: own history). Finished workout keeps `p0`.
+  Each replacement in `act.sw` [[old, new]] (history `sw`; report side: `coach-client.md`).
+
+## Superset → tri-set → quad set (owner 04.12)
+`pss` (editor) / `ass` (workout) link the next exercise; up to 4 (`Sr=4`, toast «В суперсете может быть не больше 4 упражнений»). `SsN(n)` = «Суперсет» / «Трисет» / «Квадросет» (en «Tri-set» / «Quad set»), used in `Ni`/`Bi`, `Dr`, the card.
+Data unchanged (`ss` / `[3]===1` in links). Replaced after a round (Н2): `$c` links the new one right after the old, `act.rj[new] = old` (history `rj`); `SsJ(ids, rj)` makes slots so the group keeps its size; used by `Mp`, history,
+the report (`Qr` sends `j` = [[new, old]], `Yi`, `Ba`), snapshot (`h[6]`, `Al`) and the notification text. Header «old → new». Report groups up to 8 (`Vi`). Test `tools/e2e/specs/superset-swap.spec.js`.
+
+## Dumbbells and pounds
+- Dumbbells (owner 02.12; `DBK`: fr gs drdl dbp idb dsp drow lun lat2 bc hcurl otd bss stu, + names with «гантел»/«dumbbell», `DbN`): step 1 kg `Dn(x)` («Крок ваги», ±, «Змінити ваги на %», `Acor`), trial weights `BwS`/`Ec` (`UX`), warm-ups.
+  Weight per dumbbell everywhere (tonnage, 1RM, history not doubled). Label «вага 1 гантелі» (`DbL`, `.dbl`) in `Kp`, `.wsplan`, the editor.
+- Pounds (owner 08.12): `WLb` = «≈ N lb» (1 kg = 2.20462 lb). Set chips (history `wk`, rounds, done sets, `Ba`/`RpCh`/`RpWc`, `Qp`) use `CwL(w)` (number + small `u`, `.chip .cwl u`, `:has(.cwl)`); 0 = no line.
+  `Kp` adds `small.vlb`; superset inputs `input.win` get `.wlb`. Lock-screen message unchanged.
+
+## Exercise comment and exercise card (owner 09.12)
+- Replacing in the editor (`prep` → `Zd`) deletes the exercise comment `c` and set comments; in the workout (`$c`) set comments of moved sets are cleared (coach comment `pc` not moved).
+  A comment with ONE «N кг с боку / сбоку / з кожного боку / на сторону / per side» follows the working weight when all working sets are equal (`SdW`): machine = w / 2, barbell («штанг»/barbell) = (w − 20) / 2.
+  Editor: `SdX` (writes `c`), `SdIn` while typing; workout: display only (`SdA`); `SdF`. Otherwise left as written. Test `tools/e2e/specs/comment-side.spec.js`.
+- «Що працює · Де найважче · Кому обережно»: `KbB(name, act)` after «Замінити / Техніка»: `KBM[id]` = [[muscles ru,uk,en],[hardest point ru,uk,en]] (103 ids of `xs`; `KbId` maps names), chips `Xu` touching the exercise (`JuB[place]` swap or `HMD` tip).
+  Collapsed lines clamped, tap toggles `.kbo`, «Згорнути» `.kbcl`. Profile chips (`KbPr`: own `tb_gen`, else `tb_genp` `@me`; `c:<client>`; place from `home`) highlighted `.kbc` + line `.kbh` «краще замінити — <swap>» or `HMT`;
+  equal lines share one row (owner 10.12). Source scripts: project `baza-znan/skripty/` (`kbm.js` → `KBM`). Test `tools/e2e/specs/exercise-info.spec.js`.
+
+## Workout plan on the lock screen (owner 02.12–03.12)
+The owner does not keep the phone on during a workout. ONE bot message (normal notification — silent `disable_notification` did not reach the lock screen) with the remaining sets, current exercise first (`LsPt`):
+«1️⃣Name:» (keycap `Nk`: 10 = 🔟, 11+ digit keycaps) + «50×20 • 90×15 • 150×12», no Р/П, no ⏱; equal sets «45×12 — 3» (preview cut ~250 chars). Server adds «🏋️ » unless the text starts with 💪 or a keycap.
+`LsPs` → `POST /api/wplan {t, m, l}` (server deletes old `m`, sends new). Sent ONLY when hidden (`LsPs(0,1)` from visibilitychange; Telegram shows no notification while the app is open): `d:10` = server waits 10 s (`ctx.waitUntil`; 25 s worked, owner 02.12 «через минуту»; 10 s is a test).
+Server keeps ids (KV `wpm:<uid>`) and deletes old copies; `{del}` when visible again and at the end (retry next visible / 6 s after load). `localStorage.tb_wlm` (`LsP0`). `text/plain`, `keepalive` while hidden, only in Telegram (`ht`).
+Sets still ticked one by one; rest timer unchanged. Help line in «?». Footer (server `WPL`): iPhone Show Previews → Always; Telegram Message Preview.
+
+## Reminders and the short version (owner 04.12–05.12; implementation intentions, Milkman 2021)
+- `RmB()` («⏰ Коли тренуєтесь?», chips 07:00 / 13:00 / 19:00 + «Свій час» `#rmtime`, anchor `RMA` «Після роботи», «Не нагадувати») in «Програма готова» of an own program (`gmake`/`gman`) and Settings (`RmS0` → `rmset`).
+  Only without a coach on own subscription: `RmOk()` = `ht && de("lite") && !Rs()`; else no block, schedule cancelled, coach plans (`from`) never reminded, `?go=…s` opens the plan. Icon `RmIc`.
+- `RM` = `localStorage.tb_rem` {t, a, off, h, ms, mx}. `RemS()` (7 s after `A()`, on hide, on change): reminder 45 min before each planned workout in 11 days (≤8) + ONE come-back line («🙂 Учора тренування … не вийшло», `?go=<id>.s`), once per plan.
+  `POST /api/remind {r:[[at,text,go,kind]], l}` or `{cancel:1}`; identical bodies not re-sent. Server `sendRems`: «▶️ Відкрити тренування» / «▶️ Коротка версія», «🔕 Не нагадувати» (`remoff`/`remon`, `rec.remOff`, `/api/status` `remOff`; `rem_offd`/`rem_ond`).
+- `fu()`: `?go=<id>` → `pview`, `?go=<id>.s` → `pshort`: first 3 non-cardio × 2 working sets (`ShPk`), `o.act.short` {r, b: last workout ≤14 days}. After the last exercise (`exdone`, `n==null`) `ShD` («Коротку версію виконано!»,
+  «Завершити тренування», with `b` «Є сили? Ще 1–2 вправи (~10 хв)» → `shmore`). Finished sheet `ShPv` «Повернення зараховано!». Privacy section 2 lists reminder texts (≤14 days).
+
+## Tip of the day / praise (Telegram)
+`TipL` picks ≤1 reason a day (new working weight / more reps in 36 h, a week without misses, calories ±10 % on 5 of 7, weight/waist toward goal); `TipS` → `/api/tip` for 19:00; no reason → «N days without a workout» 3 days after.
+Same kind ≤ once in 7 days (`tb_tip`). Opt-out in the bot only («🔕» / «🔔 back on», `/tips`), server `tipOff` (`/api/status`). Texts: `TipF`.
+
+## Million keyboard (`gi`)
+- Caret (owner 28.11): iOS hides the native caret when script changes the value, so `#mkcar` (blinking, `var(--accent)`): `CarTick` on rAF, `CarPos` (inputs via canvas, textareas via `TaL`); native caret hidden `.mkcf`; hidden in `mkpAll`, with a selection, outside the field or behind the keyboard.
+- Textarea map (owner 11.12): `TaL(P)` lays the WHOLE text into one mirror (width `clientWidth`), Range rect per offset → `X/Y/ln` (cached by text + width + font); `CarPos(P, at)`; `TaHit(P, x, y)` = point → offset (checked against `caretPositionFromPoint`).
+- Trackpad (owner 11.12 «как на iPhone»): hold space 380 ms or slide > 18 px → `TpGo` (`.ktrack`), `TpMv` (start point + move × 1.15, `CarVis`), `TpEnd` re-applies the selection 600 ms. Tap in the focused field: `touchend` preventDefault + `TaHit` (no iOS «Вставити / Вибрати» menu);
+  fields get `spellcheck=false`, `autocorrect=off`, `autocomplete=off`, `.mkfld` (`-webkit-touch-callout:none`) in `Ht` (removed on the system keyboard).
+- QuickType (owner 11.12): the bar has no label/«N / M» counter; `.ksug` with ≤3 suggestions (`SgH`, `SgUpd` after every key/⌫/caret move): typed word «in quotes» (learn → `tb_kbw` ≤300), correction (`.ksgh`), completions.
+  Space or . , ! ? ; : applies the correction (`AcFix`); ⌫ right after restores and learns (`AcRv`); tap inserts + space (`SgGo`). `AcDist` = weighted Damerau–Levenshtein (neighbour keys 0.6, doubled 0.6, swap 0.8, first letter +0.5; ≤1 / ≤1.6 / ≤2.2) + frequency; auto only when not a prefix of a dictionary word («teh» → «the»).
+  Never corrected: exercise-name words (`o.ex` + `xs`), words with digits/@/#//, inner capitals, < 3 letters, client name fields; not in number/search fields or emoji panel. Messages still in `.klbl`.
+  Dictionaries `kbd/uk.txt`, `kbd/ru.txt`, `kbd/en.txt` (25 000 words, by frequency, lazy `AcLd`, `?v=AcV` — raise `AcV` when files change); obscene words removed (`BAD` in `tools/kbdict-build.js`, `--clean`).
+  Source: Hermit Dave FrequencyWords, OpenSubtitles 2018 (https://github.com/hermitdave/FrequencyWords, CC BY-SA 4.0) + app texts; `node tools/kbdict-build.js <dir with uk_50k.txt ru_50k.txt en_50k.txt>` (uk drops Russian words, rel. frequency < 0.6 of ru).
+  Test `tools/e2e/specs/keyboard-caret-autocorrect.spec.js` (fixture serves `/app/kbd/*.txt`).
+- Main button above the keyboard (owner 11.12, «Убрать кнопку готово. Оставить 1 кнопку добавить в меню»): a sheet button with `data-kbmain` (empty = every field of `.panel`, else field ids; `data-kbl` label) replaces «Готово» (`kbM()`, key `main` → `vt()`, blur, `B.click()`);
+  the big button hidden (`html.kbmain [data-kbmain]`). Users: `nutrition.md`.
+- Emoji panel (owner 11.12): key `emoji` (`ly=3`) opens a panel as tall as letters (`.kesc` = `d._lh`). Categories in iOS order: frequent (`emR` = `localStorage.tb_emr` ≤32 + `EMO`, snapshot on open), smileys … flags; `EMC` (7), flags `EMF` + `EMFC` + `EMF2`; Emoji ≤ 14.0;
+  generator `tools/emoji-gen.js`. Grid 4 rows (`minmax(0,1fr)`, `nowrap`), column-major, own drag + inertia (`ES`, `EsIn`; `#mkp` prevents native touch), wheel; label `.kelb` (`EMN`) and `.kecat` follow scroll (`EsUpd`); `ecat:<i>` jumps.
+  Bar «АБВ», 9 icons (`ECI`), «⌫». Skin tones: `data-e` (`EmOk`), long press 420 ms → `#mkpop` (`popAlts(B,list,ai)`), remembered in `tb_emt` (`EmTo`). Insertion through `U()` (maxlength, `#mkcar`, `TypFx`); ⌫ deletes a grapheme (`lastG`, `Intl.Segmenter` + fallback). No emoji search. Test `tools/e2e/specs/emoji-keyboard.spec.js`.
+
+## Field observers (shared node; general rule in CLAUDE.md)
+- `miFit`/`miAll` (set input width, hidden span `#misp`) and textarea auto-grow `G0`/`jd` run from a MutationObserver on `body`; both ignore mutations of `#misp`, `miFit` writes only on change, `jd` (height auto → px on every `textarea.cin`/`.nmf`) skips a textarea whose value and width did not change (`t._jv`). Bug 06.12: the plan editor scrolled by itself on iOS.
+- Names of any length (owner 03.12): name fields (`fn`/`mcn2`, `pname`, `newex`/`pnewex`/`gsown`/`gmown`/`asown`/`rnm`, `pcname`, `gcn_*`/`gmn_*`, `cln`/`clc`/`rcn`/`mcn`/`mwname`/`wwname`/`shn`/`gwho`/`pwhoname`, `mcp`, `cexx`, `input.cin`) stay `<input>` in templates;
+  `NmF()` (MutationObserver, next to `jd`/`G0`) swaps them for a one-row `<textarea class="nmf">` (attributes, value, focus, selection kept); `jd` grows it. New name field → add to `NMS`. No line breaks (`beforeinput`; pasted newline → space; Enter = next field / close, `newex`/`rnm`/`bcin_` handlers;
+  keyboard «Ввід» skips `.nmf` via `isTa` / `ent`). `TypFx` runs while one line. Search fields stay inputs. Limits: products 100 (server `cleanFood`), own exercises 80, day names 60, client names 30.
+
+## Tests
+`tools/e2e/specs/workout.spec.js`, `superset-swap.spec.js`, `comment-side.spec.js`, `exercise-info.spec.js`, keyboard specs above.
