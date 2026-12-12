@@ -13,7 +13,7 @@ Shared nodes and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/nut
 - Own screen (`FNW()`: tab food, `o.msel==="me"`, not «Скласти меню»): no logo (`body.fnew` hides `.brandbar`), header `FHd(title)` (day title «Четвер · сьогодні» or «Харчування») + «Підказки» pill (`FHQ()`, inside `.fhd`).
 - Under the header the week strip `FWk(e)` (7 chips `.fwd`: weekday, date, eaten kcal or dim planned kcal, colour `Su` = calendar legend, tap `mcd`), then day card `FBx(label, eaten, norm, right, warn)` (from `Fh`): «З’їдено» / kcal / «/ norm ккал»,
   «✓ u / h», kcal bar + Б/Ж/В (under 90 % accent, ±10 % good, over 110 % red; menu-vs-norm warning only when off > 10 %); future days without tracking: «Меню на день» with plan totals.
-  «З’їдено» counts a meal's own products once it is marked eaten (circle `.tld`); «0 / 1» = eaten meals / meals of the day.
+  «З’їдено» counts a meal's own products once it is marked eaten (circle `.tld`) + products written in by the user (below); «0 / 1» = eaten meals / meals of the day.
 - Row `.fadr`: «+ Поза меню» (`fadd 99`, days with tracking) and «+ Прийом» (`mpaddmeal`); no big «+ Прийом їжі» / bottom off-menu button on this screen.
 - Meals = timeline (`.stack.tls`, `.tlm`): circle `.tld` = one-tap eaten (`mpeat f:1`), LAST child of the article (drag compaction `.dgfoc .dgbox>.dgit>*:not(:first-child)` keeps only `.meal-h`).
   Chevron `.mcol` stays; `.meal-h` and `.msrow` are `mcol` too with `onclick=""` (iOS). Kcal right of the title, products wrap fully; product kcal plain accent text (owner 04.12); row `li.fedit` is the tap target; footer `.tlf`: Б·Ж·В, «лише цей день», grip ⠿ (`.dgh`).
@@ -42,3 +42,17 @@ Check «Білків, жирів і вуглеводів разом більше
 ## One main button above the Million keyboard (owner 11.12)
 `data-kbmain` mechanism: `workout.md` («Main button above the keyboard»). Used: product sheet `dc` (`fsave`: «Додати в меню» / «Додати» / «Зберегти»), «Свій продукт» `pd` (`mycsave`, «Додати»), client menu `Bu` (`mpcreatec`).
 Pieces ≤1000 (was capped at 30 by `Ko`); > 5000 g at a time refused: «Не більше 5000 г продукту за раз.». Test `tools/e2e/specs/food-keyboard.spec.js`.
+
+## Written-in products are eaten at once (owner 12.12)
+A product the user adds himself with «+ Продукт» in a meal of the own menu (`fsave`, new item) is stamped with the date of the shown day: item `[8]` = «YYYY-MM-DD»
+(`FAd(e)`: own menu `id==="me"` only, never a client menu; selected day = `o.fcal.sel` of this weekday, else this week's date of `o.mday`; `FAm` pads `[6]`,`[7]` with 0).
+- Counted as eaten on that date without the circle (`FAk(item, d)`: stamp === d and d ≤ today); menu products (generated, from the coach, older items without a stamp) still need the circle.
+  Sums: `FEl(E, d, X)` = eaten meals + stamped products of not-eaten meals + «Поза меню» (`fx.x`, always eaten) → `Fh` (card) and `FXt` (stored `eatt_<d>` = week strip `FWk`, calendar, home tile, `MetaC`, `TipL`, coach snapshot `zc`).
+- A meal of stamped products only counts as eaten (`FAo`, counter `FEn` = eaten list + such meals; circle shown ticked, `FEo`). Its circle unticks to the «not eaten» list `eatn_` (counter −1, products stay eaten); ✕ / tick again work as before.
+- Unticking any meal keeps stamped products eaten; deleting a product removes it (`Tn` → `FAu` recomputes today's `eatt_` when today's menu holds stamped products or held them, `o._fah`).
+- Future day of the current week: stamped with its date → not eaten until that date; on start `Mu` recomputes `eatt_` of the last 7 days that hold stamped products (the day came).
+  The stamp stays in the weekly template: the same weekday next week has another date, so there the product is a menu product (needs the circle). «Копіювати день» copies the stamp → not eaten on other days.
+- Editing a product keeps its stamp (a menu product stays a menu product); «⇄ Замінити прийом» drops stamps with the old products. A stamped product of a not-eaten meal shows a small accent ✓ before its kcal (`.fae`).
+- Old data unchanged: products written in before 12.12 have no stamp, so past days and their stored totals stay the same (rule 1); nothing is recomputed for days without stamps.
+- Client menu at the coach: no stamps (`FAd` null), no «З’їдено» (`Fh` only `who==null`); a received menu `mc()` keeps item fields 0–7 only, so stamps never travel.
+Test: `tools/e2e/specs/food-own-products.spec.js` («written-in products …»).
