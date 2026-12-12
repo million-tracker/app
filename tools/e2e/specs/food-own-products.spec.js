@@ -14,6 +14,8 @@ const dish = [[['Киноа (варёная)', 'Кіноа (варена)'], 150
 const fbx = p => p.evaluate(() => { const e = document.querySelector('#view .fbx'); return e ? e.innerText.replace(/(\d)\s(\d{3})/g, '$1$2').match(/\d+/g).map(Number) : null; });
 const cnt = p => p.evaluate(() => (document.querySelector('#view .fbn') || {}).textContent || '');
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+// the phone runs in Europe/Kyiv (fixtures.js); the test runner may be in UTC — take the Kyiv calendar day
+const KD = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Kyiv' }));
 const wd = d => (d.getDay() + 6) % 7;
 // adds a product through the product sheet («+ Продукт» of meal n)
 async function addFood(p, n, name, k, g) {
@@ -125,7 +127,7 @@ for (const lang of ['uk', 'ru', 'en']) test(`written-in products are eaten at on
 // Data saved by this version: a product written in for today counts on the next start (also when it was written for today in advance);
 // a product written in for another date (the same weekday last week) stays a menu product.
 for (const lang of ['uk', 'ru']) test(`written-in products after restart ${lang}`, async ({ phone }) => {
-  const now = new Date(), T = ymd(now), W = wd(now), past = ymd(new Date(now.getTime() - 7 * 864e5));
+  const now = KD(), T = ymd(now), W = wd(now), past = ymd(new Date(now.getTime() - 7 * 864e5));
   const ls = { 'cs:mpm_me': JSON.stringify({ id: 'me', name: '', t: { k: 3206, p: 194, f: 70, c: 450 } }) };
   for (let d = 0; d < 7; d++) ls['cs:mpd_me_' + d] = JSON.stringify(day(lang));
   const D0 = day(lang);

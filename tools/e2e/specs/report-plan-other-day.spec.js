@@ -23,13 +23,21 @@ for (const old of [false, true]) test('coach plan trained on another day keeps i
   // today: «Ноги» (shares «Тяга верхнього блока», 3 working); tomorrow: «TN2 — Тяги» with warm-up, ramp-up, working
   await H.makePlan(c, { name: 'Ноги', who: 'Taras', date: day(0), ex: [{ n: LAT, s: [[70, 8], [70, 8], [70, 8]] }, { n: LEG, s: [[100, 10], [100, 10]] }] });
   await H.makePlan(c, { name: 'TN2 — Тяги', who: 'Taras', date: day(1), ex: [{ n: LAT, s: [[30, 12, 'w'], [50, 8, 'p'], [70, 8]] }, { n: ROW, s: [[25, 12, 'w'], [40, 10, 'p'], [60, 8]] }] });
-  await c.act('wksend', (await c.acts('#sheetBody [data-a=wksend]'))[0].x); await c.waitForTimeout(1200);
-  const link = await c.lastLink();
+  // on a Sunday (Kyiv) tomorrow is in the next week: send every week that has a plan, the client opens every link
+  const links = [];
+  for (const w of await c.acts('#sheetBody [data-a=clwk2]')) {
+    if (!(await c.acts('#sheetBody [data-a=wksend]')).some(x => x.x === w.x)) { await c.act('clwk2', w.x); await c.waitForTimeout(300); }
+    await c.act('wksend', w.x); await c.waitForTimeout(1200);
+    links.push(await c.lastLink());
+    await c.act('clcardh', 'Taras'); await c.waitForTimeout(300);
+  }
 
   const m = await phone({ first: 'Taras', un: 'taras_t', ...(old ? { html: OLD } : {}) });
-  await m.open(link);
-  const a = (await m.acts('#sheetBody [data-a]')).find(x => /^(racw|racc|racwall|raccall)$/.test(x.a));
-  if (a) { await m.act(a.a, a.x || undefined); await m.waitForTimeout(800); } // older client app: «Додати»; this version adds coach plans by itself
+  for (const link of links) {
+    await m.open(link);
+    const a = (await m.acts('#sheetBody [data-a]')).find(x => /^(racw|racc|racwall|raccall)$/.test(x.a));
+    if (a) { await m.act(a.a, a.x || undefined); await m.waitForTimeout(800); } // older client app: «Додати»; this version adds coach plans by itself
+  }
   await c.act('clcardh', 'Taras'); await c.act('shask', 'Taras'); await c.waitForTimeout(800);
   await m.open(await c.lastLink()); await m.act('shon'); await m.waitForTimeout(1500);
   await c.open(await m.lastLink()); await c.act('shsave'); await c.waitForTimeout(800);
