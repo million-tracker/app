@@ -118,6 +118,13 @@ test('autocorrect like iOS QuickType (uk): space applies, ⌫ gives the word bac
   await key(p, ' ');
   expect(await val(p)).toBe('Тримай лопаток ');
   await p.locator('#mkp [data-k=bs]').first().tap(); await H.W(p, 150);
+  // like iOS (owner 12.12): the typed word comes back WITH the space, caret after it
+  expect(await val(p)).toBe('Тримай лопаок ');
+  expect(await sel(p)).toBe('Тримай лопаок '.length);
+  expect(await underCaret(p)).toBe('Тримай лопаок '.length);
+  await p.screenshot({ path: '/tmp/kbsp/uk-space.png' }).catch(() => {});
+  expect(await p.evaluate(() => JSON.parse(localStorage.getItem('tb_kbw')))).toContain('лопаок');
+  await p.locator('#mkp [data-k=bs]').first().tap(); await H.W(p, 150); // the next ⌫ is a plain ⌫
   expect(await val(p)).toBe('Тримай лопаок');
   await key(p, ' '); // the kept word is learned: not corrected again
   expect(await val(p)).toBe('Тримай лопаок ');
@@ -155,3 +162,51 @@ for (const [lang, w, fix] of [['ru', 'превет', 'привет'], ['en', 'te
     expect(p.errs).toEqual([]);
   });
 }
+
+test('⌫ after autocorrect keeps the separator (space or . , ! ? ; :) — multi-line, middle of text, one-line field', async ({ phone }) => {
+  const p = await phone({ lang: 'uk' });
+  await editor(p);
+  // punctuation that applied the correction stays
+  for (const c of ['.', ',', '!', '?', ';', ':']) {
+    await setVal(p, 'Рядок один\n'); await H.W(p, 150);
+    await type(p, 'трмай');
+    await p.locator('#mkp [data-k=sym1]').tap(); await key(p, c);
+    expect(await val(p)).toBe('Рядок один\nТримай' + c);
+    await p.locator('#mkp [data-k=bs]').first().tap(); await H.W(p, 150);
+    expect(await val(p)).toBe('Рядок один\nТрмай' + c);
+    expect(await sel(p)).toBe(('Рядок один\nТрмай' + c).length);
+    expect(await underCaret(p)).toBe(await sel(p));
+    await p.locator('#mkp [data-k=abc]').tap(); await H.W(p, 80);
+    await p.evaluate(() => localStorage.removeItem('tb_kbw'));
+  }
+  // in the middle of the text (text after the caret, existing space is reused)
+  const tail = ' далі\nдругий рядок';
+  await setVal(p, 'Почати' + tail, 6); await H.W(p, 150);
+  await key(p, ' ');
+  await type(p, 'трмай');
+  await key(p, ' ');
+  expect(await val(p)).toBe('Почати тримай' + tail); // the space after the caret is reused, the caret jumps over it
+  expect(await sel(p)).toBe('Почати тримай '.length);
+  await p.locator('#mkp [data-k=bs]').first().tap(); await H.W(p, 150);
+  expect(await val(p)).toBe('Почати трмай' + tail);
+  expect(await sel(p)).toBe('Почати трмай '.length);
+  expect(await underCaret(p)).toBe('Почати трмай '.length);
+  await p.screenshot({ path: '/tmp/kbsp/uk-multiline.png' }).catch(() => {});
+  expect(p.errs).toEqual([]);
+});
+
+test('⌫ after autocorrect in a one-line field keeps the space', async ({ phone }) => {
+  const p = await phone({ lang: 'uk' });
+  await p.open(); await p.act('pnew'); await H.W(p, 500);
+  const f = p.locator('#sheetBody #pname');
+  await f.tap(); await H.W(p, 400);
+  await p.evaluate(() => { const e = document.querySelector('#sheetBody #pname'); e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  await type(p, 'трмай');
+  await key(p, ' ');
+  const v = () => p.evaluate(() => { const e = document.querySelector('#sheetBody #pname'); return [e.value, e.selectionStart]; });
+  expect(await v()).toEqual(['Тримай ', 7]);
+  await p.locator('#mkp [data-k=bs]').first().tap(); await H.W(p, 150);
+  expect(await v()).toEqual(['Трмай ', 6]);
+  await p.screenshot({ path: '/tmp/kbsp/uk-oneline.png' }).catch(() => {});
+  expect(p.errs).toEqual([]);
+});
