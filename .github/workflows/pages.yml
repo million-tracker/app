@@ -1,5 +1,5 @@
 # Publishes only the site files to GitHub Pages.
-# Internal files (CLAUDE.md, PROJECT.md, any *.md, tools/, .claude/, .github/, LICENSE) stay in the private repository.
+# Internal files (CLAUDE.md, PROJECT.md, any *.md, docs/, tools/, .claude/, .github/, LICENSE) stay in the private repository.
 name: Publish site
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir _site
-          git ls-files | grep -vE '^(\.github/|\.claude/|tools/|CLAUDE\.md$|PROJECT\.md$|LICENSE$)|\.md$' | while read -r f; do mkdir -p "_site/$(dirname "$f")"; cp "$f" "_site/$f"; done
+          git ls-files | grep -vE '^(\.github/|\.claude/|docs/|tools/|CLAUDE\.md$|PROJECT\.md$|LICENSE$)|\.md$' | while read -r f; do mkdir -p "_site/$(dirname "$f")"; cp "$f" "_site/$f"; done
           touch _site/.nojekyll
           echo "Published files:"; find _site -type f | sort
           test -f _site/index.html
@@ -31,6 +31,7 @@ jobs:
           test ! -e _site/PROJECT.md
           test ! -e _site/tools
           test ! -e _site/.claude
+          test ! -e _site/docs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
