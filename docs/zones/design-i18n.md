@@ -14,6 +14,7 @@ Shared nodes (`a()`/`LT`/`__LD`) and the conflict check: `CLAUDE.md`. Past bugs:
 ## Languages
 The biomechanics screen (template string with `<title>Біомеханіка вправи</title>` + nested 3D pages) is written in Ukrainian and translated at runtime by `__T()` (`__LD.ru` / `__LD.en`); new uk strings there need ru/en.
 Hint texts (owner 05.12 «понятная версия для пользователей», from his PDF): `ci`, `Sd`, `sh`, `RV`/`RVAU` (uk source + `__LD.ru`/`__LD.en`), reminder/short-version/tip lines (ru keys of `a()`/`TipF` + `g.uk`/`g.en`); style «Label: text» (`HbL` in `pi` bolds the label); sources stay in brackets. Server: `rem_offd`/`rem_ond`.
+Counts of workouts (owner 12.12, en «1 workouts» on «Send the week · N»): never `n+" "+a("трен.")` — use `TrN(n[, key])` (en «1 workout» / «2 workouts», ru/uk the abbreviation «трен.», correct for every number); for a «{n}» string `TrS(text, n)`. Declension of full words in ru/uk: `hr(n, one, few, many)`. Test `tools/e2e/specs/plural-workouts.spec.js`.
 Typo fixer (`Si` «Назви вправ виправлено», `wr`/`hp`) knows built-in names in uk and en (`g.uk`/`g.en` of `xs` and cardio `sr`) and never «fixes» a word of a built-in name («Кардіо: бігова доріжка»).
 
 ## Home screen (owner 30.11, from Claude Design pieces)
@@ -27,7 +28,8 @@ Subscription notices (`dg`: «Час починати тренування!», �
 ## Splash (first IIFE in `index.html`, rewritten 29.11)
 Vector realtime canvas (`#splash` > `canvas`, `draw(t)` on rAF, 1080×1920 scaled by `Lt`), theme colours `__tc`/`__tr` (10 styles, `IVS` ivory). Order (owner 29.11): laser traces «M» (`MP`) with sparks → flash → barbell (`DIAG`/`SLEEVE`) → plates pair by pair (`PL`, `plate()`)
 → MILLION letter by letter → SET TRACKER → FITNESS ASSISTANT → «AI» behind (`AIL`, then thin outline). No `ctx.filter` (WebKit). «AI» from Inter Display Black glyph paths (`AGA`/`AGI`, not `fillText`).
-Timeline `MD0 TE C0 P0 M0 S0 F0 A0 D0 END` (s); first launch a day full speed, repeats `SP=3.2×`; tap skips; reduced motion = final frame. Haptics: heavy at the flash, medium per plate. Test: `localStorage.tb_splash_force=1`; Playwright `page.clock.install()` + `clock.runFor()`.
+Timeline `MD0 TE C0 P0 M0 S0 F0 A0 D0 END` (s), `SP=1`; tap skips; reduced motion = final frame.
+**Once a day** (owner 12.12, «показується лише 1 раз на день при відкритті»): the gate at the top of the first IIFE skips the splash when `localStorage.tb_spl_day` = today (`new Date().toDateString()`, local date of the phone) and writes the day only when the splash really starts. Skipped as before: reload, same tab (`sessionStorage.tb_spl`), active workout `tb_actm` (does not use up the day), `navigator.webdriver`. `tb_splash_force=1` always shows it. Repeats at 3.2× are gone. Test `tools/e2e/specs/splash-once-a-day.spec.js` (hides `webdriver`, `page.clock`). Haptics: heavy at the flash, medium per plate. Test: `localStorage.tb_splash_force=1`; Playwright `page.clock.install()` + `clock.runFor()`.
 
 ## Tap mark and typing animation (owner 03.12, promo video)
 Script + style before `</body>`. `pointerdown` on `[data-a]`, buttons, links, fields, labels (not `#mkp`, not the splash) → `.tpx` ring shrinking to an accent dot; release (≥130 ms) opens and fades (.45 s); move > 10 px or `pointercancel` releases.
