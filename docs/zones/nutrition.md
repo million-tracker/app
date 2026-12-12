@@ -1,0 +1,44 @@
+# Zone «Харчування» (department `nutrition`)
+
+Shared nodes and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/nutrition.md`. Full bug history: PROJECT.md (api).
+
+## Карта кода
+- Экран: `FN`/`FNW()`/`Au`, шапка `FHd`/`FHQ`, неделя `FWk`, карточка дня `FBx`/`Fh`, приёмы лентой (`.tlm`, кружок `.tld` — ПОСЛЕДНИЙ ребёнок статьи, `mpeat f:1`, `.mcol`), `.fadr` («+ Поза меню» `fadd 99`, «+ Прийом» `mpaddmeal`), календарь `MCal`/`mcd`, плитки `GFT`, справка `ci.food`.
+- Расчёт: `Sc` (Миффлин + шаги + силовые MET + кардио, TDEE ≤ 2,4 × BMR) → `sd` → `Mz(t, ккал)`; `Ih`, `mpauto`. Коэффициенты не дублировать.
+- Продукты `pe` (только дописывать в конец — индексы стабильны), блюда `Qo` (название ≤30, рецепт ≤160 на язык), лимиты порций `CAPF`, исключения `ed`, ЖКТ `nd` (`FVd` — киви при запорах), `cgi`, `Ol()`, подсказки `qh()`.
+- Свой продукт `pd()`/`mycsave`/`mck`/`fk`, исправление названий `zo()`/`Cu()`, проверка Б+Ж+В `uc`, фото этикетки `rd("f")`/`rd("my")`, `bclbl`/`LbP`/`LbI` → `/api/foods/label`, `bclq`/`Sd.lblinfo`, `#fhint`.
+- Меню клиента у тренера, «Надіслати меню тренеру», приём меню `Ku`/`Uu`.
+
+## Screen «Харчування» (owner 03.12 + layout B «Тиждень зверху» 04.12, mockups `screens/kharchuvannia-makety/`)
+- Own screen (`FNW()`: tab food, `o.msel==="me"`, not «Скласти меню»): no logo (`body.fnew` hides `.brandbar`), header `FHd(title)` (day title «Четвер · сьогодні» or «Харчування») + «Підказки» pill (`FHQ()`, inside `.fhd`).
+- Under the header the week strip `FWk(e)` (7 chips `.fwd`: weekday, date, eaten kcal or dim planned kcal, colour `Su` = calendar legend, tap `mcd`), then day card `FBx(label, eaten, norm, right, warn)` (from `Fh`): «З’їдено» / kcal / «/ norm ккал»,
+  «✓ u / h», kcal bar + Б/Ж/В (under 90 % accent, ±10 % good, over 110 % red; menu-vs-norm warning only when off > 10 %); future days without tracking: «Меню на день» with plan totals.
+  «З’їдено» counts a meal's own products once it is marked eaten (circle `.tld`); «0 / 1» = eaten meals / meals of the day.
+- Row `.fadr`: «+ Поза меню» (`fadd 99`, days with tracking) and «+ Прийом» (`mpaddmeal`); no big «+ Прийом їжі» / bottom off-menu button on this screen.
+- Meals = timeline (`.stack.tls`, `.tlm`): circle `.tld` = one-tap eaten (`mpeat f:1`), LAST child of the article (drag compaction `.dgfoc .dgbox>.dgit>*:not(:first-child)` keeps only `.meal-h`).
+  Chevron `.mcol` stays; `.meal-h` and `.msrow` are `mcol` too with `onclick=""` (iOS). Kcal right of the title, products wrap fully; product kcal plain accent text (owner 04.12); row `li.fedit` is the tap target; footer `.tlf`: Б·Ж·В, «лише цей день», grip ⠿ (`.dgh`).
+  Expanded meals keep list, ✓/✕, «+ Продукт», «⇄ Замінити прийом». КБЖВ as a right-hand column was reverted by the owner 04.12 («Верни предыдущий дизайн кбжв») — don't bring it back.
+- Order (`Au`, `FN`): header → week/day card → meals → copy/clear → «Продукти на день» → note → `.fbot`: demo strip `cs()`, calendar (`MCal`, `CAL`; `.fmc.fmw` hides the week grid while collapsed: month header, «Показати весь місяць», legend stay),
+  tiles «Розрахувати КБЖВ» / «Скласти меню» (`GFT`, no `qbg`) → water → «Надіслати меню тренеру». `mcd` scrolls to top. Client menus (coach) keep the old order and the logo.
+- Help `ci.food` (uk/ru/en) describes week, circle, tap-to-collapse; not opened by itself on the first visit (`Pd`: no `o._ah` for food); the pill opens it when hints are on (`help`).
+- Old layout (03.12): «З’їдено сьогодні» (`Fh`) had «+ Додати з’їдене поза меню» at its bottom (`.eatbox .fxadd`). Collapsed meal: `.msrow` product list + «✓ З’їдено» (`.mqe`, `mpeat f:1`); `-webkit-line-clamp:2` (one-line ellipsis cut on iPhone); the small `.mchk` is gone.
+
+## Recipe line only while the meal is that dish (owner 11.12, «Продукты которые вписываются пользователем должны отображаться»)
+Generated meal keeps the recipe in `m.r` (🍳 `.mhow`); a recipe sentence shows once a day (`RH`). `MrOk(m)`: dish found by recipe text in `Qo`; line shown only when ≥ half of the meal products (or dish products, fewer of the two) belong to the dish (names ru/uk/en from `pe`).
+Recipe not in `Qo` shows as before. Stored menus unchanged.
+
+## Food exclusions and digestive problems (evidence, owner 27.11)
+`ed` (dairy, gluten, eggs, fish, red, pork, nuts, sweet, legume) and `nd` (gastr, ibs, panc, const) list indices of `pe` — keep them complete when products are added (`Ol()` drives the generator, swap and «my foods»).
+gastr = ACG 2022 reflux triggers + alcohol; ibs = low-FODMAP (Monash); panc = very fatty + alcohol; const = no exclusions, `FVd` adds 2 kiwi a day (Gearry 2023) and trims a carb. Any chip except const sets 5 meals (`cgi`).
+Products `pe` (352) only appended; dishes `Qo` (148) — name ≤30, recipe ≤160 per language, items `[pe index, grams or "pieces", role p/c/f/v]`. `CAPF(n)` caps (grains 300 g, yogurt/kefir 300 g, fruit 250 g). Hints with sources in `qh()`; details in «Здоровье-доказательная-база».
+
+## Product from a label photo (owner 03.12)
+«Додати продукт» (`rd("f")`) and «Мої продукти для меню» (`rd("my")`): one row «🧾 Фото етикетки з КБЖВ» (`bclbl` → `#bclf_<ctx>`, `data-lb`). `LbP` → `LbI` (JPEG ≤1600 px, <1.1 MB) → `POST /api/foods/label {img, l}` (Workers AI `AI`, not stored, 30 a day) → `{ok, n, v:[k,p,f,c], chk}` per 100 g.
+«f»: name (label, typed, «Продукт»), fields opened and filled (`vs`, `ao(!0)`), `#fhint` «Звірте КБЖВ з етикеткою…» (+ ⚠️ when kcal ≠ 4P+9F+4C); usual save (own + shared catalog). «my»: «Свій продукт» (`pd`) filled. Errors `read` / 429 / network → message + manual. Only in Telegram (`ht`).
+«?» (`bclq` → `#lbh_<ctx>`) shows `Sd.lblinfo` (+ «КБЖВ підставляться автоматично…»); `#fhint` empty by default (`:empty`). No auto hint under the button (owner: «Додати» stays above the keyboard).
+Barcode removed completely (owner 03.12): no scanner, no «Ввести код», no `tb_bc` (cleared on load), no Open Food Facts; server keeps `/api/foods/bc` and `bc` of `/api/foods/add` for old apps (app sends `bc:""`).
+Check «Білків, жирів і вуглеводів разом більше 100 г» (`uc`): 100.5–105 g warns only when kcal differs from 4P+9F+4C by > max(25, 10 %); above 105 always. Server `cleanFood` / `readLabel` accept up to 105 g.
+
+## One main button above the Million keyboard (owner 11.12)
+`data-kbmain` mechanism: `workout.md` («Main button above the keyboard»). Used: product sheet `dc` (`fsave`: «Додати в меню» / «Додати» / «Зберегти»), «Свій продукт» `pd` (`mycsave`, «Додати»), client menu `Bu` (`mpcreatec`).
+Pieces ≤1000 (was capped at 30 by `Ko`); > 5000 g at a time refused: «Не більше 5000 г продукту за раз.». Test `tools/e2e/specs/food-keyboard.spec.js`.
