@@ -89,6 +89,14 @@ bar (`Zl()`, clamped at the page bottom), and a check right after and 450 ms lat
 scrolls). The next exercise is `ls()` as before: a superset opens as one card, exercises done earlier are skipped, after the last one — the short version
 sheet `ShD` or the finish. Test: `tools/e2e/specs/workout-next-exercise.spec.js`.
 
+## A set tap never shakes the workout screen (bug 12.12, owner video)
+Button hints `.uhint` (`Hd`, texts `Sd`) used to come 60 ms after every render (MutationObserver → `_d`): each ✓ drew the screen once without them, then
+they appeared and the card jumped up and back. And `Hd` removed ALL hints and added them again — near the page bottom the page got shorter for a moment,
+the browser clamped the scroll and the screen jumped down. Now `A()` runs `Hd(#view)` right after the render (before the scroll anchoring), `Hd` keeps a hint
+that is already there with the same text (`data-h`) and only adds/removes the ones that changed, the first hint keeps the «Підказки вмикаються…» line.
+A set tap (`sck`, `log`, `sround` set `o._keep`) keeps the open card at the same place in `A()`, so the rest timer that appears in the workout bar
+(+≈50 px) no longer pushes it down. Test: `tools/e2e/specs/workout-no-jitter.spec.js`.
+
 ## Field observers (shared node; general rule in CLAUDE.md)
 - `miFit`/`miAll` (set input width, hidden span `#misp`) and textarea auto-grow `G0`/`jd` run from a MutationObserver on `body`; both ignore mutations of `#misp`, `miFit` writes only on change, `jd` (height auto → px on every `textarea.cin`/`.nmf`) skips a textarea whose value and width did not change (`t._jv`). Bug 06.12: the plan editor scrolled by itself on iOS.
 - Names of any length (owner 03.12): name fields (`fn`/`mcn2`, `pname`, `newex`/`pnewex`/`gsown`/`gmown`/`asown`/`rnm`, `pcname`, `gcn_*`/`gmn_*`, `cln`/`clc`/`rcn`/`mcn`/`mwname`/`wwname`/`shn`/`gwho`/`pwhoname`, `mcp`, `cexx`, `input.cin`) stay `<input>` in templates;
@@ -96,4 +104,4 @@ sheet `ShD` or the finish. Test: `tools/e2e/specs/workout-next-exercise.spec.js`
   keyboard «Ввід» skips `.nmf` via `isTa` / `ent`). `TypFx` runs while one line. Search fields stay inputs. Limits: products 100 (server `cleanFood`), own exercises 80, day names 60, client names 30.
 
 ## Tests
-`tools/e2e/specs/workout.spec.js`, `superset-swap.spec.js`, `comment-side.spec.js`, `exercise-info.spec.js`, `workout-next-exercise.spec.js`, keyboard specs above.
+`tools/e2e/specs/workout.spec.js`, `superset-swap.spec.js`, `comment-side.spec.js`, `exercise-info.spec.js`, `workout-next-exercise.spec.js`, `workout-no-jitter.spec.js`, keyboard specs above.
