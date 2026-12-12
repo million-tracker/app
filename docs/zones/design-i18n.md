@@ -1,0 +1,46 @@
+# Zone «Дизайн и переводы» (department `design-i18n`): look, home, splash, simulator, technique review, hints
+
+Shared nodes (`a()`/`LT`/`__LD`) and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/design-i18n.md`.
+
+## Карта кода
+- Переводы: `a()` (ключи на ru, словари `g.uk`/`g.en`; новые записи — перед якорем `"по вашим данным":`), `Q` — язык, `LT([ru,uk,en])`, экран биомеханики `__T()` / `__LD.ru` / `__LD.en` (новые записи до `const __LR={}`; внутри шаблона `F0` нет обратных кавычек, `${`, слэши удвоены).
+- Подсказки: `ci[...]` (стиль «Метка: текст», `HbL`), `Sd`, `sh`, `RV`/`RVAU`, гид `ag()`/`gOn()`/`eg`, онбординг `vn()`/`tb_onb`, `Pd()`.
+- Названия упражнений: база `xs` (ru + `g.uk`/`g.en`), кардио `sr`, исправление опечаток `Si`/`wr`/`hp` (не «исправлять» слова встроенных названий).
+- Вид: темы (10 стилей, `__tc`/`__tr`, ivory `tb_brand`), шапка окна `.sx`/`#sheetHelp.hqs`, главная `HHd`/`xr`/`.hsw`, плитки, анимации касания/ввода (`.tpx`, `TypFx`, `mkfin`, reduced motion — без анимаций), заставка (первый IIFE, `MD0…END`, без `ctx.filter`, «AI» из контуров `AGA`/`AGI`).
+- Фигурки: пропорции Winter/Drillis–Contini, кожа и волосы одинаковые во 2D и 3D (`FP.skin`, `HAIR`, `SK3`, `HAIR3`), два маленьких пучка.
+- Макеты: Playwright-скрины в `screens/<тема>/` (папка проекта), сравнение на выбор владельцу.
+
+## Languages
+The biomechanics screen (template string with `<title>Біомеханіка вправи</title>` + nested 3D pages) is written in Ukrainian and translated at runtime by `__T()` (`__LD.ru` / `__LD.en`); new uk strings there need ru/en.
+Hint texts (owner 05.12 «понятная версия для пользователей», from his PDF): `ci`, `Sd`, `sh`, `RV`/`RVAU` (uk source + `__LD.ru`/`__LD.en`), reminder/short-version/tip lines (ru keys of `a()`/`TipF` + `g.uk`/`g.en`); style «Label: text» (`HbL` in `pi` bolds the label); sources stay in brackets. Server: `rem_offd`/`rem_ond`.
+Typo fixer (`Si` «Назви вправ виправлено», `wr`/`hp`) knows built-in names in uk and en (`g.uk`/`g.en` of `xs` and cardio `sr`) and never «fixes» a word of a built-in name («Кардіо: бігова доріжка»).
+
+## Home screen (owner 30.11, from Claude Design pieces)
+Home = tab train without a workout (`o.tab==="train"&&!o.act`): brand bar hidden (`body.hnew`), `#view` starts with `HHd()` (avatar letter or Telegram photo, date, «Привіт, <name>» — uk vocative `HVoc`, round `?` = `help`, gear = `setopen`, top right)
+and `xr()` — capsule switch «Я / Тренер» (`.hsw`, knob `.hswk`, draggable; pointer handlers after `HnG`; `homeseg` animates). One block shown. «Я»: odometer `ODO()` (`progress.md`), then plan of the day, tiles, week, start.
+«Заплановано · N» (owner 02.12): card `.hup`, rows `HUr()` (date badge, plan name, «Тиж. N ·» on the second line with the exercise count); tap `ptog` → exercise list + «⇄ Поміняти місцями» / «Змінити →»; 3 rows max + «Ще N — у календарі →» (`calopen`); no `uphide`.
+«Тренер»: old coach blocks under the switch. Coach notices `NtB()` on top (`coach-client.md`).
+Notice tiles «×» (owner 08.12): «Незавершений план» (`ug`, draft `tb_pedraft`) and «Програма тренувань закінчилась» (`ig`): `KbX(action, x)` (`.kbx`, tile `.kbnote.kbc`) only hides: `localStorage.tb_pedx` = draft `at`, `tb_genx` = date of the last generator plan (`KbH`/`KbS`).
+Subscription notices (`dg`: «Час починати тренування!», «Пробний період закінчується завтра») hide for the day: `tb_subx` = today (`mt()`, `subh`).
+
+## Splash (first IIFE in `index.html`, rewritten 29.11)
+Vector realtime canvas (`#splash` > `canvas`, `draw(t)` on rAF, 1080×1920 scaled by `Lt`), theme colours `__tc`/`__tr` (10 styles, `IVS` ivory). Order (owner 29.11): laser traces «M» (`MP`) with sparks → flash → barbell (`DIAG`/`SLEEVE`) → plates pair by pair (`PL`, `plate()`)
+→ MILLION letter by letter → SET TRACKER → FITNESS ASSISTANT → «AI» behind (`AIL`, then thin outline). No `ctx.filter` (WebKit). «AI» from Inter Display Black glyph paths (`AGA`/`AGI`, not `fillText`).
+Timeline `MD0 TE C0 P0 M0 S0 F0 A0 D0 END` (s); first launch a day full speed, repeats `SP=3.2×`; tap skips; reduced motion = final frame. Haptics: heavy at the flash, medium per plate. Test: `localStorage.tb_splash_force=1`; Playwright `page.clock.install()` + `clock.runFor()`.
+
+## Tap mark and typing animation (owner 03.12, promo video)
+Script + style before `</body>`. `pointerdown` on `[data-a]`, buttons, links, fields, labels (not `#mkp`, not the splash) → `.tpx` ring shrinking to an accent dot; release (≥130 ms) opens and fades (.45 s); move > 10 px or `pointercancel` releases.
+`TypFx(P,c)` (from `U()` and native `insertText`) lays mirror `#mktyp` over a one-line input for .32 s, hides own text (`.mktf`), new char rises in accent (`mktin`); skipped for overflow, passwords, textareas, spaces, pastes. Focus `mkfin` (outline closes in from 9 px). Reduced motion: none.
+
+## Technique review (main feature, owner 30.11)
+Entry points: tile «Техніка вправ» (`bioopen`) and coach tile «Розбір техніки клієнта» (`biocoach`); no card on the main screen. Analysis screen (`#anv`): one lead line + 3 steps `.rvsteps`. Result (`anResults`): `rvCard` — level in words and colour
+(`Стабільно` / `Є що поправити` / `Спершу — техніка`, no bare score), verdict, ≤2 fixes («Чому це важливо», «Наступний підхід →»), «Вже добре» (praise first), capture notes (no sources line; sources in `nauka.html`); the rest inside `<details class="rvdet">` (open for coaches).
+Texts `RV` (exercise → uk metric key → `lo`/`hi`/value fix + `ok`; `g` groups), aliases `RVA`, auto flags `RVAU` (by translated uk prefix), ru/en in `__LD` (before `__LR`). `mxEval` returns `uk` and `dr`. `anText` starts with `rvText`.
+Cues outcome/landmark based (Chua & Wulf 2021), praise first (Chiviacowsky & Wulf 2007), tempo Schoenfeld 2015 (in `nauka.html`). Edit `RV` in place (JSON in the bio template: no backslashes, backticks or `${`).
+Camera angle (owner 30.11): side-view exercises with a knee point show `camEx()` (scheme `CAMS()`: camera at hip height, 2–3 m); hip prompt `HIPT`; warning `rvcam` under the verdict: manual `camOff()` thigh/shin < 0.78 or > 1.28; auto shoulders/hips spread > 0.3 torso → `CAMA` (in `RVCAP`).
+Subtitle «Розбір техніки за відео: кути, амплітуда й темп.»
+
+## Simulator figures (biomechanics screen)
+Anthropometric ratios (Winter / Drillis–Contini). Large side figure: torso 100, thigh 96, shin ~94, upper arm `UA=64`, elbow–grip `FA=62` (`AR` = arm). Small standing figure (`SH`, `sideStand`, `frontStand`): torso 69, thigh 60, shin 60, arm 46+42. Bone lengths constant; view box `viewY`. Cues `TECH` (uk/ru/en).
+Look (owner 29.11): every figure 2D/3D, female/male — same fair skin, blonde hair: 2D `FP.skin` (+ `bdg`, `headf`, `headg`, `skin`), `HAIR`/`HAIR_D`/`MHAIR`; 3D `SK3`, `HAIR3`/`HAIR`. Change together. Female: two small buns (3D radius 2.9–3.1, 2D `buns`/`frontHead`).
+2D heads: no outline, no hair ring (`headf` without stroke, no `r="15.5"` circle in `torsoHead`). Pigtails (PR #178) cancelled — don't bring back.
