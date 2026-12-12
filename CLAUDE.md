@@ -29,7 +29,7 @@ How to work with departments:
 
 ## Version stamp (always update)
 The app shows a version label at the bottom of every page (footer `APF()`, with © and the privacy policy): `Million · версия DD.MM · HH:MM`.
-It is a hardcoded constant in `index.html`, currently `const Hi="11.12 · 23:56"`
+It is a hardcoded constant in `index.html`, currently `const Hi="12.12 · 13:20"`
 (the variable name may change after a rebuild — search for `a("версия")` to find it).
 
 **On every change pushed to the repository, update this stamp** to the current date
@@ -63,6 +63,15 @@ The width fitter of set inputs (`miFit`/`miAll`, hidden measuring span `#misp` i
 used to trigger that observer again → `miAll` + the textarea auto-grow `G0`/`jd` (height auto → px on every `textarea.cin`/`.nmf`) ran on EVERY frame.
 On iOS this made the plan editor scroll by itself (owner video 06.12). Now both observers ignore mutations of `#misp`, `miFit` writes text/width only when
 they change, and `jd` skips a textarea whose value and width did not change (`t._jv`). Any new MutationObserver must not react to its own writes.
+
+## A set tap never shakes the workout screen (bug 12.12, owner video)
+Button hints `.uhint` (`Hd`, texts `Sd`) used to come 60 ms after every render (MutationObserver → `_d`): each ✓ drew the screen once without them, then
+they appeared and the card jumped up and back. And `Hd` removed ALL hints and added them again — near the page bottom the page got shorter for a moment,
+the browser clamped the scroll and the screen jumped down. Now `A()` runs `Hd(#view)` right after the render (before the scroll anchoring), `Hd` keeps a hint
+that is already there with the same text (`data-h`) and only adds/removes the ones that changed, the first hint keeps the «Підказки вмикаються…» line.
+A set tap (`sck`, `log`, `sround` set `o._keep`) keeps the open card at the same place in `A()`, so the rest timer that appears in the workout bar
+(+≈50 px) no longer pushes it down. Measured per frame (Playwright iPhone 13, WebKit-like without scroll anchoring): the card moved 33 → 0 px and back
++84 px before; now ≤1 px. Test: `tools/e2e/specs/workout-no-jitter.spec.js`.
 
 ## Product policy (owner, 20.11)
 Million is (1) a smart, evidence-based navigator for the first workouts — it helps a beginner start safely
