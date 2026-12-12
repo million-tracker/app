@@ -6,7 +6,7 @@ Principles in `CLAUDE.md`: isolation «Для себе / Для тренера»
 ## Карта кода
 - Режим тренера `Se()`, клиенты `We()`/`o.cl`/`tb_cl`, username `Ve`/`Lo` (кроме своего `ha()`), `_i`, карточка клиента `sn`/`Fo`, чип доступа `ClAcc`, нижняя панель `nav.clnav`.
 - План клиента: `pnew("client")`/`clplan`, `clgenm`, теги весов `PeT`/`PeP`/`PeS`, веса клиента `Ir`/`tp`/`Nn` (`t.who ?? t._hw`), `PCw`, копирование `pcpgo`/`PCp`.
-- Ссылки: `psend`/`wksend`/`GSP` (`s`/`x`/`w`), синхронизация `Qs` → `/api/mplan/upd` (`LkA`/`LkO`), `nc` ← `/api/mplan/many`, приём сам (`RcGo`/`RcAuto`; `racc`/`racw` остались для старых экранов), своя ссылка = превью (`RcOwn`, `own`), `RcD`, замена `del`/`PDel`/`PDC`/`PDCo`, `gu(PV)`/`Xi` превью.
+- Ссылки: `psend`/`wksend`/`GSP` (`s`/`x`/`w`), синхронизация `Qs` → `/api/mplan/upd` (`LkA`/`LkO`), `nc` ← `/api/mplan/many`, приём сам (`RcGo`/`RcAuto`, замена своих незавершённых `ec` → «Замінено ваш план», удалённое не возвращается `RDL`/`RdAdd`/`RdHas`/`RdV`/`rdback`; `racc`/`racw` остались для старых экранов), своя ссылка = превью (`RcOwn`, `own`), `RcD`, замена `del`/`PDel`/`PDC`/`PDCo`, `gu(PV)`/`Xi` превью.
 - Входящие (11.12): тренер `IbS` → `/api/inbox/put` (`tok`/`un`), клиент `IbG` ← `/api/inbox/get` → `ack`; уведомления `NTF` (`tb_ntf` + облако `ntf`), `NtB`/`NtC`/`NtS`/`ntopen`/`ntclose`, тренеру — `NtGot` из `PGt` (`got`).
 - Отчёт: `Qr` (поле `a`, `j`), разбор `Yi`/`Vi`/`RpAP`, вид `Ba`/`RpCh`/`RpW`/`RpSw`, изменения `PdE`/`PdF`/`PgH`/`PgL`, «по отчёту» `sp`/`RpM`, `Qp`.
 - Доступ тренеру: снимок `zc()` → `/api/share/put` (`Es`, очередь событий `tb_shq`, `ShE`/`ShP`, `evr`), получение `Hs` → `kh`, `KhA`, `MSy`, история `Al`, `Pe` (`gone`), `HSh()`/`tb_sh`/`tb_shx`.
@@ -32,13 +32,24 @@ Principles in `CLAUDE.md`: isolation «Для себе / Для тренера»
 ## Coach plans arrive by themselves; notices until «Закрити» (owner 11.12)
 Owner: «план автоматически принимается клиентом без подтверждения … уведомления висят, пока их не закроют».
 - Link (`s`, `x`, old inline codes): `fu` → `RcGo` → `RcAuto` saves at once with the old «Додати» rules (`RcD`/`del`, `ec`, `sid`/`wsid`, `seen`, `EmX`), no «Додати / Не зараз» screen. Same link again: plans still there → notice sheet;
-  deleted → added again. Coach's own link (`RcOwn`: his client plan carries that `sid`/`wsid`, or `/api/mplan/get` says `own`) = preview only (`Xi(…,1)`, `gu(1)`). No «Зберегти як план клієнта» on a received single plan.
+  plans the client deleted or already did are NOT added again (below). Coach's own link (`RcOwn`: his client plan carries that `sid`/`wsid`, or `/api/mplan/get` says `own`) = preview only (`Xi(…,1)`, `gu(1)`). No «Зберегти як план клієнта» on a received single plan.
 - Inbox: after `GSP`/`wksend`/`psend` → `IbS(who, code)` → `/api/inbox/put {id, tok (cl[].sh), un (Ve / cl[].u), c, lk}`; `to:1` → «✅ План уже в застосунку клієнта…» + «Надіслати також посилання» (`ibshare`), else share dialog.
   Client: `IbG()` 3 s after start, on visible, every 2 min → `/api/inbox/get` → `/api/mplan/get` → `RcAuto` → `/api/inbox/ack`. 404 = old server: inbox off 6 h (put: 1 h).
 - Notices `NTF` = `localStorage.tb_ntf` + CloudStorage `ntf` (merged on start, closed wins) `[{k, t:"p"|"g", at, c|n, ids, m, d0, d1, rp, x}]`, closed kept 60 days, ≤40. Home (train, no workout) shows `NtB()` above everything:
   `t:"p"` «Тренер <ім’я> надіслав план. / Натисніть, щоб ознайомитися. Приймати нічого не потрібно.» + range + «Замінено ваш план: …» (plans `ec` replaced); `t:"g"` «<Клієнт> отримав план.».
   `ntopen`: one plan → `pview`, several → `NtS`, coach → `clcard`. «Закрити / Закрыть / Close» (`ntclose`) — a word, not ×.
 - Coach «отримав план» from `got` (`PGt` → `/api/mplan/got`, also start / visible / 2 min) → `NtGot`, only for plans sent after `tb_ntf0`, one per link.
+- A coach plan replaces the client's plans of its day (owner 12.12, «План тренера заменяет все свои планы»): `ec(d, extra, KP)` removes the plans of that date
+  without `who` that are NOT done (`done`, `st:"done"` stay), not the plan of the running workout (`o.act.pid`) and not a plan of the same delivery (`KP`: two coach plans
+  on one day both stay); it returns the removed plans, and `RcAuto` lists ALL of them (except copies of the same link) in the notice `rp` (≤20): card «Замінено ваш план:
+  «A» · date, «B» · date, «C» · date та ще N», sheet `NtS` the full list.
+- Deleted stays deleted (owner 12.12): the client deleting a received plan (`pdel`, `pconfrep`) → `RdAdd` tombstone in `RDL` = `localStorage.tb_rdl` + CloudStorage `rdl`
+  (merged on start / before a link or the inbox is handled: `RdLd`), `[code s…|w…|"", cpid, version hash, link at, deleted at, date+name hash]`, 180 days, ≤200.
+  Version hash = `rh` (= `RcH(d)` of the received coach version, stored by `ec` and refreshed by `nc` on a coach update); a plan received before 12.12 uses
+  «c»+hash of name + sets `co` (`RdK`), with neither the link `at`. `RcAuto` skips items with a tombstone of the same link + id + version (`RdHas`) and items already in
+  the history (`o.hist` `cpid`). A changed plan (new version of the same link) or a new link adds as usual. Nothing left → no notice; opened by hand → sheet `RdV`
+  «Ці тренування ви видалили» + «Повернути в календар» (`rdback` drops the tombstones of that link and adds them) / «Ці тренування вже виконано».
+  Test: `tools/e2e/specs/coach-replace-own.spec.js`.
 - Test `tools/e2e/specs/coach-inbox.spec.js`; mock server `/api/inbox/*` (`api.noInbox = true` = old server); older client apps (`phone({html})`) still press «Додати».
 
 ## Coach program for a client: replace, sync, client edits (01.12)
