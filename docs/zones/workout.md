@@ -4,6 +4,7 @@ Shared nodes and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/wor
 The keyboard and the field observers are shared nodes: every screen with inputs depends on them (see `CLAUDE.md` «Общие узлы»).
 
 ## Карта кода
+- Шапка тренировки `.wbar .live` = `WPr(t,n)` (владелец 12.12): «Вправа 1/2 · 1/5 підх.» / «Упражнение 1/2 · 1/5 подх.» / «Exercise 1/2 · 1/5 sets» — без капса и без «з/из/of» (в капсе «З» читалось как «3»); между словом и числом `\u00a0`, перенос только по « · », `#kcalLive` не рвётся; на паузе «⏸ Пауза / Paused». Тест `tools/e2e/specs/workout-header.spec.js`.
 - Активная тренировка `o.act`: старт `pstart`/`cloff`/`cloffgo`, черновик подхода `pn(t)`, ожидающие подходы `pa`, перенос веса `ArC` (из `Ar`), завершение `exdone` → `ExGo()` (следующая вправа открыта на экране), одно нажатие «Завершити».
 - Пустая тренировка `EmA()`/`EmX()` — никогда не перекрывает план.
 - Связки: «Суперсет с предыдущим» `pss` (редактор) / `ass` (тренировка), лимит `Sr=4`, подпись `SsN(n)`, слоты `SsJ(ids, rj)`, карточка `Mp`, круги `sround`.
