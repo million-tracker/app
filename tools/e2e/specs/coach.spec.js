@@ -11,7 +11,7 @@ const clients = (...n) => ({ 'cs:cl': JSON.stringify(n.map(x => ({ n: x, at: Dat
 async function accept(m) {
   const a = (await m.acts('[data-a]')).find(x => /^(racw|racc|racwall|raccall)$/.test(x.a));
   expect(a, 'no accept button any more').toBeFalsy();
-  expect(await m.locator('#view .ntc [data-a=ntclose]').count(), 'notice «Тренер надіслав план» on the home').toBeGreaterThan(0);
+  expect(await m.locator('#view .ntc [data-a=ntclose]').count(), 'notice «Новий план від тренера» on the home').toBeGreaterThan(0);
 }
 
 test('coach plan → client workout → report back to the coach', async ({ phone, api }) => {
@@ -33,7 +33,7 @@ test('coach plan → client workout → report back to the coach', async ({ phon
   await m.open(link); await m.waitForTimeout(800);
   await accept(m);
   const s = await m.txt('#view .ntl');
-  expect(s).toMatch(/Тренер Андрій надіслав план/i); expect(s).toMatch(/Приймати нічого не потрібно/); expect(s).not.toMatch(BAD);
+  expect(s).toMatch(/Новий план від тренера: Андрій/i); expect(s).toMatch(/Приймати нічого не потрібно/); expect(s).not.toMatch(BAD);
   expect(await m.locator('#view [data-a=pstart]').count(), 'plan for today on the client home').toBeGreaterThan(0);
   await H.startPlan(m);
   const in0 = Object.fromEntries(await H.inputs(m));

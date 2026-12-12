@@ -38,7 +38,7 @@ test('inbox: the plan reaches the client without a link; notices on both sides s
   const shared = await sendWeek(c, 'Максим');
   expect(shared, 'delivered by the server: no share dialog').toBe(false);
   const sh = await c.txt('#sheetBody');
-  expect(sh).toMatch(/План уже в застосунку клієнта/);
+  expect(sh).toMatch(/План надіслано — з’явиться в клієнта, щойно клієнт відкриє Million/);
   expect((await c.acts('#sheetBody [data-a]')).map(x => x.a)).toEqual(expect.arrayContaining(['ibshare', 'close']));
   await c.screenshot({ path: '/tmp/ccinbox/01-coach-sent-inbox.png' });
   await c.act('close');
@@ -49,7 +49,7 @@ test('inbox: the plan reaches the client without a link; notices on both sides s
   const got = (Array.isArray(plans) ? plans : []).filter(p => p.name === 'IB тиждень' && !p.who);
   expect(got.length, 'plan added to the client calendar by itself').toBe(1);
   let N = await notices(m);
-  expect(N.join('\n')).toMatch(/Тренер Андрій надіслав план\./);
+  expect(N.join('\n')).toMatch(/Новий план від тренера: Андрій\./);
   expect(N.join('\n')).toMatch(/Натисніть, щоб ознайомитися/);
   expect(N.join('\n')).not.toMatch(BAD);
   expect(await m.locator('#view .ntc [data-a=ntclose]').first().innerText()).toBe('Закрити');
@@ -80,10 +80,10 @@ test('inbox: the plan reaches the client without a link; notices on both sides s
   await relaunch(m);
   expect((await notices(m)).length, 'closed stays closed after a restart').toBe(1);
 
-  // coach: «Максим отримав план.» on the coach home
+  // coach: «План доставлено: Максим» on the coach home
   await relaunch(c);
   N = await notices(c);
-  expect(N.join('\n')).toMatch(/Максим отримав план\./);
+  expect(N.join('\n')).toMatch(/План доставлено: Максим/);
   expect(N.join('\n')).not.toMatch(BAD);
   await c.screenshot({ path: '/tmp/ccinbox/05-coach-got.png' });
   const kc = await c.locator('#view .ntc [data-a=ntopen]').first().getAttribute('data-x');
@@ -97,14 +97,14 @@ test('inbox: the plan reaches the client without a link; notices on both sides s
   expect((await notices(c)).some(t => t.includes(kc)), 'coach notice stays closed').toBe(false);
   // client notices never on the coach side and the other way round
   await c.act('homeseg', 'me'); await c.waitForTimeout(300);
-  expect((await notices(c)).join('\n')).not.toMatch(/отримав план/);
+  expect((await notices(c)).join('\n')).not.toMatch(/План доставлено/);
 
   expect(c.errs).toEqual([]);
   expect(m.errs).toEqual([]);
   expect(api.log.filter(x => x.st >= 400), 'server errors').toEqual([]);
 });
 
-test('old server (no inbox): link opens → plan added at once; coach sees «отримав план»; own link = preview only', async ({ phone, api }) => {
+test('old server (no inbox): link opens → plan added at once; coach sees «План доставлено»; own link = preview only', async ({ phone, api }) => {
   api.noInbox = true;
   const c = await phone({ first: 'Андрій', coach: true, ls: clients('Олег') });
   await c.open();
@@ -136,7 +136,7 @@ test('old server (no inbox): link opens → plan added at once; coach sees «о�
   await m.waitForTimeout(2500); // client sync marks the link «got» on the server
 
   await relaunch(c);
-  expect((await notices(c)).join('\n')).toMatch(/Олег отримав план\./);
+  expect((await notices(c)).join('\n')).toMatch(/План доставлено: Олег/);
   expect(c.errs).toEqual([]);
   expect(m.errs).toEqual([]);
 });
@@ -148,7 +148,7 @@ test('old saved data opens; ru texts', async ({ phone }) => {
   await m.evaluate(() => { localStorage.setItem('tb_ntf', JSON.stringify([{ k: 'p:hX', t: 'p', at: Date.now(), c: 'Анна', ids: [], m: 3, d0: '2026-12-14', d1: '2026-12-18' }])); });
   await relaunch(m);
   const N = (await notices(m)).join('\n');
-  expect(N).toMatch(/Тренер Анна отправил план\./);
+  expect(N).toMatch(/Новый план от тренера: Анна\./);
   expect(N).toMatch(/Нажмите, чтобы ознакомиться/);
   expect(await m.locator('#view .ntc [data-a=ntclose]').first().innerText()).toBe('Закрыть');
   await m.screenshot({ path: '/tmp/ccinbox/07-client-notice-ru.png' });
@@ -166,7 +166,7 @@ test('single plan («Надіслати») through the inbox; Telegram «Наз�
   await H.makePlan(c, { who: 'Ліна', name: 'IB один', date: day(3), ex: EX });
   const id = (await c.store('plans')).find(p => p.name === 'IB один').id;
   await c.act('psend', id); await c.waitForTimeout(1500);
-  expect(await c.txt('#sheetBody')).toMatch(/План уже в застосунку клієнта/);
+  expect(await c.txt('#sheetBody')).toMatch(/План надіслано — з’явиться в клієнта, щойно клієнт відкриє Million/);
   expect((await c.store('plans')).find(p => p.id === id).sent, 'marked as sent').toBeTruthy();
   await c.act('close');
   await relaunch(m);
