@@ -133,7 +133,7 @@ test('a plan the client deleted does not come back from the same link; a new ver
   await m.open(link); await m.waitForTimeout(1000);
   let P = ((await m.store('plans')) || []).filter(x => !x.who && /Тиждень/.test(x.name));
   expect(P.map(x => x.name + ' ' + x.date)).toEqual(['Тиждень Б ' + day(4)]);
-  expect((await notices(m)).join('\n')).toMatch(/надіслав план/);
+  expect((await notices(m)).join('\n')).toMatch(/Новий план від тренера/);
   await m.act('close');
 
   // a new link with «Тиждень А» adds it as usual
