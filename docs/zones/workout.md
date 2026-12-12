@@ -4,7 +4,7 @@ Shared nodes and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/wor
 The keyboard and the field observers are shared nodes: every screen with inputs depends on them (see `CLAUDE.md` «Общие узлы»).
 
 ## Карта кода
-- Активная тренировка `o.act`: старт `pstart`/`cloff`/`cloffgo`, черновик подхода `pn(t)`, ожидающие подходы `pa`, перенос веса `ArC` (из `Ar`), завершение `exdone`, одно нажатие «Завершити».
+- Активная тренировка `o.act`: старт `pstart`/`cloff`/`cloffgo`, черновик подхода `pn(t)`, ожидающие подходы `pa`, перенос веса `ArC` (из `Ar`), завершение `exdone` → `ExGo()` (следующая вправа открыта на экране), одно нажатие «Завершити».
 - Пустая тренировка `EmA()`/`EmX()` — никогда не перекрывает план.
 - Связки: «Суперсет с предыдущим» `pss` (редактор) / `ass` (тренировка), лимит `Sr=4`, подпись `SsN(n)`, слоты `SsJ(ids, rj)`, карточка `Mp`, круги `sround`.
 - Замена `$c`: место в связке (`sj`), `act.sw` [[старое, новое]], `act.rj[new]=old`, вес нового = 0 в плане тренера; `p0` (план на старте) сохраняется в историю.
@@ -82,6 +82,13 @@ Same kind ≤ once in 7 days (`tb_tip`). Opt-out in the bot only («🔕» / «�
   generator `tools/emoji-gen.js`. Grid 4 rows (`minmax(0,1fr)`, `nowrap`), column-major, own drag + inertia (`ES`, `EsIn`; `#mkp` prevents native touch), wheel; label `.kelb` (`EMN`) and `.kecat` follow scroll (`EsUpd`); `ecat:<i>` jumps.
   Bar «АБВ», 9 icons (`ECI`), «⌫». Skin tones: `data-e` (`EmOk`), long press 420 ms → `#mkpop` (`popAlts(B,list,ai)`), remembered in `tb_emt` (`EmTo`). Insertion through `U()` (maxlength, `#mkcar`, `TypFx`); ⌫ deletes a grapheme (`lastG`, `Intl.Segmenter` + fallback). No emoji search. Test `tools/e2e/specs/emoji-keyboard.spec.js`.
 
+## «Завершити вправу» opens the next exercise on screen (owner 12.12)
+`exdone` → `ExGo()`: the page is re-rendered first (no glide to the collapsed next card while the finished one is still open — that glide ran into the
+page bottom and on iOS the page ended on the bottom of the next card, owner video 12.12), then `$d` brings the header of the open card under the workout
+bar (`Zl()`, clamped at the page bottom), and a check right after and 450 ms later puts it back if late layout moved it (skipped once the user touches or
+scrolls). The next exercise is `ls()` as before: a superset opens as one card, exercises done earlier are skipped, after the last one — the short version
+sheet `ShD` or the finish. Test: `tools/e2e/specs/workout-next-exercise.spec.js`.
+
 ## Field observers (shared node; general rule in CLAUDE.md)
 - `miFit`/`miAll` (set input width, hidden span `#misp`) and textarea auto-grow `G0`/`jd` run from a MutationObserver on `body`; both ignore mutations of `#misp`, `miFit` writes only on change, `jd` (height auto → px on every `textarea.cin`/`.nmf`) skips a textarea whose value and width did not change (`t._jv`). Bug 06.12: the plan editor scrolled by itself on iOS.
 - Names of any length (owner 03.12): name fields (`fn`/`mcn2`, `pname`, `newex`/`pnewex`/`gsown`/`gmown`/`asown`/`rnm`, `pcname`, `gcn_*`/`gmn_*`, `cln`/`clc`/`rcn`/`mcn`/`mwname`/`wwname`/`shn`/`gwho`/`pwhoname`, `mcp`, `cexx`, `input.cin`) stay `<input>` in templates;
@@ -89,4 +96,4 @@ Same kind ≤ once in 7 days (`tb_tip`). Opt-out in the bot only («🔕» / «�
   keyboard «Ввід» skips `.nmf` via `isTa` / `ent`). `TypFx` runs while one line. Search fields stay inputs. Limits: products 100 (server `cleanFood`), own exercises 80, day names 60, client names 30.
 
 ## Tests
-`tools/e2e/specs/workout.spec.js`, `superset-swap.spec.js`, `comment-side.spec.js`, `exercise-info.spec.js`, keyboard specs above.
+`tools/e2e/specs/workout.spec.js`, `superset-swap.spec.js`, `comment-side.spec.js`, `exercise-info.spec.js`, `workout-next-exercise.spec.js`, keyboard specs above.
