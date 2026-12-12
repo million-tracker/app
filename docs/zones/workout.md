@@ -97,6 +97,7 @@ the browser clamped the scroll and the screen jumped down. Now `A()` runs `Hd(#v
 that is already there with the same text (`data-h`) and only adds/removes the ones that changed, the first hint keeps the «Підказки вмикаються…» line.
 A set tap (`sck`, `log`, `sround` set `o._keep`) keeps the open card at the same place in `A()`, so the rest timer that appears in the workout bar
 (+≈50 px) no longer pushes it down. Test: `tools/e2e/specs/workout-no-jitter.spec.js`.
+Regression test for any button (workout, «Харчування», tab switch; frames ±2 px, scrollY without bounce): `tools/e2e/specs/no-jump.spec.js`.
 
 ## Field observers (shared node; general rule in CLAUDE.md)
 - `miFit`/`miAll` (set input width, hidden span `#misp`) and textarea auto-grow `G0`/`jd` run from a MutationObserver on `body`; both ignore mutations of `#misp`, `miFit` writes only on change, `jd` (height auto → px on every `textarea.cin`/`.nmf`) skips a textarea whose value and width did not change (`t._jv`). Bug 06.12: the plan editor scrolled by itself on iOS.
@@ -105,4 +106,4 @@ A set tap (`sck`, `log`, `sround` set `o._keep`) keeps the open card at the same
   keyboard «Ввід» skips `.nmf` via `isTa` / `ent`). `TypFx` runs while one line. Search fields stay inputs. Limits: products 100 (server `cleanFood`), own exercises 80, day names 60, client names 30.
 
 ## Tests
-`tools/e2e/specs/workout.spec.js`, `superset-swap.spec.js`, `comment-side.spec.js`, `exercise-info.spec.js`, `workout-next-exercise.spec.js`, `workout-no-jitter.spec.js`, keyboard specs above.
+`tools/e2e/specs/workout.spec.js`, `superset-swap.spec.js`, `comment-side.spec.js`, `exercise-info.spec.js`, `workout-next-exercise.spec.js`, `workout-no-jitter.spec.js`, `no-jump.spec.js`, keyboard specs above.
