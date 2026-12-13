@@ -20,7 +20,7 @@ function mockApi() {
   let n = 0;
   const id = () => 'T' + String(++n).padStart(8, '0');
   const now = () => Math.floor(Date.now() / 1000);
-  const api = { kv, log, noInbox: false };
+  const api = { kv, log, noInbox: false, noMenuInbox: false }; // noMenuInbox = server before api 12.12 (inbox only for s/x)
   const handle = (p, body, uid) => {
     // username → account (like KV un:<username>, written by /api/status on the real server)
     try { const u = JSON.parse(new URLSearchParams(body.initData || '').get('user') || '{}'); if (u.username) kv.set('un:' + String(u.username).toLowerCase(), uid); } catch {}
@@ -35,17 +35,18 @@ function mockApi() {
       case '/api/mplan/got': { const g = {}; (body.ids || []).forEach(i => { const v = kv.get('mp:' + i); if (v && v.by === uid && v.got) g[i] = v.got; }); return { g }; }
       // inbox (protocol: /tmp/cc-inbox-protocol.md): the coach puts a sent link into the client's inbox, the client's app takes it on open
       case '/api/inbox/put': {
-        const id = String(body.id || ''); if (!/^[sx][A-Za-z0-9]{6,16}$/.test(id)) return [400, { error: 'id' }];
+        const id = String(body.id || ''); if (!new RegExp(api.noMenuInbox ? '^[sx][A-Za-z0-9]{6,16}$' : '^[sxm][A-Za-z0-9]{6,16}$').test(id)) return [400, { error: 'id' }];
         const v = kv.get('mp:' + id.slice(1)); if (!v || v.by !== uid) return [403, { error: 'not yours' }];
         let to = 0;
         if (body.tok) { const sh = kv.get('sht:' + body.tok); if (sh && (kv.get('lk:' + uid) || []).includes(body.tok)) to = sh.uid; }
         if (!to && body.un) { const u = kv.get('un:' + String(body.un).toLowerCase()); if (u && u !== uid && kv.get('rel:' + uid + ':' + u)) to = u; }
         if (!to) return { ok: true, to: 0 };
         const L = (kv.get('ib:' + to) || []).filter(x => x.id !== id); L.push({ id, by: uid, c: String(body.c || '').slice(0, 40), at: now() }); kv.set('ib:' + to, L.slice(-20));
-        api.bot = api.bot || []; api.bot.push({ to, k: 'plan', id });
+        api.bot = api.bot || []; api.bot.push({ to, k: id[0] === 'm' ? 'menu' : 'plan', id });
         return { ok: true, to: 1 };
       }
-      case '/api/inbox/get': return { list: (kv.get('ib:' + uid) || []).map(x => ({ id: x.id, c: x.c, at: x.at })) };
+      // menus (m…) only for {m:1} (api 12.12), with plan = the menu like the real server
+      case '/api/inbox/get': return { list: (kv.get('ib:' + uid) || []).filter(x => x.id[0] !== 'm' || body.m).map(x => { const o = { id: x.id, c: x.c, at: x.at }; const v = x.id[0] === 'm' && kv.get('mp:' + x.id.slice(1)); if (v) o.plan = v.plan; return o; }) };
       case '/api/inbox/ack': {
         const ids = (body.ids || []).map(String), L = kv.get('ib:' + uid) || [];
         L.filter(x => ids.includes(x.id)).forEach(x => { const v = kv.get('mp:' + x.id.slice(1)); if (v && !v.got) v.got = now(); kv.set('rel:' + x.by + ':' + uid, 1); api.bot = api.bot || []; api.bot.push({ to: x.by, k: 'got', id: x.id }); });

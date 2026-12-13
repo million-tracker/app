@@ -8,6 +8,7 @@ Shared nodes and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/nut
 - Продукты `pe` (только дописывать в конец — индексы стабильны), блюда `Qo` (название ≤30, рецепт ≤160 на язык), лимиты порций `CAPF`, исключения `ed`, ЖКТ `nd` (`FVd` — киви при запорах), `cgi`, `Ol()`, подсказки `qh()`.
 - Свой продукт `pd()`/`mycsave`/`mck`/`fk`, исправление названий `zo()`/`Cu()`, проверка Б+Ж+В `uc`, фото этикетки `rd("f")`/`rd("my")`, `bclbl`/`LbP`/`LbI` → `/api/foods/label`, `bclq`/`Sd.lblinfo`, `#fhint`.
 - Меню клиента у тренера, «Надіслати меню тренеру», приём меню `Ku`/`Uu`.
+- Меню тренера клиенту: `mpsend` (`sid`, `IbS`), приём сам `Gu`/`IbG` → `MnAuto` (`MnFix`, `MnFxF`, `MNA`/`mpa`), превью `Nu` (своя ссылка `MnOwn`/`own`), уведомления `NtCM` (`t:"m"`/`"mg"`), «Меню доставлено» `MnGot`.
 
 ## Screen «Харчування» (owner 03.12 + layout B «Тиждень зверху» 04.12, mockups `screens/kharchuvannia-makety/`)
 - Own screen (`FNW()`: tab food, `o.msel==="me"`, not «Скласти меню»): no logo (`body.fnew` hides `.brandbar`), header `FHd(title)` (day title «Четвер · сьогодні» or «Харчування») + «Підказки» pill (`FHQ()`, inside `.fhd`).
@@ -56,3 +57,15 @@ A product the user adds himself with «+ Продукт» in a meal of the own m
 - Old data unchanged: products written in before 12.12 have no stamp, so past days and their stored totals stay the same (rule 1); nothing is recomputed for days without stamps.
 - Client menu at the coach: no stamps (`FAd` null), no «З’їдено» (`Fh` only `who==null`); a received menu `mc()` keeps item fields 0–7 only, so stamps never travel.
 Test: `tools/e2e/specs/food-own-products.spec.js` («written-in products …»).
+
+## Coach menu arrives by itself and replaces the own menu (owner 12.12, «План тренера заменяет все свои планы: тренировок и питание»)
+- Coach: `mpsend` → `/api/mplan/put` (menu keeps `sid` = server id) → `IbS(who, "m"+id)` (inbox, api 13.12); `to:1` → sheet «Меню надіслано — з’явиться в клієнта…» + «Надіслати також посилання» (`ibshare`); else (old server answers 400, no inbox, no client match) the share dialog as before, no error.
+  «Меню доставлено: <ім’я>» (`t:"mg"`, key `mg:<sid>`) from `/api/mplan/got` (`MnGot`, called by `PGt`; `got` comes from the inbox ack), only for menus sent after `tb_ntf0`; tap → client card.
+- Client: link `m<id>` (`Gu`) and inbox (`IbG` asks `/api/inbox/get {m:1}`, `it.plan` = menu, else `/api/mplan/get`) → `MnAuto`: no sheet, no «Зробити моїм планом харчування» (`mpacc` removed). `Nu` = preview only, for the coach's own link (`own` or `MnOwn`: his client menu with that `sid`).
+  Notice `t:"m"` (key `m:<id>`, `NTF`, stays until «Закрити»): «Нове меню від тренера: <ім’я>.» / «Натисніть, щоб відкрити. Приймати нічого не потрібно.» + «<назва>» + «Замінено ваше меню «…»» when an own menu was there; tap → own «Харчування» today.
+- Same menu again (link reopened, inbox repeat): accepted ids `MNA` (CloudStorage `mpa`, ≤60) → nothing replaced, client edits stay; an emptied/deleted own menu gets it again. New send = new id = replaces.
+- Replacement keeps facts (`MnFix`, last 7 days): eaten meals → `fx_<d>.m[i]` = the eaten products (or `fx.x` when the coach day has fewer meals), written-in products `[8]` of not-eaten meals → `fx.x` today / `fx.m[i]` on past days;
+  today's overrides of not-eaten meals dropped; `fx_` of future dates deleted (`MnFxF`, keys from `getKeys` + packed `he`). `eat_/eatn_/eatt_` untouched. Older past days keep their stored `eatt_` totals (their detail view shows the new template, as after any menu change).
+- The previous own menu → `tb_mpprev_me` (`{t, d, name, from, c:1}`), banner «Меню тренера замінило ваше меню. Ваше попереднє меню збережено — його можна повернути.» + «Повернути» (`mpundo` restores name/from, keeps today's eaten list) / × (`mpkeep`).
+- One-time rescale `MSc` on start (`tb_mpfx`) never touches a coach menu (`from`). Isolation: only `o.mp.me` changes; client menus of a coach (`o.mp.list`, `who`) are never replaced.
+Test: `tools/e2e/specs/coach-menu-auto.spec.js` (mock inbox supports `m`, `api.noMenuInbox` = server before 13.12).
