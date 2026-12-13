@@ -37,12 +37,12 @@ async function sendMenu(c, who) {
   await c.act('mpsend'); await c.waitForTimeout(1800);
   return (await c.opened()).length > n0;
 }
-// the client's own menu + facts: today meal 0 eaten, a product written in today in meal 1, fx_ yesterday (past) and in 3 days (future), stored eatt_ yesterday
+// the client's own menu + facts: today meal 0 marked by the old version (ignored for today since 13.12), a product written in today in meal 1, fx_ yesterday (past) and in 3 days (future), stored eatt_ yesterday
 function ownMenu() {
   const T = KD(), t = ymd(T), y = ymd(KD(-1)), f = ymd(KD(3)), w = wd(T);
   const ls = { tb_mpfx: '1', 'cs:mpm_me': JSON.stringify({ id: 'me', name: 'Моє меню', t: { k: 2200, p: 140, f: 70, c: 250 } }) };
   const W = week([{ n: 'Прийом 1', i: [['Сирники', 200, 220, 15, 10, 20]] }, { n: 'Прийом 2', i: [['Гречка', 150, 110, 4, 1, 21]] }]);
-  W[w][1].i.push(['Яблуко', 150, 52, 0.3, 0.2, 14, 0, 0, t]); // written in today = eaten without the circle
+  W[w][1].i.push(['Яблуко', 150, 52, 0.3, 0.2, 14, 0, 0, t]); // written in today
   for (let i = 0; i < 7; i++) ls['cs:mpd_me_' + i] = JSON.stringify(W[i]);
   ls['cs:eat_' + t] = '[0]'; ls['cs:eat_' + y] = '[1]';
   ls['cs:fx_' + y] = JSON.stringify({ m: { 1: [['Плов', 300, 180, 6, 7, 24]] }, x: [['Кава', 200, 2, 0, 0, 0]] });
@@ -65,7 +65,7 @@ test('inbox: the coach menu replaces the own menu by itself; facts stay; repeat 
   await m.open();
   await access(c, m, 'Максим');
   const k0 = { t: await eatenOn(m, D.t), y: await eatenOn(m, D.y), yT: await raw(m, 'eatt_' + D.y), eat: await raw(m, 'eat_' + D.t) };
-  expect(k0.t, 'today: meal 0 (440) + written-in apple (78)').toBe(518);
+  expect(k0.t, 'today: the whole own menu (440 + 165) + written-in apple (78), old mark ignored').toBe(683);
   expect(k0.y, 'yesterday: plov (540) + coffee (4)').toBe(544);
 
   // coach: inbox delivery, no share dialog
@@ -98,9 +98,11 @@ test('inbox: the coach menu replaces the own menu by itself; facts stay; repeat 
   expect(await raw(m, 'eat_' + D.t), 'eaten list unchanged').toBe(k0.eat);
   expect(names(await m.store('mpd_me_' + D.w))).toEqual(['Вівсянка', 'Курка', 'Риба']);
   const fxT = JSON.parse(await raw(m, 'fx_' + D.t));
-  expect(names([{ i: fxT.m[0] }]), 'eaten meal 0 kept as eaten').toEqual(['Сирники']);
+  // today (owner 13.12, menu of the day = eaten): the coach menu replaces today's own menu, the written-in apple stays
+  expect(fxT.m[0], 'today: own menu not kept in fx_').toBeUndefined();
   expect(fxT.x.map(i => i[0]), 'written-in apple stays eaten').toEqual(['Яблуко']);
-  expect(await eatenOn(m, D.t), 'today eaten kcal unchanged').toBe(k0.t);
+  const cmK = (await m.store('mpd_me_' + D.w)).reduce((a, x) => a + x.i.reduce((b, i) => b + i[1] * i[2] / 100, 0), 0);
+  expect(Math.abs(await eatenOn(m, D.t) - Math.round(cmK + 78)), 'today = coach menu of today + apple').toBeLessThanOrEqual(2);
   expect(await eatenOn(m, D.y), 'yesterday eaten kcal unchanged').toBe(k0.y);
 
   // tap → own nutrition with the coach menu; the old menu can be brought back («Повернути»)
