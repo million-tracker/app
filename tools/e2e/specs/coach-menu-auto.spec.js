@@ -298,3 +298,27 @@ test('ru texts; saved notices; broken mpa', async ({ phone }) => {
   expect(await m.evaluate(() => !!document.querySelector('#view .fhd, #view .tlm, #view .fgft, #view [data-a=fmenu]'))).toBe(true);
   expect(m.errs).toEqual([]);
 });
+
+test('menu taken in an older app version (hash in seen, no mpa) and edited: the same link after the update keeps the edits', async ({ phone, api }) => {
+  test.setTimeout(180000);
+  api.noInbox = true;
+  const c = await phone({ first: 'Андрій', coach: true, ls: { ...clients('Ліна'), ...clientMenu('Ліна', 'Сушка') } });
+  await c.open();
+  expect(await sendMenu(c, 'Ліна'), 'link way').toBe(true);
+  const link = await c.lastLink();
+  // the hash of this link as the app keeps it in seen (taken from a phone that opened it)
+  const t0 = await phone({ first: 'Тест', un: 'hash_mn' });
+  await t0.open(link); await t0.waitForTimeout(1200);
+  const h = JSON.parse(await raw(t0, 'seen'))[0];
+  expect(h).toBeTruthy();
+  // state left by «Зробити моїм планом харчування» (mpacc) of the older app, then an edit by the client
+  const meals = [{ n: 'Сніданок', i: [['Тофу', 100, 300, 12, 6, 60]] }, { n: 'Обід', i: [['Курка', 200, 165, 31, 4, 0]] }];
+  const ls = { tb_mpfx: '1', 'cs:seen': JSON.stringify([h]), 'cs:mpm_me': JSON.stringify({ id: 'me', name: 'Сушка', from: 'Андрій', t: { k: 2000, p: 150, f: 60, c: 200 } }) };
+  for (let i = 0; i < 7; i++) ls['cs:mpd_me_' + i] = JSON.stringify(meals);
+  const m = await phone({ first: 'Ліна', un: 'lina_old', ls });
+  await m.open(link); await m.waitForTimeout(1200);
+  expect((await m.store('mpd_me_0'))[0].i[0][0], 'edit of the menu taken in the older app kept').toBe('Тофу');
+  expect(await m.evaluate(() => !!document.querySelector('#view .tlm')), 'link opens Nutrition').toBe(true);
+  expect(m.errs).toEqual([]);
+  expect(t0.errs).toEqual([]);
+});
