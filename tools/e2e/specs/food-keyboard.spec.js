@@ -4,7 +4,8 @@
 const { test, expect } = require('../fixtures');
 const H = require('../helpers');
 
-const ADD = { uk: 'Додати в меню', ru: 'Добавить в меню', en: 'Add to menu' };
+// today's meal: «+ Продукт» changes only today (fx_, owner 13.12 «меню дня = з’їдено»), so the main action reads «Додати», not «Додати в меню»
+const ADD = { uk: 'Додати', ru: 'Добавить', en: 'Add' };
 const PCS = { uk: 'шт', ru: 'шт', en: 'pcs' };
 const SHOT = process.env.FOODKB_SHOTS;
 

@@ -3,7 +3,7 @@
 Shared nodes and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/nutrition.md`. Full bug history: PROJECT.md (api).
 
 ## Карта кода
-- Экран: `FN`/`FNW()`/`Au`, шапка `FHd`/`FHQ`, неделя `FWk`, карточка дня `FBx`/`Fh`, приёмы лентой (`.tlm`, кружок `.tld` — ПОСЛЕДНИЙ ребёнок статьи, `mpeat f:1`, `.mcol`), `.fadr` («+ Поза меню» `fadd 99`, «+ Прийом» `mpaddmeal`), календарь `MCal`/`mcd`, плитки `GFT`, справка `ci.food`.
+- Экран: `FN`/`FNW()`/`Au`, шапка `FHd`/`FHQ`, неделя `FWk`, карточка дня `FBx`/`Fh`, приёмы лентой (`.tlm`, точка ленты `.tld` — пустой `<span>`, ПОСЛЕДНИЙ ребёнок статьи, без нажатия с 13.12; `.mcol`), `.fadr` («+ Поза меню» `fadd 99`, «+ Прийом» `mpaddmeal`), календарь `MCal`/`mcd`, плитки `GFT`, справка `ci.food`.
 - Расчёт: `Sc` (Миффлин + шаги + силовые MET + кардио, TDEE ≤ 2,4 × BMR) → `sd` → `Mz(t, ккал)`; `Ih`, `mpauto`. Коэффициенты не дублировать.
 - Продукты `pe` (только дописывать в конец — индексы стабильны), блюда `Qo` (название ≤30, рецепт ≤160 на язык), лимиты порций `CAPF`, исключения `ed`, ЖКТ `nd` (`FVd` — киви при запорах), `cgi`, `Ol()`, подсказки `qh()`.
 - Свой продукт `pd()`/`mycsave`/`mck`/`fk`, исправление названий `zo()`/`Cu()`, проверка Б+Ж+В `uc`, фото этикетки `rd("f")`/`rd("my")`, `bclbl`/`LbP`/`LbI` → `/api/foods/label`, `bclq`/`Sd.lblinfo`, `#fhint`.
@@ -14,15 +14,15 @@ Shared nodes and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/nut
 - Own screen (`FNW()`: tab food, `o.msel==="me"`, not «Скласти меню»): no logo (`body.fnew` hides `.brandbar`), header `FHd(title)` (day title «Четвер · сьогодні» or «Харчування») + «Підказки» pill (`FHQ()`, inside `.fhd`).
 - Under the header the week strip `FWk(e)` (7 chips `.fwd`: weekday, date, eaten kcal or dim planned kcal, colour `Su` = calendar legend, tap `mcd`), then day card `FBx(label, eaten, norm, right, warn)` (from `Fh`): «З’їдено» / kcal / «/ norm ккал»,
   «✓ u / h», kcal bar + Б/Ж/В (under 90 % accent, ±10 % good, over 110 % red; menu-vs-norm warning only when off > 10 %); future days without tracking: «Меню на день» with plan totals.
-  «З’їдено» counts a meal's own products once it is marked eaten (circle `.tld`) + products written in by the user (below); «0 / 1» = eaten meals / meals of the day.
+  «З’їдено» = the menu of the shown day (today / past) with that day's edits (`fx_`), section «Меню дня = з’їдено» below; «2 / 2» = meals with products / meals of the day.
 - Row `.fadr`: «+ Поза меню» (`fadd 99`, days with tracking) and «+ Прийом» (`mpaddmeal`); no big «+ Прийом їжі» / bottom off-menu button on this screen.
 - Meals = timeline (`.stack.tls`, `.tlm`): circle `.tld` = one-tap eaten (`mpeat f:1`), LAST child of the article (drag compaction `.dgfoc .dgbox>.dgit>*:not(:first-child)` keeps only `.meal-h`).
   Chevron `.mcol` stays; `.meal-h` and `.msrow` are `mcol` too with `onclick=""` (iOS). Kcal right of the title, products wrap fully; product kcal plain accent text (owner 04.12); row `li.fedit` is the tap target; footer `.tlf`: Б·Ж·В, «лише цей день», grip ⠿ (`.dgh`).
   Expanded meals keep list, ✓/✕, «+ Продукт», «⇄ Замінити прийом». КБЖВ as a right-hand column was reverted by the owner 04.12 («Верни предыдущий дизайн кбжв») — don't bring it back.
 - Order (`Au`, `FN`): header → week/day card → meals → copy/clear → «Продукти на день» → note → `.fbot`: demo strip `cs()`, calendar (`MCal`, `CAL`; `.fmc.fmw` hides the week grid while collapsed: month header, «Показати весь місяць», legend stay),
   tiles «Розрахувати КБЖВ» / «Скласти меню» (`GFT`, no `qbg`) → water → «Надіслати меню тренеру». `mcd` scrolls to top. Client menus (coach) keep the old order and the logo.
-- Help `ci.food` (uk/ru/en) describes week, circle, tap-to-collapse; not opened by itself on the first visit (`Pd`: no `o._ah` for food); the pill opens it when hints are on (`help`).
-- Old layout (03.12): «З’їдено сьогодні» (`Fh`) had «+ Додати з’їдене поза меню» at its bottom (`.eatbox .fxadd`). Collapsed meal: `.msrow` product list + «✓ З’їдено» (`.mqe`, `mpeat f:1`); `-webkit-line-clamp:2` (one-line ellipsis cut on iPhone); the small `.mchk` is gone.
+- Help `ci.food` (uk/ru/en) describes week, «menu of today and past days = eaten, nothing to mark» (13.12, was: circle), tap-to-collapse; not opened by itself on the first visit (`Pd`: no `o._ah` for food); the pill opens it when hints are on (`help`).
+- Old layout (03.12): «З’їдено сьогодні» (`Fh`) had «+ Додати з’їдене поза меню» at its bottom (`.eatbox .fxadd`). Collapsed meal: `.msrow` product list (the «✓ З’їдено» `.mqe` removed 13.12); `-webkit-line-clamp:2` (one-line ellipsis cut on iPhone); the small `.mchk` is gone.
 
 ## Recipe line only while the meal is that dish (owner 11.12, «Продукты которые вписываются пользователем должны отображаться»)
 Generated meal keeps the recipe in `m.r` (🍳 `.mhow`); a recipe sentence shows once a day (`RH`). `MrOk(m)`: dish found by recipe text in `Qo`; line shown only when ≥ half of the meal products (or dish products, fewer of the two) belong to the dish (names ru/uk/en from `pe`).
@@ -44,7 +44,7 @@ Check «Білків, жирів і вуглеводів разом більше
 `data-kbmain` mechanism: `workout.md` («Main button above the keyboard»). Used: product sheet `dc` (`fsave`: «Додати в меню» / «Додати» / «Зберегти»), «Свій продукт» `pd` (`mycsave`, «Додати»), client menu `Bu` (`mpcreatec`).
 Pieces ≤1000 (was capped at 30 by `Ko`); > 5000 g at a time refused: «Не більше 5000 г продукту за раз.». Test `tools/e2e/specs/food-keyboard.spec.js`.
 
-## Written-in products are eaten at once (owner 12.12)
+## Written-in products are eaten at once (owner 12.12; since 13.12 the whole menu of the day counts — see «Меню дня = з’їдено», the circle parts below are history)
 A product the user adds himself with «+ Продукт» in a meal of the own menu (`fsave`, new item) is stamped with the date of the shown day: item `[8]` = «YYYY-MM-DD»
 (`FAd(e)`: own menu `id==="me"` only, never a client menu; selected day = `o.fcal.sel` of this weekday, else this week's date of `o.mday`; `FAm` pads `[6]`,`[7]` with 0).
 - Counted as eaten on that date without the circle (`FAk(item, d)`: stamp === d and d ≤ today); menu products (generated, from the coach, older items without a stamp) still need the circle.
@@ -58,6 +58,14 @@ A product the user adds himself with «+ Продукт» in a meal of the own m
 - Client menu at the coach: no stamps (`FAd` null), no «З’їдено» (`Fh` only `who==null`); a received menu `mc()` keeps item fields 0–7 only, so stamps never travel.
 Test: `tools/e2e/specs/food-own-products.spec.js` («written-in products …»).
 
+## Меню дня = з’їдено (owner 13.12, «Убрать отметку съедено/не съедено»)
+- No marks in own «Харчування»: the circle `.tld` is a plain timeline dot, «✓ З’їдено» / ✕ (`mpeat`, `.eatseg`, `.mqe`), product ✓ `.fae`, classes `.meal.eaten/.uneaten`, onboarding step `eat` and `bh()` (coach event `k:"f"` «ate all meals») are removed. Don't bring back.
+- Today and past days: the menu of the day (`FXm` with `fx_<d>`) is what was eaten — `FEl`/`FEn`/`FXt` → `eatt_<d>` (`v:2` = counted by the new rule) → week strip, calendar, home tile, `MetaC`, `TipL`, coach snapshot `zc`. Future days are a plan (no `eatt_`) until the day comes.
+- Every edit of a today/past day changes only that date (`FXon` = `MDt()`: «+ Продукт», edit, ×, «⇄ Замінити прийом» → `fx_<d>`); future days of this week edit the weekly template.
+- Rule 1 (`FLg(d)`): a past day before the update date `tb_eat2` (set on the first start of this version with a filled menu; moves to today while there is no menu) that has old marks (`eat_`/`eatn_` non-empty or stored `eatt_.n>0`) keeps the old rule (marked meals + written-in products) → its total stays the same.
+  A past day without marks and without `eatt_.v` is counted by the new rule once on start (`Mu`, last 7 days) from the current template + `fx_` of that day (the template may differ from what it was then). Older days keep their stored `eatt_`. `eat_/eatn_` are never deleted.
+- Coach side: a client on an old version still sends marks-based totals; texts say «Рахується за меню клієнта на день з його правками». Test `tools/e2e/specs/food-menu-eaten.spec.js`.
+
 ## Coach menu arrives by itself and replaces the own menu (owner 12.12, «План тренера заменяет все свои планы: тренировок и питание»)
 - Coach: `mpsend` → `/api/mplan/put` (menu keeps `sid` = server id) → `IbS(who, "m"+id)` (inbox, api 13.12); `to:1` → sheet «Меню надіслано — з’явиться в клієнта…» + «Надіслати також посилання» (`ibshare`); else (old server answers 400, no inbox, no client match) the share dialog as before, no error.
   «Меню доставлено: <ім’я>» (`t:"mg"`, key `mg:<sid>`) from `/api/mplan/got` (`MnGot`, called by `PGt`; `got` comes from the inbox ack), only for menus sent after `tb_ntf0`; tap → client card.
@@ -66,8 +74,8 @@ Test: `tools/e2e/specs/food-own-products.spec.js` («written-in products …»).
 - Same menu again (link reopened, inbox repeat): accepted ids `MNA` (CloudStorage `mpa`, ≤60) → nothing replaced, client edits stay; a link already in `seen` counts as accepted too (menus taken with «Зробити моїм» in app versions before 13.12 have no `mpa`; QA 13.12: their edits were overwritten); an emptied/deleted own menu gets it again. New send = new id = replaces.
 - Several menus in the inbox at once (client did not open Million between two sends): `IbG` applies only the newest (`at`, then the later entry), the older ones are acked and go to `MNA` + `seen` (their link later changes nothing) → one card.
   A new menu closes the older «Нове меню» cards (`x`), so only the newest stays.
-- Replacement keeps facts (`MnFix`, last 7 days): eaten meals → `fx_<d>.m[i]` = the eaten products (or `fx.x` when the coach day has fewer meals), written-in products `[8]` of not-eaten meals → `fx.x` today / `fx.m[i]` on past days;
-  today's overrides of not-eaten meals dropped; `fx_` of future dates deleted (`MnFxF`, keys from `getKeys` + packed `he`). `eat_/eatn_/eatt_` untouched. Older past days keep their stored `eatt_` totals (their detail view shows the new template, as after any menu change).
+- Replacement keeps facts (`MnFix`, last 7 days): past days without old marks (`!FLg`, 13.12): their total is stored first (`FXt`) and the whole old menu of the day goes to `fx_<d>.m[i]` (empty meals → `[]`), so the past day keeps what was eaten; legacy days (old marks): eaten meals → `fx_<d>.m[i]` = the eaten products (or `fx.x` when the coach day has fewer meals), written-in products `[8]` of not-eaten meals → `fx.x` today / `fx.m[i]` on past days;
+  today (13.12, menu of the day = eaten): all today's own overrides dropped, the coach menu counts for today, only written-in products stay; `fx_` of future dates deleted (`MnFxF`, keys from `getKeys` + packed `he`). `eat_/eatn_/eatt_` untouched. Older past days keep their stored `eatt_` totals (their detail view shows the new template, as after any menu change).
 - The previous own menu (filled, no `from`) → `tb_mpprev_me` (`{t, d, name, from, c:1}`); a coach menu replaced by a new coach menu (today or another day) leaves `tb_mpprev_me` as it is (the client's own menu stays for «Повернути») and the card has no «Замінено ваше меню» line; banner «Меню тренера замінило ваше меню. Ваше попереднє меню збережено — його можна повернути.» + «Повернути» (`mpundo` restores name/from, keeps today's eaten list) / × (`mpkeep`).
 - One-time rescale `MSc` on start (`tb_mpfx`) never touches a coach menu (`from`). Isolation: only `o.mp.me` changes; client menus of a coach (`o.mp.list`, `who`) are never replaced.
 Test: `tools/e2e/specs/coach-menu-auto.spec.js` (mock inbox supports `m`, `api.noMenuInbox` = server before 13.12).

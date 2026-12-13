@@ -114,25 +114,17 @@ for (const lang of ['uk', 'ru', 'en']) test(`food buttons do not move the meal (
   await p.act('tab', 'food'); await H.W(p, 800);
   const meal = '#view .tlm';
   expect(await p.locator(meal).count()).toBeGreaterThanOrEqual(3);
-  const circle = () => p.locator(meal).nth(1).locator('.tld').getAttribute('aria-pressed');
-  // circle «eaten» on, then off (meal 2)
+  // owner 13.12: no «eaten» circle / «✓ З’їдено» any more — the meal opens and closes by its header and row
+  expect(await p.locator('#view [data-a=mpeat], #view .tld[aria-pressed]').count()).toBe(0);
   await place(p, meal, 1, 260);
-  still(await press(p, meal, 1, () => p.locator(meal).nth(1).locator('.tld').tap()), 'meal eaten');
-  expect(await circle()).toBe('true');
-  await H.W(p, 300);
-  still(await press(p, meal, 1, () => p.locator(meal).nth(1).locator('.tld').tap()), 'meal not eaten');
-  expect(await circle()).toBe('false');
-  await H.W(p, 300);
-  // open the meal by its header
   still(await press(p, meal, 1, () => p.locator(meal).nth(1).locator('.meal-h').tap()), 'meal opened');
   await expect(p.locator(meal).nth(1).locator('[data-a=fadd]')).toBeVisible();
   await H.W(p, 300);
-  // «✓ З’їдено» of the open meal, then the circle back off
-  still(await press(p, meal, 1, () => p.locator(meal).nth(1).locator('[data-a=mpeat][data-x="1:1"]:not(.tld)').tap()), 'open meal eaten');
-  expect(await circle()).toBe('true');
+  still(await press(p, meal, 1, () => p.locator(meal).nth(1).locator('.meal-h').tap()), 'meal closed');
+  await expect(p.locator(meal).nth(1).locator('[data-a=fadd]')).toBeHidden();
   await H.W(p, 300);
-  still(await press(p, meal, 1, () => p.locator(meal).nth(1).locator('.tld').tap()), 'open meal not eaten');
-  expect(await circle()).toBe('false');
+  still(await press(p, meal, 1, () => p.locator(meal).nth(1).locator('.msrow').tap()), 'meal opened by its row');
+  await expect(p.locator(meal).nth(1).locator('[data-a=fadd]')).toBeVisible();
   await H.W(p, 300);
   // «+ Продукт» → product sheet → save: after the sheet closes the meal is where it was before
   await place(p, meal, 1, 260);
