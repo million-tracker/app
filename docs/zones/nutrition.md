@@ -21,7 +21,7 @@ Shared nodes and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/nut
   Expanded meals keep list, ✓/✕, «+ Продукт», «⇄ Замінити прийом». КБЖВ as a right-hand column was reverted by the owner 04.12 («Верни предыдущий дизайн кбжв») — don't bring it back.
 - Order (`Au`, `FN`): header → week/day card → meals → copy/clear → «Продукти на день» → note → `.fbot`: demo strip `cs()`, calendar (`MCal`, `CAL`; `.fmc.fmw` hides the week grid while collapsed: month header, «Показати весь місяць», legend stay),
   tiles «Розрахувати КБЖВ» / «Скласти меню» (`GFT`, no `qbg`) → water → «Надіслати меню тренеру». `mcd` scrolls to top. Client menus (coach) keep the old order and the logo.
-- Help `ci.food` (uk/ru/en) describes week, circle, tap-to-collapse; not opened by itself on the first visit (`Pd`: no `o._ah` for food); the pill opens it when hints are on (`help`).
+- Help `ci.food` (uk/ru/en) describes week, «menu of today and past days = eaten, nothing to mark» (13.12, was: circle), tap-to-collapse; not opened by itself on the first visit (`Pd`: no `o._ah` for food); the pill opens it when hints are on (`help`).
 - Old layout (03.12): «З’їдено сьогодні» (`Fh`) had «+ Додати з’їдене поза меню» at its bottom (`.eatbox .fxadd`). Collapsed meal: `.msrow` product list (the «✓ З’їдено» `.mqe` removed 13.12); `-webkit-line-clamp:2` (one-line ellipsis cut on iPhone); the small `.mchk` is gone.
 
 ## Recipe line only while the meal is that dish (owner 11.12, «Продукты которые вписываются пользователем должны отображаться»)
