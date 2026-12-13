@@ -151,12 +151,83 @@ test('inbox: the coach menu replaces the own menu by itself; facts stay; repeat 
   await relaunch(m);
   expect((await m.store('mpm_me')).name).toBe('Маса');
   expect((await m.store('mpd_me_' + D.w))[2].i[0][0]).toBe('Риба');
-  expect((await notices(m)).join('\n')).toMatch(/Замінено ваше меню «Сушка»/);
+  // a coach menu replaced by a coach menu: no «Замінено ваше меню», the older card is closed
+  const N2 = await notices(m);
+  expect(N2.filter(x => /Нове меню від тренера/.test(x)).length, 'one menu card').toBe(1);
+  expect(N2.join('\n')).toMatch(/«Маса»/);
+  expect(N2.join('\n')).not.toMatch(/Замінено ваше меню/);
 
-  // «Повернути» brings back the menu that was there before the last coach menu
+  // «Повернути» brings back the client's own menu, not the previous coach menu
+  await m.act('tab', 'food'); await m.waitForTimeout(400);
+  expect(await m.txt('#view')).toMatch(/Меню тренера замінило ваше меню/);
+  await m.act('mpundo'); await m.waitForTimeout(300);
+  expect((await m.store('mpm_me')).name).toBe('Моє меню');
+  expect((await m.store('mpm_me')).from, 'own menu again').toBeFalsy();
+
+  expect(c.errs).toEqual([]);
+  expect(m.errs).toEqual([]);
+  expect(api.log.filter(x => x.st >= 400), 'server errors').toEqual([]);
+});
+
+test('two coach menus in the inbox: only the newest applies, one card; next day a newer one keeps the own menu for «Повернути»', async ({ phone, api }) => {
+  test.setTimeout(240000);
+  const c = await phone({ first: 'Андрій', coach: true, ls: { ...clients('Ліна'), ...clientMenu('Ліна', 'Сушка') } });
+  await c.open();
+  const D = ownMenu();
+  const m = await phone({ first: 'Ліна', un: 'lina_mn', ls: D.ls });
+  await m.open();
+  await access(c, m, 'Ліна');
+  const send = async (name, kcal) => {
+    await c.evaluate(L => { for (const k in L) localStorage.setItem(k, L[k]); }, clientMenu('Ліна', name, kcal));
+    await relaunch(c);
+    expect(await sendMenu(c, 'Ліна'), 'delivered by the server').toBe(false);
+    await c.act('close');
+    return (await c.store('mpm_mc1')).sid;
+  };
+  // two sends while the client has not opened Million
+  const s1 = await send('Сушка', 300), s2 = await send('Маса', 350);
+  expect(s1).not.toBe(s2);
+  expect(api.kv.get('ib:' + m.uid).map(x => x.id)).toEqual(['m' + s1, 'm' + s2]);
+
+  await relaunch(m);
+  let me = await m.store('mpm_me');
+  expect(me.name, 'newest menu applied').toBe('Маса');
+  expect(me.mid).toBe(s2);
+  expect(api.kv.get('ib:' + m.uid), 'both acked').toEqual([]);
+  const mpa = JSON.parse(await raw(m, 'mpa'));
+  expect(mpa).toEqual(expect.arrayContaining([s1, s2]));
+  let N = await notices(m);
+  expect(N.filter(x => /Нове меню від тренера/.test(x)).length, 'one card').toBe(1);
+  expect(N.join('\n')).toMatch(/«Маса»/);
+  expect(N.join('\n')).toMatch(/Замінено ваше меню «Моє меню»/);
+  expect(N.join('\n')).not.toMatch(BAD);
+  let prev = JSON.parse(await m.evaluate(() => localStorage.getItem('tb_mpprev_me')));
+  expect(prev.name, '«Повернути» keeps the own menu').toBe('Моє меню');
+  await m.screenshot({ path: SHOTS + '/07-dva-menu-odna-kartka.png' });
+
+  // the older menu by its link later: already accepted, nothing replaced
+  await m.open('m' + s1); await m.waitForTimeout(900);
+  expect((await m.store('mpm_me')).name, 'older link does not override').toBe('Маса');
+
+  // next day: a newer coach menu over the coach menu
+  const s3 = await send('Рельеф', 320);
+  await m.clock.install({ time: new Date(Date.now() + 864e5) });
+  await relaunch(m);
+  me = await m.store('mpm_me');
+  expect(me.name).toBe('Рельеф');
+  N = await notices(m);
+  expect(N.filter(x => /Нове меню від тренера/.test(x)).length, 'one card').toBe(1);
+  expect(N.join('\n')).toMatch(/«Рельеф»/);
+  expect(N.join('\n'), 'coach menu replaced by a coach menu: no «Замінено»').not.toMatch(/Замінено ваше меню/);
+  prev = JSON.parse(await m.evaluate(() => localStorage.getItem('tb_mpprev_me')));
+  expect(prev.name, 'still the own menu').toBe('Моє меню');
   await m.act('tab', 'food'); await m.waitForTimeout(400);
   await m.act('mpundo'); await m.waitForTimeout(300);
-  expect((await m.store('mpm_me')).name).toBe('Сушка');
+  me = await m.store('mpm_me');
+  expect(me.name, '«Повернути» returns the own menu').toBe('Моє меню');
+  expect(me.from).toBeFalsy();
+  expect(names(await m.store('mpd_me_' + wd(KD(1))))[0]).toBe('Сирники');
+  expect(s3).toBeTruthy();
 
   expect(c.errs).toEqual([]);
   expect(m.errs).toEqual([]);
