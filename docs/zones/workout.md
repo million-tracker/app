@@ -28,6 +28,12 @@ Owner: «Программа не должна сама менять план, к
 - Replacing (`$c`, «Замінити»): new exercise takes the old one's slot (`sj`; after done sets it is linked right after), remaining sets keep planned reps, weight 0 (own plans: own history). Finished workout keeps `p0`.
   Each replacement in `act.sw` [[old, new]] (history `sw`; report side: `coach-client.md`).
 
+## Set types in a coach plan are the coach's (owner 30.11, #195; 13.12)
+In a workout from a coach plan (`o.act.from`) the client never changes a set type: `srt`/`wu`/`apswu` (and `pswu` in a received plan) show `TyL()`;
+the «✏️ Змінити підхід» sheet (`setc`, from «💬 Коментар до підходу» `.wscl` and done set chips `dr()`) has no Р / П / робочий segment `#setK` (the line «Робочий підхід N» stays),
+`setcSave` keeps `e[3]`; `log`/`sround` save the type of the coach's slot (`TyP(act, x, n, wu)`), not the draft. Weight, reps, comment, delete — as before; `sdup` copies a set with its type, `sadd` adds a working set.
+Own plans and workouts without a plan keep the segment. Test `tools/e2e/specs/set-type-coach.spec.js`.
+
 ## Superset → tri-set → quad set (owner 04.12)
 `pss` (editor) / `ass` (workout) link the next exercise; up to 4 (`Sr=4`, toast «В суперсете может быть не больше 4 упражнений»). `SsN(n)` = «Суперсет» / «Трисет» / «Квадросет» (en «Tri-set» / «Quad set»), used in `Ni`/`Bi`, `Dr`, the card.
 Data unchanged (`ss` / `[3]===1` in links). Replaced after a round (Н2): `$c` links the new one right after the old, `act.rj[new] = old` (history `rj`); `SsJ(ids, rj)` makes slots so the group keeps its size; used by `Mp`, history,
@@ -106,4 +112,4 @@ Regression test for any button (workout, «Харчування», tab switch; f
   keyboard «Ввід» skips `.nmf` via `isTa` / `ent`). `TypFx` runs while one line. Search fields stay inputs. Limits: products 100 (server `cleanFood`), own exercises 80, day names 60, client names 30.
 
 ## Tests
-`tools/e2e/specs/workout.spec.js`, `superset-swap.spec.js`, `comment-side.spec.js`, `exercise-info.spec.js`, `workout-next-exercise.spec.js`, `workout-no-jitter.spec.js`, `no-jump.spec.js`, keyboard specs above.
+`tools/e2e/specs/workout.spec.js`, `superset-swap.spec.js`, `set-type-coach.spec.js`, `comment-side.spec.js`, `exercise-info.spec.js`, `workout-next-exercise.spec.js`, `workout-no-jitter.spec.js`, `no-jump.spec.js`, keyboard specs above.
