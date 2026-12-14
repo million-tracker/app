@@ -105,6 +105,14 @@ A set tap (`sck`, `log`, `sround` set `o._keep`) keeps the open card at the same
 (+≈50 px) no longer pushes it down. Test: `tools/e2e/specs/workout-no-jitter.spec.js`.
 Regression test for any button (workout, «Харчування», tab switch; frames ±2 px, scrollY without bounce): `tools/e2e/specs/no-jump.spec.js`.
 
+## Set rows keep their place (bug 14.12, owner)
+Coach plan Р 40×12 · П 80×10 · 1 100×10: ✓ on the 3rd row moved it to the top (1 · Р · П) — the card (`Ap`) drew done sets first, pending after.
+Now `o.act.so[x]` = screen rows of the done sets (in logged order), pending rows fill the free rows in order (`SoL` builds the screen order and repairs
+the list if sets were added elsewhere, `SoF` = free rows above, `SoS` = shift). Only the screen order changes: `o.act.sets` stays in logged order,
+plan slots `o.act.plan[].s` stay «done first, pending after» and every button keeps its logical index (`data-x="x:n"`, n < done = done set).
+`sck` (✓ and undo — the row stays where it was), `sdel`/`sundo` (`o._sdel.so`), `sdup` (copy right under the row) and `sadd` (new row at the end) keep the places;
+`log`/`sround` take the top free row. Test: `tools/e2e/specs/set-order.spec.js`.
+
 ## Field observers (shared node; general rule in CLAUDE.md)
 - `miFit`/`miAll` (set input width, hidden span `#misp`) and textarea auto-grow `G0`/`jd` run from a MutationObserver on `body`; both ignore mutations of `#misp`, `miFit` writes only on change, `jd` (height auto → px on every `textarea.cin`/`.nmf`) skips a textarea whose value and width did not change (`t._jv`). Bug 06.12: the plan editor scrolled by itself on iOS.
 - Names of any length (owner 03.12): name fields (`fn`/`mcn2`, `pname`, `newex`/`pnewex`/`gsown`/`gmown`/`asown`/`rnm`, `pcname`, `gcn_*`/`gmn_*`, `cln`/`clc`/`rcn`/`mcn`/`mwname`/`wwname`/`shn`/`gwho`/`pwhoname`, `mcp`, `cexx`, `input.cin`) stay `<input>` in templates;
