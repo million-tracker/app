@@ -68,7 +68,7 @@ Owner: «план автоматически принимается клиент
 No trial weights for a coach's client (owner 01.12): `Ec` (`lr=lq||(t.who?0:gTW…)`), `NcL`, `AutoW` skip `BwS`/`gTW` when `who` is set.
 
 ## Access chip, notifications, history without subscription
-- Client card header (`sn`) `ClAcc(t)` (owner 06.12): green «● Доступ відкрито · <updated>» (tap = «Оплата/Інше»); amber «● Немає доступу» + «📩 Запросити» (`shask`); `Pe[..].gone` → «Доступ закрито» + «Запросити».
+- Client card header (`sn`) `ClAcc(t)` (owner 06.12): green «● Доступ відкрито з <дата>» (tap = «Оплата/Інше»): the date is `t0` from `/api/share/get` (first opening, seconds; kept in `Pe[..].t0`), without `t0` (older server, unknown) just «Доступ відкрито»; never the snapshot time `snap.at` (owner 14.12: «19 ч назад» looked like the opening time; the update time stays in «Інше» → «оновлено …»); amber «● Немає доступу» + «📩 Запросити» (`shask`); `Pe[..].gone` → «Доступ закрито» + «Запросити».
 - Finished-workout event (`Kc`) and meals event go through queue `localStorage.tb_shq` (≤10, 3 days): `ShE(w)` on «Завершити» / plan done, sends after 0.6 s; `Es` sends with the snapshot (`ShP`: `text/plain`, `keepalive` while hidden),
   removes only after the server answers (`evr`); retried on hide / visible / load; server dedupes by workout id. `tb_sh` restored from `/api/status` `sh` unless closed (`tb_shx`). Subscription never blocks this.
 - History without subscription (owner 03.12): fully open when coach access is on (`HSh()` = `tb_sh.on`); otherwise `LK()` still shows workouts from a coach plan (`from`) to send «Надіслати звіт тренеру».

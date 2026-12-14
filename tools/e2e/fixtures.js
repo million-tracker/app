@@ -20,7 +20,7 @@ function mockApi() {
   let n = 0;
   const id = () => 'T' + String(++n).padStart(8, '0');
   const now = () => Math.floor(Date.now() / 1000);
-  const api = { kv, log, noInbox: false, noMenuInbox: false }; // noMenuInbox = server before api 12.12 (inbox only for s/x)
+  const api = { kv, log, noInbox: false, noMenuInbox: false, noT0: false }; // noT0 = server before api 14.12 (share/get without t0) // noMenuInbox = server before api 12.12 (inbox only for s/x)
   const handle = (p, body, uid) => {
     // username → account (like KV un:<username>, written by /api/status on the real server)
     try { const u = JSON.parse(new URLSearchParams(body.initData || '').get('user') || '{}'); if (u.username) kv.set('un:' + String(u.username).toLowerCase(), uid); } catch {}
@@ -54,8 +54,8 @@ function mockApi() {
       }
       case '/api/share/link': { const L = kv.get('lk:' + uid) || []; if (body.del) kv.set('lk:' + uid, L.filter(x => x !== body.tok)); else if (!L.includes(body.tok)) kv.set('lk:' + uid, L.concat(body.tok)); return { ok: true }; }
       case '/api/mplan/mine': return { list: [] };
-      case '/api/share/put': { let t = kv.get('sht-of:' + uid); if (!t) { t = 'S' + id(); kv.set('sht-of:' + uid, t); } kv.set('sht:' + t, { uid, at: Math.floor(Date.now() / 1000), snap: body.snap }); return body.ev ? { tok: t, evr: 1 } : { tok: t }; }
-      case '/api/share/get': { const v = kv.get('sht:' + body.tok); return v ? { snap: v.snap, at: v.at } : [404, { error: 'not found' }]; }
+      case '/api/share/put': { let t = kv.get('sht-of:' + uid); if (!t) { t = 'S' + id(); kv.set('sht-of:' + uid, t); } const t0 = (kv.get('sht:' + t) || {}).t0 || now(); kv.set('sht:' + t, { uid, at: now(), t0, snap: body.snap }); return body.ev ? { tok: t, evr: 1 } : { tok: t }; }
+      case '/api/share/get': { const v = kv.get('sht:' + body.tok); return v ? (api.noT0 ? { snap: v.snap, at: v.at } : { snap: v.snap, at: v.at, t0: v.t0 }) : [404, { error: 'not found' }]; }
       case '/api/coach/list': return { list: [] };
       case '/api/avatars': return {};
       case '/api/foods/list': return { v: 1, same: true };
