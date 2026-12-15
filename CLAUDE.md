@@ -31,7 +31,7 @@ How to work with departments:
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcoded in `index.html`, currently `const Hi="14.12 · 16:50"` (name may change after a rebuild — search for `a("версия")`).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcoded in `index.html`, currently `const Hi="15.12 · 19:52"` (name may change after a rebuild — search for `a("версия")`).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)
@@ -92,7 +92,7 @@ Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcode
 - **Isolation «Для себе / Для тренера»** (owner 01.12, two separate apps): the coach's weights never reach a client's program, a client's data never reaches the coach's own program or another client; programs, plans, menus,
   labs never move between the sections; a client without a name is a client (`who != null`); shared only the name catalogs (`coach-client.md`).
 - **Removed by the owner — don't bring back unasked:** barbell of the week, «Вісник тренера» (`VIS()`), corridor (postponed), orbit rings in the splash, pigtails on figures (#178), new menu AI-glass/HUD (#208), technique card on the home screen,
-  КБЖВ right-hand column in meals, barcode scanner, overhead press `ohp` / push press `pp`, «Додати / Не зараз» screen for coach plans.
+  КБЖВ right-hand column in meals, barcode scanner, overhead press `ohp` / push press `pp`, «Додати / Не зараз» screen for coach plans, auto-recalculated weight «N кг з боку» in exercise comments (15.12).
 
 ## Product policy (owner, 20.11)
 Million is (1) a smart, evidence-based navigator for the first workouts — it helps a beginner start safely and collect real statistics; it does not replace the person's own judgment or proper technique; and

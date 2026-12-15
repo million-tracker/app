@@ -79,7 +79,7 @@ How to keep them: a new rule or changed behaviour of a zone goes into its zone f
 | Removed exercises: overhead press and push press (owner 08.12) | `generator.md` «Removed exercises» + CLAUDE.md removed list |
 | Coach sees every ticked set of a client workout (owner 08.12) | `coach-client.md` «Report» |
 | The workout never fills a planned weight by itself (owner 08.12) | `workout.md` «The workout never fills a planned weight» |
-| Exercise comment: swap removes it, «N кг с боку» follows the weight (owner 09.12) | `workout.md` «Exercise comment and exercise card» |
+| Exercise comment: swap removes it, comment text never changed by the app (owner 15.12; «N кг с боку» recalculation removed) | `workout.md` «Exercise comment and exercise card» |
 | «Що працює · Де найважче · Кому обережно» in the exercise card (owner 09.12, for all users) | `workout.md` «Exercise comment and exercise card» |
 | Coach report: what counts as «Клієнт змінив ваш план», cardio as cardio (owner 09.12, Н3/Н4) | `coach-client.md` «Report» |
 | Shared-access report gets the coach plan only when it was trained from it (bug 09.12) | `coach-client.md` «Shared-access report…» |
