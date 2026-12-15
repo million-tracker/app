@@ -49,7 +49,8 @@ function mockApi() {
       case '/api/inbox/get': return { list: (kv.get('ib:' + uid) || []).filter(x => x.id[0] !== 'm' || body.m).map(x => { const o = { id: x.id, c: x.c, at: x.at }; const v = x.id[0] === 'm' && kv.get('mp:' + x.id.slice(1)); if (v) o.plan = v.plan; return o; }) };
       case '/api/inbox/ack': {
         const ids = (body.ids || []).map(String), L = kv.get('ib:' + uid) || [];
-        L.filter(x => ids.includes(x.id)).forEach(x => { const v = kv.get('mp:' + x.id.slice(1)); if (v && !v.got) v.got = now(); kv.set('rel:' + x.by + ':' + uid, 1); api.bot = api.bot || []; api.bot.push({ to: x.by, k: 'got', id: x.id }); });
+        const md = new Set(); // like the server (api 15.12): one «delivered» message per coach and kind per ack
+        L.filter(x => ids.includes(x.id)).forEach(x => { const v = kv.get('mp:' + x.id.slice(1)); if (v && !v.got) v.got = now(); kv.set('rel:' + x.by + ':' + uid, 1); const mk = x.by + (x.id[0] === 'm' ? 'm' : 'p'); if (md.has(mk)) return; md.add(mk); api.bot = api.bot || []; api.bot.push({ to: x.by, k: 'got', id: x.id }); });
         kv.set('ib:' + uid, L.filter(x => !ids.includes(x.id))); return { ok: true };
       }
       case '/api/share/link': { const L = kv.get('lk:' + uid) || []; if (body.del) kv.set('lk:' + uid, L.filter(x => x !== body.tok)); else if (!L.includes(body.tok)) kv.set('lk:' + uid, L.concat(body.tok)); return { ok: true }; }

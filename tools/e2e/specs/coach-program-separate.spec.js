@@ -1,6 +1,6 @@
 // Owner 15.12: «Составь программу … Каждую отправь отдельно. Клиенту.»
 // A «Million складе» program for a client the server can reach (coach access → inbox) goes out as one link + one bot message PER WORKOUT,
-// not one big link for the whole program; the client's app adds every workout by itself. Over 14 workouts or no inbox → one link as before.
+// not one big link for the whole program; the client's app adds every workout by itself. Over 10 workouts or no inbox → one link as before.
 const { test, expect, BAD } = require('../fixtures');
 const H = require('../helpers');
 
@@ -32,7 +32,7 @@ for (const lang of ['uk', 'ru', 'en']) {
 
     const n = await program(c, 'Максим', 3);
     expect(n, 'workouts in the program').toBeGreaterThan(1);
-    expect(n).toBeLessThanOrEqual(14);
+    expect(n).toBeLessThanOrEqual(10);
     const o0 = (await c.opened()).length;
     await c.act('gmake', 'send');
     await expect.poll(() => c.txt('#sheetBody'), { timeout: 30000 }).toMatch(/Million|Програма готова|Программа готова|Program ready/);
@@ -71,6 +71,14 @@ for (const lang of ['uk', 'ru', 'en']) {
     await m.act('ntopen', k); await m.waitForTimeout(500);
     expect(await m.txt('#sheetBody')).not.toMatch(BAD);
     await m.screenshot({ path: `/tmp/progsep/client-open-${lang}.png` });
+    expect((api.bot || []).filter(x => x.k === 'got').length, 'one «delivered» bot message to the coach').toBe(1);
+    // coach: ONE «План доставлено» card for the whole program, not one per workout
+    await m.act('close');
+    await relaunch(c);
+    const C = await c.evaluate(() => [...document.querySelectorAll('#view .ntc')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
+    expect(C.filter(t => /План доставлен|Plan delivered/.test(t)).length, 'one delivered card').toBe(1);
+    expect(C.join('\n')).toMatch(new RegExp(n + ' (трен\\.|workouts)'));
+    await c.screenshot({ path: `/tmp/progsep/coach-delivered-${lang}.png` });
     expect(c.errs).toEqual([]);
     expect(m.errs).toEqual([]);
     expect(api.log.filter(x => x.st >= 400), 'server errors').toEqual([]);
