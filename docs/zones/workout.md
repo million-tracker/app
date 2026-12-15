@@ -47,8 +47,8 @@ the report (`Qr` sends `j` = [[new, old]], `Yi`, `Ba`), snapshot (`h[6]`, `Al`) 
 
 ## Exercise comment and exercise card (owner 09.12)
 - Replacing in the editor (`prep` → `Zd`) deletes the exercise comment `c` and set comments; in the workout (`$c`) set comments of moved sets are cleared (coach comment `pc` not moved).
-  A comment with ONE «N кг с боку / сбоку / з кожного боку / на сторону / per side» follows the working weight when all working sets are equal (`SdW`): machine = w / 2, barbell («штанг»/barbell) = (w − 20) / 2.
-  Editor: `SdX` (writes `c`), `SdIn` while typing; workout: display only (`SdA`); `SdF`. Otherwise left as written. Test `tools/e2e/specs/comment-side.spec.js`.
+  The comment text is never changed by the app (owner 15.12: «убрать автоматическое исправление веса в комментарии»): «N кг з боку» stays as the coach wrote it in the editor and in the workout,
+  whatever the set weights (the 09.12 recalculation `SdF`/`SdX`/`SdIn`/`SdA` is removed). Test `tools/e2e/specs/comment-side.spec.js`.
 - «Що працює · Де найважче · Кому обережно»: `KbB(name, act)` after «Замінити / Техніка»: `KBM[id]` = [[muscles ru,uk,en],[hardest point ru,uk,en]] (103 ids of `xs`; `KbId` maps names), chips `Xu` touching the exercise (`JuB[place]` swap or `HMD` tip).
   Collapsed lines clamped, tap toggles `.kbo`, «Згорнути» `.kbcl`. Profile chips (`KbPr`: own `tb_gen`, else `tb_genp` `@me`; `c:<client>`; place from `home`) highlighted `.kbc` + line `.kbh` «краще замінити — <swap>» or `HMT`;
   equal lines share one row (owner 10.12). Source scripts: project `baza-znan/skripty/` (`kbm.js` → `KBM`). Test `tools/e2e/specs/exercise-info.spec.js`.
