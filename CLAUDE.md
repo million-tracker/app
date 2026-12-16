@@ -31,7 +31,7 @@ How to work with departments:
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcoded in `index.html`, currently `const Hi="16.12 · 19:48"` (name may change after a rebuild — search for `a("версия")`).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcoded in `index.html`, currently `const Hi="16.12 · 20:52"` (name may change after a rebuild — search for `a("версия")`).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)
@@ -85,6 +85,7 @@ Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcode
 | `.tpx`/`TypFx`/`mkfin`, темы `__tc`/`__tr`, `body.hnew`/`body.fnew` | общий вид | все экраны |
 
 ## General code rules
+- **Uncaught errors are reported to the server by themselves** (16.12): `ErR(m, s)` at the start of the main script (window `error` + `unhandledrejection`, boot failure) → `/api/err` after 3 s, text cleaned on the phone by `ErC` (links, non-Latin text, long numbers, e-mails, long quotes removed), plus `Hi`, screen `o.tab/Jt`, last button `__PD.a`, `Q`, platform; network errors (`cloud-read`, `api N`, fetch) are skipped; one error once a day per phone, ≤10 a day (`tb_errd`). Owner reads them with `/errors` in the bot. Want a caught error reported too → call `ErR(e.message, e.stack)` in its `catch`. Never put user data into an error message.
 - **Never reuse a top-level function name.** A second `function X` silently overrides the first (06.12: sheet `ShP` overrode the snapshot sender, now `ShPv`). Check with a duplicate scan.
 - **No DOM mutation loops.** A MutationObserver ignores its own writes and writes only on change (06.12: the plan editor scrolled by itself on iOS; `workout.md`).
 - **The app never edits a coach's program for a client** (owner 06.12: «Приложение не должно само вносить никаких правок в программу клиента, которую написал тренер. Приложение не участвует в процессах между тренером и клиентом»):
@@ -104,7 +105,7 @@ The app supports Russian, Ukrainian and English: main app `a()` (ru keys + `g.uk
 
 ## Privacy policy and the public sources page (owner 28.11)
 `privacy.html` (uk + en) must match what the app and the Worker really store and send. A new `/api/*` payload, KV key, longer TTL or a new kind of bot message → update sections 2–5 and 7 and the edition date.
-As of 28.11: coach access copy (`/api/share/put`, 120 days), tip line (`/api/tip`, ≤10 days), profile photos (`un:` 1 year, `avimg:` 3 days), shared food catalog (`/api/foods/add`), feedback, link plans/reports/menus (`/api/mplan/put`, 180 days).
+As of 28.11 (+16.12 error reports `/api/err`, 14 days, no ID): coach access copy (`/api/share/put`, 120 days), tip line (`/api/tip`, ≤10 days), profile photos (`un:` 1 year, `avimg:` 3 days), shared food catalog (`/api/foods/add`), feedback, link plans/reports/menus (`/api/mplan/put`, 180 days).
 Health marks and wellbeing answers stay on the device. `nauka.html` — public list of sources (uk + en, no code names), linked from privacy section 5; a new source goes into both #uk and #en.
 
 ## Screenshots of every change (mandatory)
