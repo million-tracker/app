@@ -31,8 +31,8 @@ async function drag(c, from, to) {
   await c.waitForTimeout(2500);
 }
 
-for (const lang of ['uk', 'ru', 'en']) {
-  test(`coach drags a missed and a today's workout, minimizes before the save finishes: both moves stay and reach the client (${lang})`, async ({ phone }) => {
+for (const [lang, other] of [['uk', 0], ['ru', 0], ['en', 0], ['uk', 1]]) {
+  test(`coach drags a missed and a today's workout, minimizes before the save finishes: both moves stay and reach the client (${lang})` + (other ? ', but another device of the coach saved a newer list meanwhile' : ''), async ({ phone }) => {
     test.setTimeout(240000);
     const D = [-2, 0, 2].map(day), TMR = day(1);
     test.skip([...D, TMR].some(d => d.slice(0, 7) !== D[1].slice(0, 7)), 'the days must be in this month\'s calendar');
@@ -62,6 +62,18 @@ for (const lang of ['uk', 'ru', 'en']) {
     expect(await coach()).toEqual(want);
     if (process.env.SHOT) await c.screenshot({ path: process.env.SHOT + '-' + lang + '-drag.png' });
 
+    if (other) {
+      // QA 16.12: Telegram Desktop of the same coach wrote a newer list to CloudStorage → it stays, the phone's unfinished copy does not overwrite it
+      const keys = await c.evaluate(() => Object.keys(localStorage).filter(k => /^cs:plans/.test(k)));
+      expect(keys, 'plans list in one CloudStorage key').toEqual(['cs:plans']);
+      await c.evaluate(() => { const L = JSON.parse(localStorage.getItem('cs:plans')); L.forEach(p => { if (p.who) p.name += ' ·D'; }); localStorage.setItem('cs:plans', JSON.stringify(L)); });
+      await relaunch(c);
+      const got = (await plans(c)).filter(p => p.who === 'Ан');
+      expect(got.every(p => / ·D$/.test(p.name)), 'the other device\'s list').toBe(true);
+      expect(await c.evaluate(() => localStorage.getItem('tb_bk_pt'))).toBeNull();
+      expect(c.errs).toEqual([]);
+      return;
+    }
     await relaunch(c);
     expect(await coach(), 'the moves survive a restart').toEqual(want);
     expect(await c.evaluate(() => Object.keys(localStorage).filter(k => /^cs:plans/.test(k)).map(k => localStorage.getItem(k)).join('')), 'and are written to CloudStorage again').toContain(TMR);
