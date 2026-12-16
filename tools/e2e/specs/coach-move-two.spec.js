@@ -22,8 +22,8 @@ async function move(c, id, date) {
   await c.act('psave'); await c.waitForTimeout(2000);
 }
 
-for (const lang of ['uk', 'ru', 'en']) {
-  test(`coach moves two workouts one onto the other's day: the client gets both moves (${lang})`, async ({ phone }) => {
+for (const [lang, own] of [['uk', 0], ['ru', 0], ['en', 0], ['uk', 1]]) {
+  test(`coach moves two workouts one onto the other's day: the client gets both moves (${lang})` + (own ? ', but Thu has her own plan' : ''), async ({ phone }) => {
     test.setTimeout(240000);
     const c = await phone({ first: 'Андрій', coach: true, lang, ls: clients('Ан') });
     await c.open();
@@ -41,6 +41,8 @@ for (const lang of ['uk', 'ru', 'en']) {
     }
     await relaunch(m);
     expect((await plans(m)).filter(p => p.wsid).map(p => p.date).sort()).toEqual(D);
+    // QA 16.12: her own plan on Thu blocks Wed → Thu, so Wed stays taken and Mon must stay too (not two workouts on Wed)
+    if (own) { await m.act('tab', 'train'); await H.makePlan(m, { name: 'Мій план', date: THU, ex: [{ n: LAT[lang], s: [[30, 10]] }] }); }
     await m.goto('https://million-tracker.github.io/__blank'); // the client is away while the coach moves both
 
     const cp = (await plans(c)).filter(p => p.who === 'Ан').sort((a, b) => a.date < b.date ? -1 : 1);
@@ -52,6 +54,12 @@ for (const lang of ['uk', 'ru', 'en']) {
 
     await relaunch(m); await m.waitForTimeout(1500);
     const got = (await plans(m)).filter(p => p.wsid);
+    if (own) {
+      expect(Object.fromEntries(got.map(p => [p.name, p.date])), 'blocked moves keep their days').toEqual({ 'Full A': D[0], 'Full B': D[1], 'Full C': D[2] });
+      expect((await plans(m)).find(p => p.name === 'Мій план').date).toBe(THU);
+      expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
+      return;
+    }
     expect(Object.fromEntries(got.map(p => [p.name, p.date])), 'the client has the coach\'s days').toEqual({ 'Full A': D[1], 'Full B': THU, 'Full C': D[2] });
     expect(got.some(p => p.cfd), 'no «you already have a plan that day»').toBe(false);
     expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
