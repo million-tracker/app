@@ -121,7 +121,7 @@ const test = base.test.extend({
           try { body = JSON.parse(q.postData() || '{}'); } catch {}
           let out = api.handle(p, body, uid), st = 200;
           if (Array.isArray(out)) [st, out] = out;
-          api.log.push({ uid, p, st });
+          api.log.push(body.fn ? { uid, p, st, fn: body.fn } : { uid, p, st });
           return r.fulfill({ status: st, body: JSON.stringify(out), headers: { 'content-type': 'application/json', 'access-control-allow-origin': ORIGIN } });
         }
         return r.abort();
