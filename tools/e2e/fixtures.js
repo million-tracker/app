@@ -31,7 +31,8 @@ function mockApi() {
       case '/api/mplan/put': { const i = id(); kv.set('mp:' + i, { by: uid, at: Math.floor(Date.now() / 1000), plan: body.plan }); return { id: i, at: Math.floor(Date.now() / 1000) }; }
       case '/api/mplan/upd': { const v = kv.get('mp:' + body.id); if (!v) return [404, { error: 'not found' }]; v.plan = body.plan; v.at++; return { ok: true, at: v.at }; }
       case '/api/mplan/get': { const v = kv.get('mp:' + body.id); return v ? { plan: v.plan, at: v.at, cc: true, ...(api.noInbox || v.by !== uid ? {} : { own: 1 }) } : [404, { error: 'not found' }]; }
-      case '/api/mplan/many': { (body.ids || []).forEach(i => { const v = kv.get('mp:' + i); if (v && v.by !== uid) { v.got = v.got || now(); kv.set('rel:' + v.by + ':' + uid, 1); } }); return { r: {}, cc: true }; }
+      // like the server: only plans with a newer version than the client's «since» come back (16.12: was always empty, so coach edits after sending were never tested)
+      case '/api/mplan/many': { const r = {}, since = body.since && typeof body.since === 'object' ? body.since : {}; (body.ids || []).forEach(i => { const v = kv.get('mp:' + i); if (v && v.by !== uid) { v.got = v.got || now(); kv.set('rel:' + v.by + ':' + uid, 1); } if (v && v.plan && v.plan.k === 'w' && (v.at || 0) > (+since[i] || 0)) r[i] = { at: v.at || 0, plan: v.plan }; }); return { r, cc: true }; }
       case '/api/mplan/got': { const g = {}; (body.ids || []).forEach(i => { const v = kv.get('mp:' + i); if (v && v.by === uid && v.got) g[i] = v.got; }); return { g }; }
       // inbox (protocol: /tmp/cc-inbox-protocol.md): the coach puts a sent link into the client's inbox, the client's app takes it on open
       case '/api/inbox/put': {
@@ -119,6 +120,7 @@ const test = base.test.extend({
         if (tg && u.includes('workers.dev')) {
           const q = r.request(); const p = new URL(u).pathname; let body = {};
           try { body = JSON.parse(q.postData() || '{}'); } catch {}
+          if (api.slow && api.slow[p]) await new Promise(f => setTimeout(f, api.slow[p])); // a slow network for one endpoint, e.g. { '/api/inbox/get': 1500 }
           let out = api.handle(p, body, uid), st = 200;
           if (Array.isArray(out)) [st, out] = out;
           api.log.push(body.fn ? { uid, p, st, fn: body.fn } : { uid, p, st });

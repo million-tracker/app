@@ -62,7 +62,9 @@ Owner: «план автоматически принимается клиент
 - New generator program (`gmake` / `gman`) removes future undone plans of earlier programs (`gen`) of the same client (case-insensitive, name from `CLn`).
 - Replaced sent plans: `PDel` adds ids to `del` of old links (client's `nc` removes them), `PDC` remembers per client (`tb_pdc`); next link (`GSP`, `wksend`) carries `del` (`PDCo`); `racw` → `RcD` removes them; `gu()` says how many. «Поиск планов» (`Ag`) skips them (`DXg`).
 - Client edits stay on the client: received plans have no `who`, so `Qs`/`/api/mplan/upd` never run; server accepts `upd` only from the author. Snapshot carries only date moves (`pm` → `PMc`, «Клієнт переніс з …»).
-  A coach update replaces the client's copy (`nc`); else the client's edits are kept (`ck`/`co`).
+  A coach update replaces the client's copy (`nc`); else the client's edits are kept. «Unchanged» = same `rh` (whole coach version: date, name, sets, comments); plans without `rh` (before 12.12) use `ck`, then `co` (sets only).
+  A coach move onto a day that another workout of the SAME update leaves is not a conflict (`NW` in `nc`: new coach dates of this link; bug 16.12 Mon→Wed + Wed→Thu kept Mon at the client, test `coach-move-two.spec.js`).
+  Bug 16.12: the check by `co` alone took a comment-only change as unchanged and remembered it (`ck`), so the client kept the old comments (test `coach-edit-after-send.spec.js`).
 - «Запланувати» in the client card → `clgenm` (generator side: `generator.md`).
 
 ## Weights in the coach's day editor (30.11)
