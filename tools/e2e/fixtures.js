@@ -58,6 +58,7 @@ function mockApi() {
       case '/api/mplan/mine': return { list: [] };
       case '/api/share/put': { let t = kv.get('sht-of:' + uid); if (!t) { t = 'S' + id(); kv.set('sht-of:' + uid, t); } const t0 = (kv.get('sht:' + t) || {}).t0 || now(); kv.set('sht:' + t, { uid, at: now(), t0, snap: body.snap }); return body.ev ? { tok: t, evr: 1 } : { tok: t }; }
       case '/api/share/get': { const v = kv.get('sht:' + body.tok); return v ? (api.noT0 ? { snap: v.snap, at: v.at } : { snap: v.snap, at: v.at, t0: v.t0 }) : [404, { error: 'not found' }]; }
+      case '/api/err': { if (api.noErr) return [404, { error: 'not found' }]; api.err = api.err || []; api.err.push(...(body.e || []).map(x => ({ ...x, _uid: uid, _init: !!body.initData }))); return { ok: true, n: (body.e || []).length }; }
       case '/api/coach/list': return { list: [] };
       case '/api/avatars': return {};
       case '/api/foods/list': return { v: 1, same: true };
