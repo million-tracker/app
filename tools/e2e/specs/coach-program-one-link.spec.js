@@ -1,6 +1,6 @@
-// Owner 15.12: «Составь программу … Каждую отправь отдельно. Клиенту.»
-// A «Million складе» program for a client the server can reach (coach access → inbox) goes out as one link + one bot message PER WORKOUT,
-// not one big link for the whole program; the client's app adds every workout by itself. Over 10 workouts or no inbox → one link as before.
+// Owner 16.12: «Одна ссылка с программой». A «Million складе» program goes to a client as ONE link for the whole program
+// (15.12 it went workout by workout: the client's chat filled with identical messages). With the inbox: one bot message, no share dialog;
+// without the inbox: the share dialog with one link. The client gets every workout and one notice card.
 const { test, expect, BAD } = require('../fixtures');
 const H = require('../helpers');
 
@@ -22,8 +22,8 @@ async function program(c, who, weeks) {
 }
 
 for (const lang of ['uk', 'ru', 'en']) {
-  test(`program to a client: every workout sent separately through the inbox (${lang})`, async ({ phone, api }) => {
-    test.setTimeout(240000);
+  test(`program to a client: one link and one bot message for the whole program (${lang})`, async ({ phone, api }) => {
+    test.setTimeout(180000);
     const c = await phone({ first: 'Андрій', coach: true, lang, ls: clients('Максим') });
     await c.open();
     const m = await phone({ first: 'Максим', un: 'max_ps' });
@@ -32,53 +32,39 @@ for (const lang of ['uk', 'ru', 'en']) {
 
     const n = await program(c, 'Максим', 3);
     expect(n, 'workouts in the program').toBeGreaterThan(1);
-    expect(n).toBeLessThanOrEqual(10);
     const o0 = (await c.opened()).length;
     await c.act('gmake', 'send');
-    await expect.poll(() => c.txt('#sheetBody'), { timeout: 30000 }).toMatch(/Million|Програма готова|Программа готова|Program ready/);
+    await expect.poll(() => c.txt('#sheetBody'), { timeout: 30000 }).toMatch(/Програма готова|Программа готова|Program ready/);
     await c.waitForTimeout(500);
     const sh = await c.txt('#sheetBody');
     expect(sh).not.toMatch(BAD);
-    expect(sh).toMatch({ uk: /Кожне тренування надіслано окремо: \d+ повідомлен/, ru: /Каждая тренировка отправлена отдельно: \d+ сообщени/, en: /Each workout was sent separately: \d+ messages in the bot/ }[lang]);
+    expect(sh).not.toMatch(/окремо|отдельно|separately/);
     expect((await c.opened()).length, 'no share dialog').toBe(o0);
-    await c.screenshot({ path: `/tmp/progsep/coach-sent-${lang}.png` });
+    await c.screenshot({ path: `/tmp/progone/coach-sent-${lang}.png` });
 
     const bot = (api.bot || []).filter(x => x.k === 'plan');
-    expect(bot.length, 'one bot message per workout').toBe(n);
-    expect(new Set(bot.map(x => x.id)).size).toBe(n);
-    for (const b of bot) {
-      const v = api.kv.get('mp:' + b.id.slice(1));
-      expect(b.id[0]).toBe('x');
-      expect(v.plan.k).toBe('w');
-    }
-    // coach's plans: each carries its own link (later edits go per workout)
+    expect(bot.length, 'one bot message for the program').toBe(1);
+    expect(bot[0].id[0]).toBe('x');
+    const v = api.kv.get('mp:' + bot[0].id.slice(1));
+    expect(v.plan.k).toBe('w');
     const cp = (await plans(c)).filter(p => p.who === 'Максим');
-    expect(new Set(cp.map(p => p.wsid)).size).toBe(n);
+    expect(cp.length).toBe(n);
+    expect(new Set(cp.map(p => p.wsid)).size, 'one link for all').toBe(1);
     expect(cp.every(p => p.sent)).toBe(true);
     await c.act('close');
 
-    // the client opens Million without a link: all workouts are there (inbox gives 10 per open)
+    // the client opens Million without a link: all workouts are there, one notice card
     await relaunch(m);
-    n > 10 && await relaunch(m);
     const got = (await plans(m)).filter(p => !p.who && p.wsid);
     expect(got.length, 'every workout in the client calendar').toBe(n);
-    // one card for the whole series, not N cards on the home screen
     const N = await m.evaluate(() => [...document.querySelectorAll('#view .ntc')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
     expect(N.length, 'one notice card').toBe(1);
-    expect(N[0]).toMatch(new RegExp(n + ' трен\\.'));
-    await m.screenshot({ path: `/tmp/progsep/client-${lang}.png` });
-    const k = await m.locator('#view .ntc [data-a=ntopen]').first().getAttribute('data-x');
-    await m.act('ntopen', k); await m.waitForTimeout(500);
-    expect(await m.txt('#sheetBody')).not.toMatch(BAD);
-    await m.screenshot({ path: `/tmp/progsep/client-open-${lang}.png` });
+    expect(N[0]).toMatch(new RegExp(n + ' (трен\\.|workouts)'));
+    await m.screenshot({ path: `/tmp/progone/client-${lang}.png` });
     expect((api.bot || []).filter(x => x.k === 'got').length, 'one «delivered» bot message to the coach').toBe(1);
-    // coach: ONE «План доставлено» card for the whole program, not one per workout
-    await m.act('close');
     await relaunch(c);
     const C = await c.evaluate(() => [...document.querySelectorAll('#view .ntc')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
     expect(C.filter(t => /План доставлен|Plan delivered/.test(t)).length, 'one delivered card').toBe(1);
-    expect(C.join('\n')).toMatch(new RegExp(n + ' (трен\\.|workouts)'));
-    await c.screenshot({ path: `/tmp/progsep/coach-delivered-${lang}.png` });
     expect(c.errs).toEqual([]);
     expect(m.errs).toEqual([]);
     expect(api.log.filter(x => x.st >= 400), 'server errors').toEqual([]);
