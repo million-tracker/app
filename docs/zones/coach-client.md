@@ -59,6 +59,7 @@ Owner: «план автоматически принимается клиент
 - Test `tools/e2e/specs/coach-inbox.spec.js`; mock server `/api/inbox/*` (`api.noInbox = true` = old server); older client apps (`phone({html})`) still press «Додати».
 
 ## Coach program for a client: replace, sync, client edits (01.12)
+- Moves survive a minimize (16.12): `nt.set("plans")` marks an unfinished CloudStorage write in `tb_bk_pt` ({u, at, h = hashes of the confirmed list and of earlier unfinished writes, n = hash of this write}, `PlW`); the next start of the same Telegram user within 3 days takes `tb_bk_plans` (`PlB`) and writes it again — only if CloudStorage still holds the last confirmed list (hash `h`) or is broken; a newer list from another device stays. The client's `nc` asks about not-done coach plans from the last 14 days (a missed workout moved forward reaches the client). Test `coach-drag-reload.spec.js`.
 - New generator program (`gmake` / `gman`) removes future undone plans of earlier programs (`gen`) of the same client (case-insensitive, name from `CLn`).
 - Replaced sent plans: `PDel` adds ids to `del` of old links (client's `nc` removes them), `PDC` remembers per client (`tb_pdc`); next link (`GSP`, `wksend`) carries `del` (`PDCo`); `racw` → `RcD` removes them; `gu()` says how many. «Поиск планов» (`Ag`) skips them (`DXg`).
 - Client edits stay on the client: received plans have no `who`, so `Qs`/`/api/mplan/upd` never run; server accepts `upd` only from the author. Snapshot carries only date moves (`pm` → `PMc`, «Клієнт переніс з …»).
