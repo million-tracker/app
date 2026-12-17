@@ -51,6 +51,11 @@ for (const [lang, ok, btn] of [['uk', 'Дякую! Тренер напише в�
     s = await state(p); expect(s.body).toContain(ok); expect(s.body).not.toContain(btn + '\n');
     expect(await p.acts('#sheetBody [data-a="cdsign"]')).toEqual([]);
     if (lang === 'uk') await p.screenshot({ path: '/tmp/coachlink/2-signed-uk.png' }).catch(() => {});
+    // «← Усі тренери» inside the card → the list; Back → the card again; Back → home
+    await p.locator('#sheetBody [data-a="cdback"]').click(); await p.waitForTimeout(400);
+    expect((await state(p)).body).toContain(OLA.n);
+    await back(p); await p.waitForTimeout(400);
+    expect((await state(p)).kind).toBe('cdp');
     await back(p); await p.waitForTimeout(400);
     s = await state(p); expect(s.open).toBe(false); expect(s.closed).toBe(0);
     expect(await p.locator('#view').innerText()).not.toMatch(BAD);
@@ -122,6 +127,8 @@ test('«Моя анкета»: number and the ready link to copy', async ({ phon
   expect(b).toContain('Номер анкети'); expect(b).toContain('№12');
   expect(b).toContain('https://t.me/set_tracker_bot/train?startapp=coach_12__ig_profile');
   expect((await p.acts('#sheetBody [data-a="cdcplnk"]')).length).toBe(1);
+  await p.locator('#sheetBody [data-a="cdcplnk"]').click(); await p.waitForTimeout(300);
+  expect(await p.locator('#sheetBody [data-a="cdcplnk"]').innerText()).toMatch(/Скопійовано|Виділено/);
   await p.locator('.colk').scrollIntoViewIfNeeded(); await p.screenshot({ path: '/tmp/coachlink/5-my-profile-link-uk.png' }).catch(() => {});
   // own card: no «Записатися»
   await p.act('cdopen', '7001'); await p.waitForTimeout(400);
