@@ -196,3 +196,23 @@ test('(г) a workout missed 20 days ago and moved by the coach to tomorrow reach
   expect((await recv(m)).find(p => p.name === 'Пропущене').date).toBe(day(1));
   expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
 });
+
+// QA 17.12 (app#344): the own link is stale (rv < crv: the copy already got a newer coach version by another link) →
+// its older date never comes back, and the stale version does not free the copy's day for another move of the same update.
+test('(д) a stale own link (rv < crv) does not roll the date back and does not free the day', async ({ phone }) => {
+  test.setTimeout(240000);
+  const { c, m, MON, THU } = await setup(phone, 'uk');
+  await away(m);
+  await patchClient(m, `if (p.name === 'Full B') { p.date = ${JSON.stringify(THU)}; p.crv = (p.crv || 1) + 100000; delete p.mv; }`);
+  await relaunch(m); await relaunch(m);
+  expect((await byName(m))['Full B'], 'the newer version date stays').toBe(THU);
+  // the coach moves A onto Thu in the same link: B (stale there, on Wed) must not free Thu
+  const [A] = await coachP(c);
+  await away(m);
+  await move(c, A.id, THU);
+  await relaunch(m); await relaunch(m);
+  const got = await byName(m);
+  expect(got['Full B'], 'B stays on Thu').toBe(THU);
+  expect(got['Full A'], 'Thu is taken by B: A stays').toBe(MON);
+  expect(m.errs).toEqual([]); expect(c.errs).toEqual([]);
+});
