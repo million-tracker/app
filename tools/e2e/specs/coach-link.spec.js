@@ -1,0 +1,130 @@
+// Owner 17.12: direct link from Instagram to a coach profile — ?startapp=coach_<profile №>__<label> (e.g. coach_12__ig_profile).
+// The app opens the public card at once (no catalog list under it), Telegram «Back» → home (the mini app stays open);
+// a bad / unknown / hidden number → home, no error. «Записатися» → /api/coach/sign → «Дякую! Тренер напише вам найближчим часом».
+// The label itself is written by the server from the signed initData (smoke test in api).
+const { test, expect, BAD } = require('../fixtures');
+const fs = require('fs'), path = require('path');
+// the parser itself, taken from index.html (the app's code lives in its own scope, not on window)
+const SRC = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
+const CoP = eval('(' + /const CoP=(t=>\{.*?\}),CoF=/.exec(SRC)[1] + ')');
+
+const until = () => Math.floor(Date.now() / 1000) + 30 * 864e2;
+const KATE = { id: '7001', pid: 12, n: 'Катерина Тренер', f: 'on', sp: ['fit'], exp: 5, pr: '2000 грн', ab: 'Силові тренування онлайн.', u: 'kate_coach', ph: '', ig: '', ls: [], cs: 0 };
+const OLA = { id: '7002', pid: 13, n: 'Ola NoUser', f: 'on', sp: ['fit'], exp: 2, pr: '', ab: '', u: '', ph: '+380501112233', ig: '', ls: [], cs: 0 };
+function withCoaches(api, { sign } = {}) {
+  const h0 = api.handle; api.sign = [];
+  api.handle = (p, body, uid) => {
+    if (p === '/api/coach/list') return { list: [KATE, OLA] };
+    if (p === '/api/coach/me') return { p: String(uid) === KATE.id ? KATE : null, hits: { v: 3, c: 1 }, blocked: false, u: 'kate_coach' };
+    if (p === '/api/coach/sign') { api.sign.push({ uid, id: body.id, sp: new URLSearchParams(body.initData).get('user') && body.id }); return sign ? sign(body, uid) : { ok: true, un: 1 }; }
+    return h0(p, body, uid);
+  };
+}
+const state = p => p.evaluate(() => ({ open: !document.getElementById('sheet').hidden, kind: document.querySelector('#sheetBody [data-a="cdback"]') ? 'cdp' : '', body: document.getElementById('sheetBody').innerText, closed: window.__closed || 0 }));
+const back = p => p.evaluate(() => Telegram.WebApp.BackButton._h.slice(-1)[0]());
+
+test('start_param parser: coach_<№>__<label>', async () => {
+  const r = [
+    'coach_123__ig_profile', 'coach_123', 'coach_12__ig_profile_extra', 'coach_', 'coach_12__', 'coach_1%2__ig', 'coach_12__ig profile',
+    'coach12', 'c7001', 'ig_profile', 'coach_' + '9'.repeat(21) + '__ig', '', null,
+  ].map(CoP);
+  expect(r).toEqual([
+    { id: '123', s: 'ig_profile' }, { id: '123', s: '' }, { id: '12', s: 'ig_profile_extra' }, null, null, null, null,
+    null, null, null, null, null, null,
+  ]);
+});
+
+for (const [lang, ok, btn] of [['uk', 'Дякую! Тренер напише вам найближчим часом', 'Записатися'], ['ru', 'Спасибо! Тренер напишет вам в ближайшее время', 'Записаться'], ['en', 'Thank you! The coach will message you soon', 'Sign up']]) {
+  test('coach link opens the card, Back → home, «' + btn + '» sends the request (' + lang + ')', async ({ phone, api }) => {
+    withCoaches(api);
+    const p = await phone({ lang, first: 'Оля', un: 'olia_fan' });
+    await p.open('coach_12__ig_profile'); await p.waitForTimeout(800);
+    let s = await state(p);
+    expect(s.open).toBe(true); expect(s.kind).toBe('cdp');
+    expect(s.body).toContain(KATE.n); expect(s.body).not.toMatch(BAD);
+    const L = await p.acts('#sheetBody [data-a]');
+    expect(L.filter(x => x.a === 'cdsign').map(x => x.t)).toEqual([btn]);
+    expect(L.filter(x => x.a === 'cdwrite').length).toBe(1); // «Написати в Telegram» stays, as a secondary button
+    if (lang === 'uk') await p.screenshot({ path: '/tmp/coachlink/1-card-uk.png' }).catch(() => {});
+    await p.locator('#sheetBody [data-a="cdsign"]').click(); await p.waitForTimeout(500);
+    expect(api.sign.map(x => x.id)).toEqual(['7001']);
+    s = await state(p); expect(s.body).toContain(ok); expect(s.body).not.toContain(btn + '\n');
+    expect(await p.acts('#sheetBody [data-a="cdsign"]')).toEqual([]);
+    if (lang === 'uk') await p.screenshot({ path: '/tmp/coachlink/2-signed-uk.png' }).catch(() => {});
+    await back(p); await p.waitForTimeout(400);
+    s = await state(p); expect(s.open).toBe(false); expect(s.closed).toBe(0);
+    expect(await p.locator('#view').innerText()).not.toMatch(BAD);
+    if (lang === 'uk') await p.screenshot({ path: '/tmp/coachlink/3-back-home-uk.png' }).catch(() => {});
+    expect(p.errs).toEqual([]);
+  });
+}
+
+test('coach link: unknown / garbage / other formats → home, no error, no catalog', async ({ phone, api }) => {
+  test.setTimeout(120000);
+  withCoaches(api);
+  for (const sp of ['coach_999__ig_profile', 'coach_', 'coach_%%__ig', 'coach_12__ig profile', 'coachx', 'coach_abc']) {
+    const p = await phone({});
+    await p.open(sp); await p.waitForTimeout(900);
+    const s = await state(p);
+    expect(s.open, sp).toBe(false);
+    expect(await p.evaluate(() => (document.getElementById('toast') || {}).className || ''), sp).not.toBe('show');
+    expect(p.errs, sp).toEqual([]);
+  }
+  // server down: home, no error
+  const p = await phone({}); api.down = ['/api/coach/list'];
+  await p.open('coach_12__ig_profile'); await p.waitForTimeout(900);
+  expect((await state(p)).open).toBe(false); expect(p.errs).toEqual([]);
+  api.down = false;
+});
+
+test('coach link without a source; a coach without a username; the catalog id (Telegram id) works too', async ({ phone, api }) => {
+  withCoaches(api);
+  const p = await phone({});
+  await p.open('coach_13'); await p.waitForTimeout(800);
+  expect((await state(p)).body).toContain(OLA.n);
+  // a coach without a username: the button is there and works, no «Написати в Telegram»
+  expect((await p.acts('#sheetBody [data-a]')).map(x => x.a)).toContain('cdsign');
+  const q = await phone({}); await q.open('coach_7001__ig_profile'); await q.waitForTimeout(800);
+  expect((await state(q)).body).toContain(KATE.n);
+  expect(p.errs).toEqual([]); expect(q.errs).toEqual([]);
+});
+
+test('«Записатися»: already sent today, no username hint, network error, old server', async ({ phone, api }) => {
+  let mode = 'again';
+  withCoaches(api, { sign: () => mode === 'again' ? [429, { error: 'again' }] : mode === 'down' ? [502, { error: 'send' }] : [404, { error: 'not found' }] });
+  const p = await phone({});
+  await p.open('coach_12__ig_profile'); await p.waitForTimeout(800);
+  await p.evaluate(() => { Telegram.WebApp.initDataUnsafe.user.username = ''; }); // a person without a Telegram username
+  await p.locator('#sheetBody [data-a="cdsign"]').click(); await p.waitForTimeout(500);
+  let b = (await state(p)).body;
+  expect(b).toContain('Дякую! Тренер напише вам найближчим часом'); expect(b).toContain('Заявку вже надіслано сьогодні.');
+  expect(b).toContain('немає імені користувача');
+  await p.screenshot({ path: '/tmp/coachlink/4-again-nouser-uk.png' }).catch(() => {});
+  // error: toast, the button comes back
+  const q = await phone({}); mode = 'down';
+  await q.open('coach_12__ig_profile'); await q.waitForTimeout(800);
+  await q.locator('#sheetBody [data-a="cdsign"]').click(); await q.waitForTimeout(400);
+  expect(await q.evaluate(() => document.getElementById('toast').textContent)).toContain('Не вдалося надіслати');
+  expect((await q.acts('#sheetBody [data-a="cdsign"]')).length).toBe(1);
+  // old server (no /api/coach/sign): opens the chat with the coach as «Написати» did
+  mode = 'old'; await q.locator('#sheetBody [data-a="cdsign"]').click(); await q.waitForTimeout(400);
+  expect((await q.opened()).some(x => x.includes('t.me/kate_coach'))).toBe(true);
+  expect(p.errs).toEqual([]); expect(q.errs).toEqual([]);
+});
+
+test('«Моя анкета»: number and the ready link to copy', async ({ phone, api }) => {
+  withCoaches(api);
+  const p = await phone({ coach: true, un: 'kate_coach' });
+  // this phone plays Kate: /api/coach/me answers her profile for uid 7001 only, so map it
+  const h = api.handle; api.handle = (path, body, uid) => path === '/api/status' ? { ...h(path, body, uid), trial: false } : h(path, body, path === '/api/coach/me' ? 7001 : uid);
+  await p.open(); await p.act('cdedit'); await p.waitForTimeout(800);
+  const b = (await state(p)).body;
+  expect(b).toContain('Номер анкети'); expect(b).toContain('№12');
+  expect(b).toContain('https://t.me/set_tracker_bot/train?startapp=coach_12__ig_profile');
+  expect((await p.acts('#sheetBody [data-a="cdcplnk"]')).length).toBe(1);
+  await p.locator('.colk').scrollIntoViewIfNeeded(); await p.screenshot({ path: '/tmp/coachlink/5-my-profile-link-uk.png' }).catch(() => {});
+  // own card: no «Записатися»
+  await p.act('cdopen', '7001'); await p.waitForTimeout(400);
+  expect(await p.acts('#sheetBody [data-a="cdsign"]')).toEqual([]);
+  expect(p.errs).toEqual([]);
+});
