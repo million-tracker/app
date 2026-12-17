@@ -121,6 +121,7 @@ const test = base.test.extend({
         if (tg && u.includes('workers.dev')) {
           const q = r.request(); const p = new URL(u).pathname; let body = {};
           try { body = JSON.parse(q.postData() || '{}'); } catch {}
+          if (api.down && (api.down === true || api.down.includes(p))) return r.abort('internetdisconnected'); // no network to the server: true = every endpoint, or a list of paths
           if (api.slow && api.slow[p]) await new Promise(f => setTimeout(f, api.slow[p])); // a slow network for one endpoint, e.g. { '/api/inbox/get': 1500 }
           let out = api.handle(p, body, uid), st = 200;
           if (Array.isArray(out)) [st, out] = out;
