@@ -2,7 +2,7 @@ name: Tests
 
 # Playwright tests on every pull request (and by hand from Actions → Tests → Run workflow).
 #  - e2e: scenarios in tools/e2e/specs (program generator in every variant, own workout, coach → client, «Аналізи»)
-#  - audit: tools/button-audit.js clicks every button of every tab in uk / ru / en, own and coach mode; fails on any JS error
+#  - audit: tools/button-audit.js clicks every button of every tab in uk / ru / en, own and coach mode (+ uk on the dirty data fixture); fails on any JS error
 # Everything runs against the index.html of the pull request; the app's server is replaced by an in-memory stand-in,
 # no secrets and no real accounts are used. Tests for known bugs are marked test.fail (green while the bug is there).
 on:
@@ -52,6 +52,10 @@ jobs:
       matrix:
         lang: [uk, ru, en]
         mode: [own, coach]
+        # the dirty saved data (tools/e2e/fixtures/dirty-data.json) on every PR: one language is enough, the data check runs before any text
+        include:
+          - lang: uk
+            mode: dirty
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
