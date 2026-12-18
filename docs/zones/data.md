@@ -152,6 +152,8 @@ in `index.html` (search `CiV0`). Only fields are added: an older app on either s
 
 `CcL()` = cids known to this phone: `cci` of received coach plans (newest `upd`/`rcv` first), the coach menu, the registry. Nothing when none is known (the field is left out).
 A cid is `k` + base36 time + 4 random chars (`CiV0` checks the shape; anything else is ignored).
+**Data check:** the fields `ci` (links, reports, snapshot), `cci` (received plans, `o.mp.me.cci`), `cl[].cx`, `tb_cci`, `tb_wreq.ci`, `tb_mreq.ci` are checked where they are USED (`CiV0` / `CiIn`), not by the `Dv…` load checks, and never repaired:
+a wrong value matches nothing and is not sent on (examples in `fixtures/dirty-data.json`: `cl` entry `cx`, `tb_cci`, `tb_wreq.ci`; `DvCl` keeps `cx` as an unknown field of the client entry).
 
 **Rule of the coach** (one place each): `CiFi(ci)` = a client whose `id` is one of the cids, else whose `cx` holds it (not `_i`). Report: `Qt0` = `cw` → **`ci`** → `pid` plan → username → name / former names;
 `racR` sets `cw`/`cid` from `ci`. Wellbeing / measurements / menu: `KCf(name, un, ci)` = **`ci`** → name → username → former names (`CiC`); the known client row (`KCl`) shows that client.
