@@ -167,9 +167,9 @@ test('«Моя анкета»: number and the ready link to copy', async ({ phon
 // one «Записатися» + the line under it, no «Написати в Telegram», no «Поділитися своєю анкетою»; a banner says it is a preview;
 // «Записатися» sends nothing (hint toast); «← Моя анкета» and Telegram «Back» return to «Моя анкета» (typed edits kept).
 const PV = {
-  uk: { b: 'Записатися', ban: 'Так вашу анкету бачать клієнти', hint: 'Це попередній перегляд — клієнт тут надішле вам заявку.', my: 'Моя анкета', cv: 'Як бачать клієнти', prev: 'Як анкету бачать клієнти' },
-  ru: { b: 'Записаться', ban: 'Так вашу анкету видят клиенты', hint: 'Это предпросмотр — здесь клиент отправит вам заявку.', my: 'Моя анкета', cv: 'Как видят клиенты', prev: 'Как анкету видят клиенты' },
-  en: { b: 'Sign up', ban: 'This is how clients see your profile', hint: 'This is a preview — here a client sends you a request.', my: 'My profile', cv: 'Client view', prev: 'Preview as a client' },
+  uk: { sh: 'Поділитися анкетою', shh: 'Це попередній перегляд — клієнт тут поділиться вашою анкетою.', bk: 'Назад', b: 'Записатися', ban: 'Так вашу анкету бачать клієнти', hint: 'Це попередній перегляд — клієнт тут надішле вам заявку.', my: 'Моя анкета', cv: 'Як бачать клієнти', prev: 'Як анкету бачать клієнти' },
+  ru: { sh: 'Поделиться анкетой', shh: 'Это предпросмотр — здесь клиент поделится вашей анкетой.', bk: 'Назад', b: 'Записаться', ban: 'Так вашу анкету видят клиенты', hint: 'Это предпросмотр — здесь клиент отправит вам заявку.', my: 'Моя анкета', cv: 'Как видят клиенты', prev: 'Как анкету видят клиенты' },
+  en: { sh: 'Share profile', shh: 'This is a preview — here a client shares your profile.', bk: 'Back', b: 'Sign up', ban: 'This is how clients see your profile', hint: 'This is a preview — here a client sends you a request.', my: 'My profile', cv: 'Client view', prev: 'Preview as a client' },
 };
 for (const lang of ['uk', 'ru', 'en']) {
   test('«Як анкету бачать клієнти»: client view, no request sent, Back → «Моя анкета» (' + lang + ')', async ({ phone, api }) => {
@@ -187,6 +187,9 @@ for (const lang of ['uk', 'ru', 'en']) {
     const b = await p.evaluate(() => document.getElementById('sheetBody').innerText.replace(/\u00a0/g, ' '));
     expect(L.filter(x => x.a === 'cdpvsign').map(x => x.t)).toEqual([T.b]);
     expect(L.filter(x => ['cdsign', 'cdwrite', 'cdshare', 'cdprev', 'cdback'].includes(x.a))).toEqual([]);
+    // QA 18.12: the client's card has «Поділитися анкетою» too — the preview shows it (no action), the back link says where it goes
+    expect(L.filter(x => x.a === 'cdpvshare').map(x => x.t)).toEqual([T.sh]);
+    expect(L.filter(x => x.a === 'cdpvx').map(x => x.t)).toEqual(['← ' + T.my]);
     expect(b).toContain(T.ban); expect(b).not.toMatch(BAD);
     expect(await p.locator('#sheetBody .cosgh').count()).toBe(1);
     // the banner and the back link fit on iPhone 13 (one line, no overflow)
@@ -197,6 +200,11 @@ for (const lang of ['uk', 'ru', 'en']) {
     expect(api.sign).toEqual([]);
     expect(await p.evaluate(() => document.getElementById('toast').textContent)).toContain(T.hint);
     expect((await p.acts('#sheetBody [data-a="cdpvsign"]')).length).toBe(1); // nothing changed on the card
+    const op0 = (await p.opened()).length;
+    await p.locator('#sheetBody [data-a="cdpvshare"]').click(); await p.waitForTimeout(400);
+    expect(await p.evaluate(() => document.getElementById('toast').textContent)).toContain(T.shh);
+    expect((await p.opened()).length).toBe(op0); // nothing shared
+    expect((await p.acts('#sheetBody [data-a="cdpvshare"]')).length).toBe(1);
     if (lang === 'uk') await p.screenshot({ path: '/tmp/cprev/3-preview-tap-uk.png' }).catch(() => {});
     // «← Моя анкета» inside the sheet → the form with the unsaved edit
     await p.locator('#sheetBody [data-a="cdpvx"]').click(); await p.waitForTimeout(400);
@@ -214,6 +222,8 @@ for (const lang of ['uk', 'ru', 'en']) {
     await p.locator('#sheetBody [data-a="cdprev"]').click(); await p.waitForTimeout(400);
     expect((await p.acts('#sheetBody [data-a="cdpvsign"]')).length).toBe(1);
     expect((await p.acts('#sheetBody [data-a="cdwrite"]'))).toEqual([]);
+    expect((await p.acts('#sheetBody [data-a="cdpvx"]')).map(x => x.t)).toEqual(['← ' + T.bk]);
+    expect((await p.acts('#sheetBody [data-a="cdpvshare"]')).map(x => x.t)).toEqual([T.sh]);
     await back(p); await p.waitForTimeout(400);
     expect((await p.acts('#sheetBody [data-a="cdprev"]')).length).toBe(1);
     expect((await p.acts('#sheetBody [data-a="cdwrite"]')).length).toBe(1);
