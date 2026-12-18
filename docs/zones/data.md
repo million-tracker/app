@@ -93,9 +93,9 @@ Code: the block «Permanent client ids» in `index.html` (search `CiMig`), right
 | lab unit choice | `localStorage.tb_lbuc` | `lowercase name|marker` | same | — |
 | access snapshot | memory `Pe` | lowercase name | moved on rename; the snapshot itself is found by the token `cl[].sh` (stable) | key by cid |
 | screen state | `o.pwho/mwho/lwho/_cln/hf/gen.who/gen.lock` | name | follow the rename | — |
-| links coach → client (`s`/`x`/`w`, inbox) | server `mplan:*` | no client name inside (plan items, `c` = coach name) | unchanged | add cid (`ci`) |
-| links client → coach: report `r`/`q`, wellbeing `e`, measurements `b`, menu `y` | | `c` = the client's own name, `un` | found through `pid` → plan cid, else the name incl. former names (`CiC`) | add cid echo |
-| requests coach → client: access `a`, wellbeing `w`, measurements `k` | | `n` = name the coach typed | unchanged (the answer is matched by name / username, `KCf`) | add cid |
+| links coach → client (`s`/`x`/`w`, inbox, `upd`) | server `mplan:*` | no client name inside (plan items, `c` = coach name) | unchanged | **2б: every workout item carries `ci`** (`Wi`); the client keeps it as `cci` |
+| links client → coach: report `r`/`q`, wellbeing `e`, measurements `b`, menu `y` | | `c` = the client's own name, `un` | found through `pid` → plan cid, else the name incl. former names (`CiC`) | **2б: `ci` echo, found by cid first** |
+| requests coach → client: access `a`, wellbeing `w`, measurements `k` | | `n` = name the coach typed | unchanged (the answer is matched by name / username, `KCf`) | **2б: `ci`** |
 | notices `ntf` | `n`/`c` | name for display | unchanged (display only) | — |
 | cases | server `cs:*` | `CsData(name)` at creation | unchanged (a case is a copy) | — |
 | payments | `cl[].pay` | inside the client entry | follows the entry | — |
@@ -131,3 +131,40 @@ Plans and workouts: every plan has `id` (`DvPl` repairs a missing one; `Wi` give
 - Test hook (read-only): `window.__ci` {`we`, `qt`, `cn`, `nplans`}.
 - Tests: `tools/e2e/specs/client-ids.spec.js` (ids once, idempotent; `seed-coach.js`; rename with every store + restart + older app on the same account; two clients with one name;
   dirty data of step 1; coach ↔ client on different versions both ways), `dirty-data.spec.js` (correct records unchanged apart from `cid`).
+
+# cid in the exchange («cid в обміні», rebuild step 2б, 18.12)
+
+Goal: data that comes back from a client finds the client by the permanent number, not by the name (rename, two «Олег»). Code: block «step 2б» right after `CiMg`
+in `index.html` (search `CiV0`). Only fields are added: an older app on either side drops `ci` (its parsers whitelist fields) and works by the name as before.
+
+| What | Field | Value |
+|---|---|---|
+| every sent workout (`Wi`: `s`, `x` week / program pack, inbox, `/api/mplan/upd`, `PDel`) | item `ci` | cid of the plan's client (`CiPf`: `cid` of the plan when it is the client of `who`, else by the name) |
+| coach menu (`mpsend`, link `m`, inbox) | `ci` | cid of the menu's client |
+| requests: access `a` (`shask`), wellbeing `w` (`wreq`), measurements `k` (`mreq`) | `ci` | cid of the client |
+| client: received plan (`ec`, refreshed by `nc` on a coach update), active workout / history (`pstart`, finish) | `cci` | the `ci` that came with it |
+| client: coach menu (`MnAuto`) | `o.mp.me.cci` | |
+| client: requests (`xh`, `WRQ0`, `A0`) | `tb_wreq.ci`, `tb_mreq.ci`, registry `localStorage.tb_cci` `[[ci, coach name, at]]` ≤5 | own links (coach username = mine) never add to the registry |
+| report `r` / `q` (`Qr`) | `ci` | `cci` of the workout / its plan, else the list `CcL()` |
+| wellbeing `e` (`wsend`), measurements `b` (`msend`) | `ci` | `ci` of the request, else `CcL()` |
+| menu for review `y` (`mpchk`) | `ci` | `cci` of the coach menu, else `CcL()` |
+| access snapshot (`zc` → `/api/share/put`) | `ci` | `CcL()`: cids from all my coaches, newest first, ≤5 (one snapshot goes to up to 5 coaches; a cid is random, so another coach matches nothing) |
+
+`CcL()` = cids known to this phone: `cci` of received coach plans (newest `upd`/`rcv` first), the coach menu, the registry. Nothing when none is known (the field is left out).
+A cid is `k` + base36 time + 4 random chars (`CiV0` checks the shape; anything else is ignored).
+
+**Rule of the coach** (one place each): `CiFi(ci)` = a client whose `id` is one of the cids, else whose `cx` holds it (not `_i`). Report: `Qt0` = `cw` → **`ci`** → `pid` plan → username → name / former names;
+`racR` sets `cw`/`cid` from `ci`. Wellbeing / measurements / menu: `KCf(name, un, ci)` = **`ci`** → name → username → former names (`CiC`); the known client row (`KCl`) shows that client.
+Access link `h`: `Ah` pre-selects `CiFn(snap.ci)` («Це ваш клієнт …»), then the old username / name rule. The coach can always pick another client.
+
+**Unknown sender** (item 4): a reply with a cid no client has. When the coach saves it under a client (name field / «Інший клієнт» in `macc`, `wacc`, `mchkacc`, `shsave`), `CiAx(name, ci)`
+remembers the cid in that client's `cx` (≤5): the next reply with the same cid finds the client. History «… немає в списку клієнтів. Це хтось із них?» (`repmerge` → `CiRm`): the reports get
+the client (and its `cid`), the cids of those reports go to `cx`, the implicit client of the unknown name is removed (its id goes to `cx`), the name becomes a former name (`CiMg`).
+`cx` does not make an implicit client a list client (`CiV`).
+
+**Server**: nothing new — `ci` lives inside payloads the Worker stores as they are (`mp:` plans / reports / menus, `sht:` snapshot); inbox items point to `mp:`. Bot messages use the
+access token (`?cl=<tok>`, stable) and the client name the coach saved (`/api/share/link`, re-sent on rename by `Xo`). Privacy section 3 (uk/en) says what the number is.
+
+`CiOn=0` turns 2б off too (`CiV0` is false: nothing is sent, received or matched by cid) — tests build «the app before step 2» this way; `OLD_APP_HTML=<main before 2б>` checks the real one.
+Test: `tools/e2e/specs/client-ids-exchange.spec.js` (two «Олег», both renamed and the old names given to new clients: wellbeing, measurements, report and access reach the right one;
+older app on either side; unknown sender → «Це хтось із них?» / name field → the next reply finds the client; garbage `ci` values).
