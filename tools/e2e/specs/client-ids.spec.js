@@ -65,7 +65,8 @@ test('seed-coach data: ids for list clients and for clients known only from plan
   const seed = fs.readFileSync(path.join(__dirname, '..', '..', 'seed-coach.js'), 'utf8');
   const c = await phone({ coach: true, tg: false });
   await c.open(); await W(c, 1500);
-  await c.evaluate(s => { new Function(s)(); const P = JSON.parse(localStorage.getItem('tb_plans')); P.push({ id: 'pz', date: new Date().toISOString().slice(0, 10), name: 'Z', who: 'Зоя', items: [{ x: 0, s: [[20, 10]] }] }); localStorage.setItem('tb_plans', JSON.stringify(P)); }, seed);
+  // the demo is cleared (no implicit clients are made from demo plans): the seed of a real coach
+  await c.evaluate(s => { const g = JSON.parse(localStorage.getItem('tb_cfg') || '{}'); g.demo = false; localStorage.setItem('tb_cfg', JSON.stringify(g)); new Function(s)(); const P = JSON.parse(localStorage.getItem('tb_plans')); P.push({ id: 'pz', date: new Date().toISOString().slice(0, 10), name: 'Z', who: 'Зоя', items: [{ x: 0, s: [[20, 10]] }] }); localStorage.setItem('tb_plans', JSON.stringify(P)); }, seed);
   await c.goto(c.url()); await W(c, 2500);
   const cl = await c.store('cl'), P = await c.store('plans');
   const L = await c.evaluate(() => __ci.we());
@@ -208,3 +209,86 @@ for (const side of ['client-old', 'coach-old']) test('coach ↔ client on differ
   if (side === 'client-old') expect((await c.evaluate(() => __ci.we()))).toEqual([nm]);
   expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
 });
+
+// QA 18.12 (1): demo plans have a client «Іван»; after «Очистити» no ghost client is left (main: «Додайте першого клієнта»)
+test('demo → «Очистити» → coach: no implicit client from the demo plans', async ({ phone }) => {
+  const c = await phone({ coach: true, tg: false });
+  await c.open(); await W(c, 1500);
+  expect((await c.store('cl')) || [], 'no implicit clients while the demo runs').toEqual([]);
+  await c.act('homeseg', 'me'); await W(c, 300);
+  await c.act('cleardemo'); await W(c, 800);
+  await c.act('homeseg', 'coach'); await W(c, 800);
+  expect(((await c.store('cl')) || []).length).toBe(0);
+  expect(await c.evaluate(() => __ci.we())).toEqual([]);
+  const t = await c.txt('#view');
+  expect(t).toMatch(/Додайте першого клієнта/); expect(t).not.toMatch(/Мої клієнти · 1|Знайти втрачені плани/);
+  await shot(c, 'fix-demo-clear');
+  await c.goto(c.url()); await W(c, 1500);
+  expect(((await c.store('cl')) || []).length).toBe(0);
+  expect(c.errs).toEqual([]);
+});
+
+// QA 18.12 (3): a rename that changes only the letter case keeps measurements, charts, labs and the lab unit choice
+test('rename by letter case only: measurements, charts, labs, unit choice stay', async ({ phone }) => {
+  const c = await phone({ coach: true, first: 'Андрій', ls: anya() });
+  await c.open(); await W(c, 2500);
+  await c.act('clcardh', 'Аня'); await c.act('cledit', 'Аня'); await W(c, 300);
+  await c.locator('#sheetBody #clrn').fill('АНЯ'); await c.act('cleditsave', 'Аня'); await W(c, 1500);
+  const cl = await c.store('cl');
+  expect(cl.map(x => x.n)).toEqual(['АНЯ', 'Оля']); expect(cl[0].pn).toBeUndefined();
+  expect(Object.keys(await c.store('cmeas'))).toEqual(['АНЯ']);
+  expect(Object.keys(await c.store('cwell'))).toEqual(['АНЯ']);
+  expect(Object.keys(await c.store('clab'))).toEqual(['аня']);
+  expect(await c.evaluate(() => JSON.parse(localStorage.getItem('tb_lbuc')))).toEqual({ 'аня|ferritin': 'ng/ml' });
+  expect(await c.evaluate(() => JSON.parse(localStorage.getItem('tb_msexc')))).toEqual({ 'АНЯ': 'f' });
+  await c.act('clmeas', 'АНЯ'); await W(c, 800);
+  expect(await c.txt('#view')).toMatch(/60[,.]8/);
+  await c.act('clprog', 'АНЯ'); await W(c, 800);
+  const pg = await c.txt('#view'); expect(pg).toMatch(/60[,.]8/); expect(pg).not.toMatch(BAD);
+  await shot(c, 'fix-case-progress');
+  await c.act('cllab', 'АНЯ'); await W(c, 1200);
+  expect(await c.txt('#view')).toMatch(/Феритин/);
+  expect(await c.evaluate(() => JSON.parse(localStorage.getItem('tb_lbuc')))).toEqual({ 'аня|ferritin': 'ng/ml' });
+  await shot(c, 'fix-case-labs');
+  expect(c.errs).toEqual([]);
+});
+
+// QA 18.12 (3): old data whose store key differs from the client name only by case is moved to the exact name on load (CiRk)
+test('a measurement key in another letter case is moved to the client name on load', async ({ phone }) => {
+  const L = anya(); L['cs:cmeas'] = JSON.stringify({ 'аня': JSON.parse(L['cs:cmeas'])['Аня'] });
+  const c = await phone({ coach: true, ls: L });
+  await c.open(); await W(c, 2000);
+  await c.act('clmeas', 'Аня'); await W(c, 800);
+  expect(Object.keys(await c.store('cmeas'))).toEqual(['Аня']);
+  expect(await c.txt('#view')).toMatch(/60[,.]8/);
+  expect(c.errs).toEqual([]);
+});
+
+// QA 18.12 (2): «Складу сам» keeps its draft after a rename (based / manWho followed the old name, ph() took it for another person)
+test('«Складу сам» draft survives a rename', async ({ phone }) => {
+  const c = await phone({ coach: true, first: 'Андрій', ls: anya() });
+  await c.open(); await W(c, 2500);
+  const days = () => c.evaluate(() => [...document.querySelectorAll('#sheetBody [data-a=gwd][aria-pressed=true]')].map(b => +b.dataset.x));
+  await c.act('clgenm', 'Аня'); await W(c, 1200);
+  const d0 = await days();
+  expect(d0.length).toBeGreaterThan(0);
+  const add = [0, 1, 2, 3, 4, 5, 6].find(x => !d0.includes(x));
+  await c.act('gwd', String(add)); await W(c, 500);
+  const d1 = await days();
+  expect(d1.length).toBe(d0.length + 1);
+  await c.act('close'); await W(c, 600);
+  await c.act('clcardh', 'Аня'); await c.act('cledit', 'Аня'); await W(c, 300);
+  await c.locator('#sheetBody #clrn').fill('Анна К'); await c.act('cleditsave', 'Аня'); await W(c, 1500);
+  const g = await c.evaluate(() => JSON.parse(localStorage.getItem('tb_genp')));
+  expect(Object.keys(g)).toContain('c:анна к');
+  expect(g['c:анна к'].manWho == null || g['c:анна к'].manWho === 'c:анна к').toBe(true);
+  expect(!g['c:анна к'].based || g['c:анна к'].based === 'Анна К').toBe(true);
+  await c.act('clgenm', 'Анна К'); await W(c, 1200);
+  expect(await days()).toEqual(d1);
+  await shot(c, 'fix-man-draft');
+  await c.goto(c.url()); await W(c, 2500);
+  await c.act('clgenm', 'Анна К'); await W(c, 1200);
+  expect(await days()).toEqual(d1);
+  expect(c.errs).toEqual([]);
+});
+

@@ -109,6 +109,8 @@ Plans and workouts: every plan has `id` (`DvPl` repairs a missing one; `Wi` give
 - **Implicit client** `v:1`: a name used in plans / menus / measurements that had no `cl` entry gets one (so it has a cid). It is not a «list client»: the places that
   used to read `o.cl` as «clients the coach added» (copy to another client `pcpto`, its button in the card, «… нет в списке клиентов» in History, plan search `Ag`) use `ClR()` = entries
   without `v`, so these screens stay as they were. `v` goes away once the entry gets data of its own (`CiV`: any field except `n/at/id/v/pn`) or a code path adds it on purpose (`CiMk(n,1)`).
+- No implicit clients while the demo runs (`CiMk` returns nothing with `o.demo`), and «Очистити» (`bp`) removes every `v` client: after the demo the coach sees «Додайте першого клієнта» (QA 18.12).
+  The free «one client» slot (`Do`) counts `We()` names as before; an implicit client never adds a name that was not already in `We()`.
 - **Records**: `cid` next to the name; the name stays for the screens and for older apps. Rule when they disagree (`CiH`): the name of a CURRENT client wins (an older app re-assigned the
   record) → cid follows; the name is a former name (`pn`) of the cid's client → the name follows (rename); a former name of exactly one client → that client; otherwise the name wins
   (an unknown name in a plan becomes an implicit client). `Qt(report)` = name by the old rules (`Qt0`, now also through former names), the cid's client only when that name is no client.
@@ -118,6 +120,10 @@ Plans and workouts: every plan has `id` (`DvPl` repairs a missing one; `Wi` give
 - **Rename** (owner rule: rename never breaks anything): client card → «Оплата / Інше» → «Ім’я та нотатка» (`cledit`) → field «Ім’я клієнта» (`#clrn`) → `cleditsave` → `ClMv(old, new)`: cid stays, the old name goes
   to `pn`, `who`/`cw`/`cid` of plans, reports and menus, every store of the table, `Pe`, the screen state, and the bot name of the access token (`Xo`). Refused: a name of another client,
   one's own name (`_i`). «Об’єднати» (`clmergego`) adds the merged name to `pn` of the target and moves wellbeing / labs / aliases / phone stores too (`CiMg`).
+- **Letter case** (QA 18.12): a rename that changes only the case («Аня» → «АНЯ») moves the exact keys (`cmeas` is read by the exact name), lowercase keys (`clab`, `_al`, `tb_pdc`, `tb_lbuc`)
+  stay; `CiKm` stops only when the key already IS the target; on load `CiRk` moves a key whose case differs from the client name. The generator draft of the client (`based`, `manWho`, `who`, `lock`
+  in `tb_genp["c:<name>"]`, `tb_gen`, `o.gen`) follows the rename (`CiGf`), so «Складу сам» keeps its days (`ph()` treats another name as another person and resets the draft).
+- A split «name (2)» re-sends the bot name of its access token (`Xo`).
 - **Migration** = `CiMig()` in `mp()` right after the data check, every start, idempotent (a second start writes nothing): ids, one client per name, cid on plans and reports, phone stores
   with a former name; lazy stores on their own load. Nothing is dropped: the copy of a merged duplicate is in `tb_quar`.
 - **Older app on the other side / on another device**: fields are only added (`id`, `pn`, `v`, `cid`); `who`/`c`/`cw` are always the current name, so an app before step 2 shows the same
