@@ -44,7 +44,13 @@ for (const [lang, ok, btn] of [['uk', 'Дякую! Тренер напише в�
     expect(s.body).toContain(KATE.n); expect(s.body).not.toMatch(BAD);
     const L = await p.acts('#sheetBody [data-a]');
     expect(L.filter(x => x.a === 'cdsign').map(x => x.t)).toEqual([btn]);
-    expect(L.filter(x => x.a === 'cdwrite').length).toBe(1); // «Написати в Telegram» stays, as a secondary button
+    expect(L.filter(x => x.a === 'cdwrite')).toEqual([]); // owner 18.12: only «Записатися», no «Написати в Telegram»
+    // the line under the button says the coach writes first; it fits on iPhone 13 (≤ 2 lines, no horizontal overflow)
+    const H = { uk: 'Натисніть «Записатися» — тренер сам напише вам у Telegram.', ru: 'Нажмите «Записаться» — тренер сам напишет вам в Telegram.', en: 'Tap “Sign up” — the coach will message you in Telegram.' }[lang];
+    expect((await state(p)).body.replace(/\u00a0/g, ' ')).toContain(H);
+    const fit = await p.evaluate(() => { const e = document.querySelector('.cosgh'); const lh = parseFloat(getComputedStyle(e).lineHeight); return { lines: Math.round(e.getBoundingClientRect().height / lh), over: e.scrollWidth > e.clientWidth }; });
+    expect(fit.lines).toBeLessThanOrEqual(2); expect(fit.over).toBe(false);
+    if (lang === 'uk') await p.screenshot({ path: '/tmp/coachlink/6-card-one-button-uk.png' }).catch(() => {});
     if (lang === 'uk') await p.screenshot({ path: '/tmp/coachlink/1-card-uk.png' }).catch(() => {});
     await p.locator('#sheetBody [data-a="cdsign"]').click(); await p.waitForTimeout(500);
     expect(api.sign.map(x => x.id)).toEqual(['7001']);
@@ -105,7 +111,7 @@ test('coach link without a source; a coach without a username; the catalog id (T
   const p = await phone({});
   await p.open('coach_13'); await p.waitForTimeout(800);
   expect((await state(p)).body).toContain(OLA.n);
-  // a coach without a username: the button is there and works, no «Написати в Telegram»
+  // a coach without a username: «Записатися» is there (the bot reaches the coach by id)
   expect((await p.acts('#sheetBody [data-a]')).map(x => x.a)).toContain('cdsign');
   const q = await phone({}); await q.open('coach_7001__ig_profile'); await q.waitForTimeout(800);
   expect((await state(q)).body).toContain(KATE.n);
@@ -121,7 +127,7 @@ test('«Записатися»: already sent today, no username hint, network er
   await p.locator('#sheetBody [data-a="cdsign"]').click(); await p.waitForTimeout(500);
   let b = (await state(p)).body;
   expect(b).toContain('Дякую! Тренер напише вам найближчим часом'); expect(b).toContain('Заявку вже надіслано сьогодні.');
-  expect(b).toContain('немає імені користувача');
+  expect(b).toContain('немає імені користувача'); expect(b).not.toContain('Натисніть «Записатися»'); expect(b).not.toContain('напишіть тренеру самі');
   await p.screenshot({ path: '/tmp/coachlink/4-again-nouser-uk.png' }).catch(() => {});
   // error: toast, the button comes back
   const q = await phone({}); mode = 'down';
@@ -148,8 +154,10 @@ test('«Моя анкета»: number and the ready link to copy', async ({ phon
   await p.locator('#sheetBody [data-a="cdcplnk"]').click(); await p.waitForTimeout(300);
   expect(await p.locator('#sheetBody [data-a="cdcplnk"]').innerText()).toMatch(/Скопійовано|Виділено/);
   await p.locator('.colk').scrollIntoViewIfNeeded(); await p.screenshot({ path: '/tmp/coachlink/5-my-profile-link-uk.png' }).catch(() => {});
-  // own card: no «Записатися»
+  expect(b).toContain('записалися або відкрили контакти'); expect(b).not.toContain('натиснули «Написати»');
+  // own card unchanged: no «Записатися», «Написати в Telegram» as before
   await p.act('cdopen', '7001'); await p.waitForTimeout(400);
   expect(await p.acts('#sheetBody [data-a="cdsign"]')).toEqual([]);
+  expect((await p.acts('#sheetBody [data-a="cdwrite"]')).length).toBe(1);
   expect(p.errs).toEqual([]);
 });
