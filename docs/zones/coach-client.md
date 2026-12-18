@@ -12,6 +12,7 @@ Principles in `CLAUDE.md`: isolation «Для себе / Для тренера»
 - Доступ тренеру: снимок `zc()` → `/api/share/put` (`Es`, очередь событий `tb_shq`, `ShE`/`ShP`, `evr`), получение `Hs` → `kh`, `KhA`, `MSy`, история `Al`, `Pe` (`gone`), `HSh()`/`tb_sh`/`tb_shx`.
 - Своё ↔ чужое: `OwnL(un)`, `Sh`, `racR`, `Qt` (отчёты строго по клиенту), `RnS`/`RnSc` («Перейменувати всюди»), объединение упражнений клиента `pwkmv`/`AlN`/`AlR`/`o.cfx._al` (подробно — `progress.md`).
 - Оценка состояния `WQ`/`WForm`/`WRecv`/`wacc`/`MetaC`/`WChart`, данные от клиента `KCf`/`KCl`.
+- Постоянный номер клиента (шаг 2, 18.12, `data.md` «Постоянные номера»): `cl[].id` (cid), `pn` (прежние имена), `v` (неявный клиент), `cid` у планов/отчётов/меню; `CiMig`/`CiH`/`CiC`/`CiMk`/`ClR`, переименование `cledit` → `#clrn` → `ClMv`, объединение `CiMg`.
 - Кейсы `CsBox`/`CsEd`/`CsMine`/`CsView`/`CsI`/`CsFrEd`, каталог `u0`/`p0`/`Ln`, прямая ссылка на анкету `CoP`/`CoL`/`CoF`/`CoLk`, «Записатися» `CoSB`/`cdsign`, номер анкеты `CoLnk`/`cdcplnk`, оплата клиента.
 
 ## Isolation details (audits 01.12)
