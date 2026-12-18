@@ -4,7 +4,7 @@ Until 12.12 everything lived in one `CLAUDE.md` (124 KB, 76 sections), and every
 (departments, version, work rules and checklist, «Проверка на конфликты», «Общие узлы», tests, buttons, screenshots, privacy, general code rules),
 and each zone has its file here. The code map of a zone lives ONLY in its zone file (agent files `.claude/agents/<name>.md` keep the owner's rules, past bugs and checks).
 
-Zone files: `labs.md`, `coach-client.md`, `workout.md` (with the Million keyboard and field observers), `nutrition.md`, `generator.md`, `progress.md`, `design-i18n.md` (splash, home, simulator, technique review, hints).
+Zone files: `data.md` (shapes of stored records and the data check on load, for every department), `labs.md`, `coach-client.md`, `workout.md` (with the Million keyboard and field observers), `nutrition.md`, `generator.md`, `progress.md`, `design-i18n.md` (splash, home, simulator, technique review, hints).
 Server: api `CLAUDE.md` and `.claude/agents/server.md`. These files are internal: `pages.yml` does not publish `docs/` (and no `*.md`).
 
 How to keep them: a new rule or changed behaviour of a zone goes into its zone file in the same PR; a rule for everyone goes into `CLAUDE.md`. Bug history in one line or into PROJECT.md (api).

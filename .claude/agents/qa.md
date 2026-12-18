@@ -8,6 +8,7 @@ description: Отдел «Контроль качества». Обязател�
 ## Что проверить (весь список, ничего не пропускать)
 1. **Ветка свежая:** `git fetch origin main` и `git merge-base --is-ancestor origin/main origin/<ветка>`; если `main` ушёл вперёд — влить `main` в ветку (не перезаписывать `index.html` целиком: так #68 потерял код #67).
 2. **Один PR — одна задача;** логика отдельно от больших правок текста/вёрстки. При изменении правил/архитектуры — `docs/zones/<зона>.md` (или `CLAUDE.md`, если правило общее) в том же PR.
+3а. **Грязные данные (17.12):** `specs/dirty-data.spec.js` и аудит `tools/e2e/audit.sh uk dirty` зелёные; PR, который меняет форму сохраняемых данных, добавляет правило в `Dv…` (`docs/zones/data.md`) и пример в `tools/e2e/fixtures/dirty-data.json`.
 3. **Автотесты:** GitHub Actions «Tests» (app: `tools/e2e/specs`, аудит `tools/e2e/audit.sh`; api: `tools/test/smoke.mjs`) — зелёные. Локально: `tools/e2e/README.md`. Исправленный баг из `test.fail` — пометка снята в том же PR. Тесты нельзя отключать или помечать skip/fixme, чтобы получить зелёный.
 4. **Аудит кнопок** каждой затронутой вкладки/листа в uk, ru, en (свой и тренерский режим): `node tools/button-audit.js index.html <lang> out.json 3 [tools/seed-coach.js]`; длинные вкладки делить `TAB=… R=a-b` (прогон > ~280 с обрывается). Ноль ERR/`pageerror`; NOCHANGE разобрать по списку ожидаемых из `CLAUDE.md`.
 5. **Ручные нажатия** изменённых экранов в Playwright `devices["iPhone 13"]` (touch): результат виден сразу в открытом листе (ловушка: `A()` перерисовывает только главный экран).

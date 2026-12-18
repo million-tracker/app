@@ -31,7 +31,7 @@ How to work with departments:
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcoded in `index.html`, currently `const Hi="18.12 · 02:36"` (name may change after a rebuild — search for `a("версия")`).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcoded in `index.html`, currently `const Hi="18.12 · 03:04"` (name may change after a rebuild — search for `a("версия")`).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)
@@ -77,6 +77,7 @@ Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcode
 | снимок `zc()` → `kh`/`Hs`, `Wc`/`WcS`/`WcOk`, `Es`/`ShE`/`ShP`, поля `h[5..7]`, `x[4]`, `pp`, `lb` | доступ тренеру и события | тренер ↔ клиент, анализы (`lb`), прогресс (замеры клиента), сервер (`/api/share/put`); у другой стороны может быть старая версия — поля только добавлять |
 | ссылки/отчёт `Qr`/`Yi`/`Ba`/`Vi`, `GSP`/`wksend`/`psend`, `/api/mplan/*`, `/api/inbox/*` | формат ссылок и отчётов | тренер ↔ клиент, тренировка (`sw`, `rj`, `p0`, `a`), сервер |
 | `nt` (`nt.set` ~60 мест) / CloudStorage, `tb_bk_*`, `Ca`, `localStorage.tb_*` | хранилище | все; правило 1 (совместимость); выгрузка `DxC` читает ВСЕ ключи |
+| проверка данных `Dv…` (`DvPl` в `jt`, `DvR1` в `An`, `DvCl` в `an`, `DvW`/`DvR`/`DvAct` в `mp`, `DvFood` в `Mu`, `DvMs`/`DvCm`, `DvLb`/`DvCLb`, `DvGen`), карантин `tb_quar`/`quar`, `z` | форма записей при загрузке и сохранении (`docs/zones/data.md`) | все отделы: новая форма записи → правило в `Dv…` и пример в `fixtures/dirty-data.json` |
 | `LK()`, `LkB`, `Rs()`, `HSh()`, `RmOk` | тариф, «есть тренер», доступ открыт | прогресс (замок), история (`hday`), замеры `madd`, `MetaC`, своё самочувствие `MWv`, напоминания |
 | `a()` (~3 100 вызовов `a("…")`), `g.uk`/`g.en`, `LT()`, `__T`/`__LD`, `Q` | переводы | все тексты; анализы (`LBU2`/`LBU3`/`LBK` через `LT`), биомеханика (`__LD`) |
 | `Se()`, `We()`, `_i`, `ha()`, `Ve`/`Lo`, `I()`, `who`/`_hw`, `GPK` | режим тренера, клиенты, «я» | все экраны с данными клиента; изоляция «Для себе / Для тренера» |
@@ -85,6 +86,7 @@ Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcode
 | `.tpx`/`TypFx`/`mkfin`, темы `__tc`/`__tr`, `body.hnew`/`body.fnew` | общий вид | все экраны |
 
 ## General code rules
+- **Saved data is checked on load** (owner 17.12, `docs/zones/data.md`): plans, history, reports, clients, active workout, menus, measurements, labs and generator profiles go through `Dv…` before the first render and plans / reports / clients again on every save (`jt`, `An`, `an`). Repaired only when unambiguous, otherwise moved to the quarantine `tb_quar` (30 days, in the export, «Відкладено записів: N» in Settings) — never dropped silently; correct records untouched. A new stored shape → its `Dv…` check + a broken example in `tools/e2e/fixtures/dirty-data.json`.
 - **Uncaught errors are reported to the server by themselves** (16.12): `ErR(m, s)` at the start of the main script (window `error` + `unhandledrejection`, boot failure) → `/api/err` after 3 s, text cleaned on the phone by `ErC` (links, non-Latin text, long numbers, e-mails, long quotes removed), plus `Hi`, screen `o.tab/Jt`, last button `__PD.a`, `Q`, platform; network errors (`cloud-read`, `api N`, fetch) are skipped; one error once a day per phone, ≤10 a day (`tb_errd`). Owner reads them with `/errors` in the bot. Want a caught error reported too → call `ErR(e.message, e.stack)` in its `catch`. Never put user data into an error message.
 - **Never reuse a top-level function name.** A second `function X` silently overrides the first (06.12: sheet `ShP` overrode the snapshot sender, now `ShPv`). Check with a duplicate scan.
 - **No DOM mutation loops.** A MutationObserver ignores its own writes and writes only on change (06.12: the plan editor scrolled by itself on iOS; `workout.md`).
