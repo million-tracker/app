@@ -14,7 +14,7 @@ Principles in `CLAUDE.md`: isolation «Для себе / Для тренера»
 - Оценка состояния `WQ`/`WForm`/`WRecv`/`wacc`/`MetaC`/`WChart`, данные от клиента `KCf`/`KCl`.
 - Постоянный номер клиента (шаг 2, 18.12, `data.md` «Постоянные номера»): `cl[].id` (cid), `pn` (прежние имена), `v` (неявный клиент), `cid` у планов/отчётов/меню; `CiMig`/`CiH`/`CiC`/`CiMk`/`ClR`, переименование `cledit` → `#clrn` → `ClMv`, объединение `CiMg`.
 - cid в обмене (шаг 2б, 18.12, `data.md` «cid в обміні»): ссылки/запросы/меню несут `ci` (`Wi`, `CiPf`, `CiOf`), клиент хранит `cci`/`tb_cci` и возвращает (`CcE`/`CcL`, снимок `ci`), тренер ищет `CiFi` → `Qt0`/`KCf`/`Ah`, неизвестный отправитель `CiAx` (`cl[].cx`), «Це хтось із них?» `CiRm`.
-- Ключи хранилищ клиента за номером (шаг 2б-б, 18.12, `data.md` «Keys of the client stores»): ключи остаются именами, владелец — по cid: привязка `cik` (CloudStorage: `cmeas`/`cwell`/`clab`/`cfx._al`) и `tb_cik` (телефон: `tb_pdc`/`tb_msexc`/`tb_genp`/`tb_lbuc`), `CkQ`/`CkF`/`CkA`/`CkLs`/`CkLw`.
+- Ключи хранилищ клиента за номером (шаг 2б-б, 18.12, `data.md` «Keys of the client stores»): ключи остаются именами, владелец — по cid: привязка `cik` (CloudStorage: `cmeas`/`cwell`/`clab`/`cfx._al`) и `tb_cikp` (телефон: `tb_pdc`/`tb_msexc`/`tb_genp`/`tb_lbuc`), `CkQ`/`CkF`/`CkA`/`CkLs`/`CkLw`.
 - Кейсы `CsBox`/`CsEd`/`CsMine`/`CsView`/`CsI`/`CsFrEd`, каталог `u0`/`p0`/`Ln`, прямая ссылка на анкету `CoP`/`CoL`/`CoF`/`CoLk`, «Записатися» `CoSB`/`cdsign`, номер анкеты `CoLnk`/`cdcplnk`, оплата клиента.
 
 ## Isolation details (audits 01.12)

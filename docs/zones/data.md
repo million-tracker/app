@@ -87,10 +87,10 @@ Code: the block «Permanent client ids» in `index.html` (search `CiMig`), right
 | wellbeing checks | `cwell` (`WL`) | key = name | same (`CiRk` in `WLg`) | **2б: binding `cik.w`** |
 | coach-added labs | `clab` (`CLB`) | key = lowercase name | same (`CiRk(…,1)` in `CLbL`) | **2б: binding `cik.l`** |
 | exercise aliases | `cfx._al` | key = lowercase name | same (`CiMig`) | **2б: binding `cik.a`** |
-| replaced plans | `localStorage.tb_pdc` | lowercase name | same (`CiLs`/`CiLsA`, per phone) | **2б: binding `tb_cik.pdc`** |
-| generator profile | `localStorage.tb_genp` | `"c:"+lowercase name` | same | **2б: binding `tb_cik.gp`** |
-| client sex | `localStorage.tb_msexc` | name | same | **2б: binding `tb_cik.sx`** |
-| lab unit choice | `localStorage.tb_lbuc` | `lowercase name|marker` | same | **2б: binding `tb_cik.lu`** |
+| replaced plans | `localStorage.tb_pdc` | lowercase name | same (`CiLs`/`CiLsA`, per phone) | **2б: binding `tb_cikp.pdc`** |
+| generator profile | `localStorage.tb_genp` | `"c:"+lowercase name` | same | **2б: binding `tb_cikp.gp`** |
+| client sex | `localStorage.tb_msexc` | name | same | **2б: binding `tb_cikp.sx`** |
+| lab unit choice | `localStorage.tb_lbuc` | `lowercase name|marker` | same | **2б: binding `tb_cikp.lu`** |
 | access snapshot | memory `Pe` | lowercase name | moved on rename; the snapshot itself is found by the token `cl[].sh` (stable) | key by cid |
 | screen state | `o.pwho/mwho/lwho/_cln/hf/gen.who/gen.lock` | name | follow the rename | — |
 | links coach → client (`s`/`x`/`w`, inbox, `upd`) | server `mplan:*` | no client name inside (plan items, `c` = coach name) | unchanged | **2б: every workout item carries `ci`** (`Wi`); the client keeps it as `cci` |
@@ -152,6 +152,8 @@ in `index.html` (search `CiV0`). Only fields are added: an older app on either s
 
 `CcL()` = cids known to this phone: `cci` of received coach plans (newest `upd`/`rcv` first), the coach menu, the registry. Nothing when none is known (the field is left out).
 A cid is `k` + base36 time + 4 random chars (`CiV0` checks the shape; anything else is ignored).
+**Data check:** the fields `ci` (links, reports, snapshot), `cci` (received plans, `o.mp.me.cci`), `cl[].cx`, `tb_cci`, `tb_wreq.ci`, `tb_mreq.ci` are checked where they are USED (`CiV0` / `CiIn`), not by the `Dv…` load checks, and never repaired:
+a wrong value matches nothing and is not sent on (examples in `fixtures/dirty-data.json`: `cl` entry `cx`, `tb_cci`, `tb_wreq.ci`; `DvCl` keeps `cx` as an unknown field of the client entry).
 
 **Rule of the coach** (one place each): `CiFi(ci)` = a client whose `id` is one of the cids, else whose `cx` holds it (not `_i`). Report: `Qt0` = `cw` → **`ci`** → `pid` plan → username → name / former names;
 `racR` sets `cw`/`cid` from `ci`. Wellbeing / measurements / menu: `KCf(name, un, ci)` = **`ci`** → name → username → former names (`CiC`); the known client row (`KCl`) shows that client.
@@ -182,18 +184,18 @@ Code: block «step 2б (б)» right after `CcE` in `index.html` (search `CkLs`).
 | Binding | Where | Stores |
 |---|---|---|
 | `cik` = `{m, w, l, a}`, each `{key: [cid, hash of the value]}` | CloudStorage (synced) | `m` `cmeas`, `w` `cwell`, `l` `clab`, `a` `cfx._al` |
-| `tb_cik` = `{pdc, sx, gp, lu}` | `localStorage` (per phone) | `pdc` `tb_pdc`, `sx` `tb_msexc`, `gp` `tb_genp` (`c:<name>`), `lu` `tb_lbuc` (`<name>|marker`) |
+| `tb_cikp` = `{pdc, sx, gp, lu}` | `localStorage` (per phone; not `tb_cik`: without CloudStorage — a browser, Telegram before 6.9 — `nt` keeps `cik` itself in `localStorage.tb_cik`, QA 18.12) | `pdc` `tb_pdc`, `sx` `tb_msexc`, `gp` `tb_genp` (`c:<name>`), `lu` `tb_lbuc` (`<name>|marker`) |
 
 - **Written:** `cik` 1.5 s after any save of the store (`nt.set` → `CkQ` → `CkF`), after its load (`Gn`, `WLg`, `CLbL`, `CiMig` for `_al`) and when the app is hidden; only when it changed,
-  only stores with at least one client key (an own-mode user never gets `cik`). `tb_cik`: at start after the migration, after every phone-store move (`CiLs`), when hidden (`CkLw`).
+  only stores with at least one client key (an own-mode user never gets `cik`). `tb_cikp`: at start after the migration, after every phone-store move (`CiLs`), when hidden (`CkLw`).
   The binding of a key = the client whose CURRENT name the key carries (`CiC0`) + `CkH` (hash + length of the value JSON).
 - **Applied on load, before the name rules of 2а:** `CkA` (CloudStorage stores, `CiKm` merges into an existing key) / `CkLs` (phone stores, then `CiLs` = what a rename on this phone does,
   incl. the generator draft `tb_gen`/`o.gen`). A key moves only when its binding has a known cid, the value hash is the same as at binding time and the cid's client now has another name.
 - **Not moved** (name rules of 2а as before): no binding, unknown cid, a value changed since (an older app wrote it — in its list that name is the current client), case-only difference.
-- **Garbage** in `cik` / `tb_cik` (broken JSON, wrong types, a cid not of the `k…` shape) is ignored (`CkP`) and the binding is rebuilt on the next save — it is a derived index, nothing goes to the quarantine.
-  Example in `fixtures/dirty-data.json` (`cik`, `tb_cik`).
+- **Garbage** in `cik` / `tb_cikp` (broken JSON, wrong types, a cid not of the `k…` shape) is ignored (`CkP`) and the binding is rebuilt on the next save — it is a derived index, nothing goes to the quarantine.
+  Example in `fixtures/dirty-data.json` (`cik`, `tb_cikp`).
 - Migration = nothing to migrate: the first start writes the binding; a second start writes nothing (test). `CiOn=0` turns it off.
-- Test hook: `__ci.ld()` loads `cmeas`/`cwell`/`clab`, `__ci.ck()` rebuilds and returns `{c: cik, l: tb_cik}`.
+- Test hook: `__ci.ld()` loads `cmeas`/`cwell`/`clab`, `__ci.ck()` rebuilds and returns `{c: cik, l: tb_cikp}`.
 - Test: `tools/e2e/specs/client-ids-keys.spec.js` (binding once + idempotent; renamed on another phone + the old name given to a new client — all 8 stores stay, screens show the data;
   a value changed by an older app follows the name; garbage; an older app on the same account sees no «k…» client).
 

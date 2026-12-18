@@ -1,5 +1,5 @@
 // Keys of the client stores bound to the cid (rebuild step 2б, part б, 18.12; docs/zones/data.md «Keys of the client stores»):
-// the stores stay keyed by the name (older apps on the same account read them), a binding key → [cid, hash] (CloudStorage «cik», phone «tb_cik»)
+// the stores stay keyed by the name (older apps on the same account read them), a binding key → [cid, hash] (CloudStorage «cik», phone «tb_cikp»)
 // decides who owns a key: a client renamed on another phone, whose old name went to a new client, keeps his measurements, wellbeing, labs, exercise
 // aliases, sex, generator profile, lab units and replaced plans; a value changed by an older app follows the name rules of 2а; garbage is ignored.
 const fs = require('fs');
@@ -57,7 +57,7 @@ test('binding written once; a second start changes nothing; screens and numbers 
   expect(Object.keys(B.c).sort()).toEqual(['a', 'l', 'm', 'w']);
   expect(B.c.m['Олег'][0]).toBe(kA); expect(B.c.w['Олег'][0]).toBe(kA); expect(B.c.l['олег'][0]).toBe(kA); expect(B.c.a['олег'][0]).toBe(kA);
   expect(B.l.sx['Олег'][0]).toBe(kA); expect(B.l.gp['c:олег'][0]).toBe(kA); expect(B.l.lu['олег|ferritin'][0]).toBe(kA); expect(B.l.pdc['олег'][0]).toBe(kA);
-  const snap = async () => Object.fromEntries(await Promise.all(['cs:cik', 'tb_cik', 'cs:cmeas', 'cs:cwell', 'cs:clab', 'cs:cfx', 'tb_genp', 'tb_msexc', 'tb_lbuc', 'tb_pdc', 'cs:cl'].map(async k => [k, await raw(c, k)])));
+  const snap = async () => Object.fromEntries(await Promise.all(['cs:cik', 'tb_cikp', 'cs:cmeas', 'cs:cwell', 'cs:clab', 'cs:cfx', 'tb_genp', 'tb_msexc', 'tb_lbuc', 'tb_pdc', 'cs:cl'].map(async k => [k, await raw(c, k)])));
   const s1 = await snap();
   expect(s1['cs:cik']).toBeTruthy();
   // the stores themselves are still keyed by the name
@@ -121,7 +121,7 @@ test('a value changed by an older app after the binding follows the name rules o
 
 test('garbage in the bindings is ignored and rebuilt', async ({ phone }) => {
   for (const g of ['{bad json', '[]', JSON.stringify({ m: 'x', w: { 'Олег': [1, 2] }, l: { 'олег': ['k!!', 5] }, a: [] }), JSON.stringify({ m: { 'Олег': ['kzzzzzzzz', 'abc'] } })]) {
-    const c = await phone({ coach: true, first: 'Андрій', ls: oleg({ 'cs:cik': g, tb_cik: g }) });
+    const c = await phone({ coach: true, first: 'Андрій', ls: oleg({ 'cs:cik': g, tb_cikp: g }) });
     await c.open(); const B = await boot(c);
     const kA = (await ls(c, 'cs:cl')).find(x => x.n === 'Олег').id;
     expect(Object.keys(await ls(c, 'cs:cmeas'))).toEqual(['Олег']);
@@ -144,4 +144,32 @@ test('an older app on the same account: same client list, no «k…» clients, t
   await o.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'clmeas'; b.dataset.x = 'Олег'; document.body.appendChild(b); b.click(); b.remove(); }); await W(o, 1000);
   expect(await o.evaluate(() => document.querySelector('#view').innerText)).toMatch(/80[,.]8/);
   expect(o.errs).toEqual([]);
+});
+
+// QA 18.12: without CloudStorage (a browser outside Telegram, Telegram older than 6.9) nt keeps «cik» in localStorage.tb_cik, so the phone binding has its own key tb_cikp
+test('without CloudStorage: «cik» lives in tb_cik, the phone binding in tb_cikp, both work and a second start writes nothing', async ({ phone }) => {
+  const L = Object.fromEntries(Object.entries(oleg()).map(([k, v]) => [k.startsWith('cs:') ? 'tb_' + k.slice(3) : k, v]));
+  const c = await phone({ coach: true, tg: false, ls: L });
+  await c.open(); const B = await boot(c);
+  const kA = (await ls(c, 'tb_cl')).find(x => x.n === 'Олег').id;
+  const cik = await ls(c, 'tb_cik'), cikp = await ls(c, 'tb_cikp');
+  expect(Object.keys(cik).sort()).toEqual(['a', 'l', 'm', 'w']); expect(cik.m['Олег'][0]).toBe(kA);
+  expect(Object.keys(cikp).sort()).toEqual(['gp', 'lu', 'pdc', 'sx']); expect(cikp.sx['Олег'][0]).toBe(kA);
+  expect(B.l.sx['Олег'][0]).toBe(kA);
+  // a second start: the two bindings do not overwrite each other, nothing is written again
+  const r0 = [await raw(c, 'tb_cik'), await raw(c, 'tb_cikp')];
+  await c.goto(c.url()); await boot(c);
+  expect([await raw(c, 'tb_cik'), await raw(c, 'tb_cikp')]).toEqual(r0);
+  // renamed on another phone + the old name given to a new client: moved by the cid here too
+  await c.evaluate(kA => {
+    const cl = JSON.parse(localStorage.getItem('tb_cl')); const a = cl.find(x => x.id === kA); a.n = 'Олег А'; a.pn = ['Олег'];
+    cl.push({ n: 'Олег', at: Date.now(), id: 'knew' + Date.now().toString(36) }); localStorage.setItem('tb_cl', JSON.stringify(cl));
+    const P = JSON.parse(localStorage.getItem('tb_plans')); P.forEach(p => { if (p.cid === kA) p.who = 'Олег А'; }); localStorage.setItem('tb_plans', JSON.stringify(P));
+  }, kA);
+  await c.goto(c.url()); await boot(c);
+  expect(Object.keys(await ls(c, 'tb_cmeas'))).toEqual(['Олег А']);
+  expect(Object.keys(await ls(c, 'tb_clab'))).toEqual(['олег а']);
+  expect(await ls(c, 'tb_msexc')).toEqual({ 'Олег А': 'm' });
+  expect(await ls(c, 'tb_pdc')).toEqual({ 'олег а': ['px1'] });
+  expect(c.errs).toEqual([]);
 });
