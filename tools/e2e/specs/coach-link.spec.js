@@ -155,9 +155,69 @@ test('«Моя анкета»: number and the ready link to copy', async ({ phon
   expect(await p.locator('#sheetBody [data-a="cdcplnk"]').innerText()).toMatch(/Скопійовано|Виділено/);
   await p.locator('.colk').scrollIntoViewIfNeeded(); await p.screenshot({ path: '/tmp/coachlink/5-my-profile-link-uk.png' }).catch(() => {});
   expect(b).toContain('записалися або відкрили контакти'); expect(b).not.toContain('натиснули «Написати»');
-  // own card unchanged: no «Записатися», «Написати в Telegram» as before
+  // own card unchanged: no «Записатися», «Написати в Telegram» as before, plus «Як бачать клієнти» (owner 18.12)
   await p.act('cdopen', '7001'); await p.waitForTimeout(400);
   expect(await p.acts('#sheetBody [data-a="cdsign"]')).toEqual([]);
   expect((await p.acts('#sheetBody [data-a="cdwrite"]')).length).toBe(1);
+  expect((await p.acts('#sheetBody [data-a="cdprev"]')).map(x => x.t)).toEqual(['Як бачать клієнти']);
   expect(p.errs).toEqual([]);
 });
+
+// Owner 18.12: «Як анкету бачать клієнти» showed the owner's own card (no «Записатися»). The preview = exactly the client's card:
+// one «Записатися» + the line under it, no «Написати в Telegram», no «Поділитися своєю анкетою»; a banner says it is a preview;
+// «Записатися» sends nothing (hint toast); «← Моя анкета» and Telegram «Back» return to «Моя анкета» (typed edits kept).
+const PV = {
+  uk: { b: 'Записатися', ban: 'Так вашу анкету бачать клієнти', hint: 'Це попередній перегляд — клієнт тут надішле вам заявку.', my: 'Моя анкета', cv: 'Як бачать клієнти', prev: 'Як анкету бачать клієнти' },
+  ru: { b: 'Записаться', ban: 'Так вашу анкету видят клиенты', hint: 'Это предпросмотр — здесь клиент отправит вам заявку.', my: 'Моя анкета', cv: 'Как видят клиенты', prev: 'Как анкету видят клиенты' },
+  en: { b: 'Sign up', ban: 'This is how clients see your profile', hint: 'This is a preview — here a client sends you a request.', my: 'My profile', cv: 'Client view', prev: 'Preview as a client' },
+};
+for (const lang of ['uk', 'ru', 'en']) {
+  test('«Як анкету бачать клієнти»: client view, no request sent, Back → «Моя анкета» (' + lang + ')', async ({ phone, api }) => {
+    const T = PV[lang];
+    withCoaches(api);
+    const p = await phone({ lang, coach: true, un: 'kate_coach' });
+    const h = api.handle; api.handle = (path, body, uid) => path === '/api/status' ? { ...h(path, body, uid), trial: false } : h(path, body, path === '/api/coach/me' ? 7001 : uid);
+    await p.open(); await p.act('cdedit'); await p.waitForTimeout(800);
+    // an unsaved edit in the form survives the trip to the preview and back
+    await p.evaluate(() => { const e = document.getElementById('cepr'); e.value = '2500 грн'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    const pv = await p.acts('#sheetBody [data-a="cdprev"]');
+    expect(pv.map(x => x.t)).toEqual([T.prev]);
+    await p.locator('#sheetBody [data-a="cdprev"]').click(); await p.waitForTimeout(500);
+    const L = await p.acts('#sheetBody [data-a]');
+    const b = await p.evaluate(() => document.getElementById('sheetBody').innerText.replace(/\u00a0/g, ' '));
+    expect(L.filter(x => x.a === 'cdpvsign').map(x => x.t)).toEqual([T.b]);
+    expect(L.filter(x => ['cdsign', 'cdwrite', 'cdshare', 'cdprev', 'cdback'].includes(x.a))).toEqual([]);
+    expect(b).toContain(T.ban); expect(b).not.toMatch(BAD);
+    expect(await p.locator('#sheetBody .cosgh').count()).toBe(1);
+    // the banner and the back link fit on iPhone 13 (one line, no overflow)
+    const fit = await p.evaluate(() => { const e = document.querySelector('.cdpvb span'); const lh = parseFloat(getComputedStyle(e).lineHeight) || 20; return { lines: Math.round(e.getBoundingClientRect().height / lh), over: document.querySelector('.cdpvb').scrollWidth > document.querySelector('.cdpvb').clientWidth }; });
+    expect(fit.lines).toBeLessThanOrEqual(1); expect(fit.over).toBe(false);
+    if (lang === 'uk') await p.screenshot({ path: '/tmp/cprev/2-preview-uk.png' }).catch(() => {});
+    await p.locator('#sheetBody [data-a="cdpvsign"]').click(); await p.waitForTimeout(400);
+    expect(api.sign).toEqual([]);
+    expect(await p.evaluate(() => document.getElementById('toast').textContent)).toContain(T.hint);
+    expect((await p.acts('#sheetBody [data-a="cdpvsign"]')).length).toBe(1); // nothing changed on the card
+    if (lang === 'uk') await p.screenshot({ path: '/tmp/cprev/3-preview-tap-uk.png' }).catch(() => {});
+    // «← Моя анкета» inside the sheet → the form with the unsaved edit
+    await p.locator('#sheetBody [data-a="cdpvx"]').click(); await p.waitForTimeout(400);
+    expect(await p.evaluate(() => (document.getElementById('cepr') || {}).value)).toBe('2500 грн');
+    expect((await p.acts('#sheetBody [data-a="cdprev"]')).length).toBe(1);
+    // again, now with Telegram «Back»
+    await p.locator('#sheetBody [data-a="cdprev"]').click(); await p.waitForTimeout(400);
+    await back(p); await p.waitForTimeout(400);
+    expect(await p.evaluate(() => (document.getElementById('cepr') || {}).value)).toBe('2500 грн');
+    let s = await state(p); expect(s.open).toBe(true); expect(s.closed).toBe(0);
+    // own card from the catalog / link: «Як бачать клієнти» → the same preview, Back → the own card
+    await p.act('cdopen', '7001'); await p.waitForTimeout(400);
+    if (lang === 'uk') await p.screenshot({ path: '/tmp/cprev/1-own-card-uk.png' }).catch(() => {});
+    expect((await p.acts('#sheetBody [data-a="cdprev"]')).map(x => x.t)).toEqual([T.cv]);
+    await p.locator('#sheetBody [data-a="cdprev"]').click(); await p.waitForTimeout(400);
+    expect((await p.acts('#sheetBody [data-a="cdpvsign"]')).length).toBe(1);
+    expect((await p.acts('#sheetBody [data-a="cdwrite"]'))).toEqual([]);
+    await back(p); await p.waitForTimeout(400);
+    expect((await p.acts('#sheetBody [data-a="cdprev"]')).length).toBe(1);
+    expect((await p.acts('#sheetBody [data-a="cdwrite"]')).length).toBe(1);
+    expect(api.sign).toEqual([]);
+    expect(p.errs).toEqual([]);
+  });
+}
