@@ -31,11 +31,16 @@ for (const [lang, coach] of [['uk', false], ['uk', true], ['ru', false], ['en', 
   // correct records: unchanged byte for byte
   const P0 = JSON.parse(E['cs:plans']);
   // (fields starting with «_» are the app's own markers, e.g. _aw of the own-plan weight helper)
-  const J = x => JSON.stringify(x, (k, v) => k[0] === '_' ? undefined : v);
+  // (cid = the permanent client id of step 2, added once to client plans and reports — docs/zones/data.md «Постоянные номера»)
+  const J = x => JSON.stringify(x, (k, v) => k[0] === '_' || k === 'cid' ? undefined : v);
+  const cl0 = await p.store('cl'), oleg = cl0.find(c => c.n === 'Олег');
+  expect(oleg.id).toMatch(/^k[a-z0-9]+$/);
   expect(J(plans.find(x => x.id === 'P1'))).toBe(J(P0[0]));
   expect(J(plans.find(x => x.id === 'P2'))).toBe(J(P0[1]));
+  expect(plans.find(x => x.id === 'P2').cid).toBe(oleg.id);
   expect(await raw(p, 'w_H1')).toBe(E['cs:w_H1']);
-  expect(await raw(p, 'r_R1')).toBe(E['cs:r_R1']);
+  expect(J(JSON.parse(await raw(p, 'r_R1')))).toBe(J(JSON.parse(E['cs:r_R1'])));
+  expect(JSON.parse(await raw(p, 'r_R1')).cid).toBe(oleg.id);
   // repaired
   const H1 = JSON.parse(E['cs:w_H1']);
   const pl = id => plans.find(x => x.id === id);
@@ -63,7 +68,9 @@ for (const [lang, coach] of [['uk', false], ['uk', true], ['ru', false], ['en', 
   expect(JSON.parse(await raw(p, 'r_R3')).d).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(JSON.parse(await raw(p, 'r_R5')).e.length).toBe(1);
   const cl = await p.store('cl');
-  expect(cl.map(c => c.n)).toEqual(['Олег', '7', 'олег']);
+  // «олег» = «Олег» (one name, no access token / username of its own): one client, the copy is in the quarantine (step 2)
+  expect(cl.map(c => c.n)).toEqual(['Олег', '7']);
+  expect(new Set(cl.map(c => c.id)).size).toBe(2);
   expect(await raw(p, 'act')).toBeFalsy();
   expect(await p.store('mpd_me_0')).toEqual([]);
   expect(await p.store('mpd_me_1')).toEqual([{ n: 'Сніданок', i: [['Яйце', 100]] }]);
@@ -80,7 +87,7 @@ for (const [lang, coach] of [['uk', false], ['uk', true], ['ru', false], ['en', 
   const Q = JSON.parse(await p.evaluate(() => localStorage.getItem('tb_quar')));
   const kinds = Q.map(x => x.k + ':' + x.w);
   for (const k of ['plans:date', 'plans:items', 'plans:dup', 'plans:rec', 'plans.item:x', 'plans.set:row', 'hist:s', 'hist:sets', 'hist:json', 'hist.set:row',
-    'reps:e', 'reps:c', 'reps.row:row', 'cl:n', 'cl:rec', 'act:rec', 'menu.day:day', 'menu.meal:i', 'menu.item:row', 'eat:rec', 'meas:row', 'cmeas:client', 'labs:it', 'labs.row:row', 'gen:wd', 'genp:rec'])
+    'reps:e', 'reps:c', 'reps.row:row', 'cl:n', 'cl:rec', 'cl:dup', 'act:rec', 'menu.day:day', 'menu.meal:i', 'menu.item:row', 'eat:rec', 'meas:row', 'cmeas:client', 'labs:it', 'labs.row:row', 'gen:wd', 'genp:rec'])
     expect(kinds, k).toContain(k);
   expect(Q.find(x => x.k === 'plans' && x.w === 'date').d.id).toBe('P3');
   await W(p, 1500);

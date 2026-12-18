@@ -69,3 +69,59 @@ A profile that is not an object → quarantine.
   quarantined / untouched as listed, nothing twice after a restart, the quarantine returns from CloudStorage, «Відкладено записів: N», the export carries it, «data-fix» counters
   without personal data; clean data: nothing changes, no quarantine, no report; active workout without `order`; `z(undefined)`.
 - `tools/e2e/audit.sh uk dirty` — the button audit on top of the dirty data (CI matrix runs it on every PR).
+
+# Permanent ids instead of names («Постоянные номера вместо имён», rebuild step 2, 18.12)
+
+Why: until 18.12 a client was known only by the name (`who` of plans, `c`/`cw` of reports, keys of the measurement / lab / wellbeing stores …).
+Renaming a client lost data (there was no rename; «Об’єднати» moved only plans, reports, measurements and menus), two clients with one name became one.
+Code: the block «Permanent client ids» in `index.html` (search `CiMig`), right before `Qt`. All names start with `Ci` (+ `ClMv`, `ClR`).
+
+## Inventory: where a client is linked by the name (18.12)
+| Data | Store | Key / field | Step 2 (this PR) | Later (PR б / step 3) |
+|---|---|---|---|---|
+| clients | `cl` (`o.cl`) | `n` | **`id` = cid** (`k…`, never from the name), former names `pn` (≤10), implicit client `v:1` | — |
+| client plans | `plans` | `who` | **`cid`** next to `who` (kept in step by `jt` → `CiPl`) | links carry cid |
+| reports | `r_<id>` | `c` (client's own name), `cw` (coach's choice), via `pid` → plan `who` | **`cid`** (`An` → `CiRp`); `Qt` = name of the cid's client | report link echoes cid |
+| client menus | `mpm_<id>` | `who` | **`cid`** (`eo`, `CiMp` after `Mu`) | — |
+| measurements of clients | `cmeas` (`rt`) | key = name | moved on rename (`ClMv`), former-name keys moved on load (`CiRk` in `Gn`) | key by cid |
+| wellbeing checks | `cwell` (`WL`) | key = name | same (`CiRk` in `WLg`) | key by cid |
+| coach-added labs | `clab` (`CLB`) | key = lowercase name | same (`CiRk(…,1)` in `CLbL`) | key by cid |
+| exercise aliases | `cfx._al` | key = lowercase name | same (`CiMig`) | key by cid |
+| replaced plans | `localStorage.tb_pdc` | lowercase name | same (`CiLs`/`CiLsA`, per phone) | — |
+| generator profile | `localStorage.tb_genp` | `"c:"+lowercase name` | same | key by cid |
+| client sex | `localStorage.tb_msexc` | name | same | — |
+| lab unit choice | `localStorage.tb_lbuc` | `lowercase name|marker` | same | — |
+| access snapshot | memory `Pe` | lowercase name | moved on rename; the snapshot itself is found by the token `cl[].sh` (stable) | key by cid |
+| screen state | `o.pwho/mwho/lwho/_cln/hf/gen.who/gen.lock` | name | follow the rename | — |
+| links coach → client (`s`/`x`/`w`, inbox) | server `mplan:*` | no client name inside (plan items, `c` = coach name) | unchanged | add cid (`ci`) |
+| links client → coach: report `r`/`q`, wellbeing `e`, measurements `b`, menu `y` | | `c` = the client's own name, `un` | found through `pid` → plan cid, else the name incl. former names (`CiC`) | add cid echo |
+| requests coach → client: access `a`, wellbeing `w`, measurements `k` | | `n` = name the coach typed | unchanged (the answer is matched by name / username, `KCf`) | add cid |
+| notices `ntf` | `n`/`c` | name for display | unchanged (display only) | — |
+| cases | server `cs:*` | `CsData(name)` at creation | unchanged (a case is a copy) | — |
+| payments | `cl[].pay` | inside the client entry | follows the entry | — |
+
+Plans and workouts: every plan has `id` (`DvPl` repairs a missing one; `Wi` gives a sent plan a permanent id, 16.12); a date move keeps it; copying (`PCp`), «Перенести на
+наступний тиждень» and «Скласти наступний план» make a NEW plan with a new id on purpose. A received coach plan has its own id + `cpid` (coach id); the workout keeps
+`pid`/`cpid`; reports `r_<id>` and workouts `w_<id>` keep their id. No unstable plan / workout id was found.
+
+## Model and rules
+- `cl[] = {n, id, pn?, v?, at, c?, un?, sh?, man?, pay?, …}`. `id` is given once (`CiMig` on load, `CiV` before every save of `cl` for entries made by older code paths).
+- **Implicit client** `v:1`: a name used in plans / menus / measurements that had no `cl` entry gets one (so it has a cid). It is not a «list client»: the places that
+  used to read `o.cl` as «clients the coach added» (copy to another client `pcpto`, its button in the card, «… нет в списке клиентов» in History, plan search `Ag`) use `ClR()` = entries
+  without `v`, so these screens stay as they were. `v` goes away once the entry gets data of its own (`CiV`: any field except `n/at/id/v/pn`) or a code path adds it on purpose (`CiMk(n,1)`).
+- **Records**: `cid` next to the name; the name stays for the screens and for older apps. Rule when they disagree (`CiH`): the name of a CURRENT client wins (an older app re-assigned the
+  record) → cid follows; the name is a former name (`pn`) of the cid's client → the name follows (rename); a former name of exactly one client → that client; otherwise the name wins
+  (an unknown name in a plan becomes an implicit client). `Qt(report)` = name by the old rules (`Qt0`, now also through former names), the cid's client only when that name is no client.
+- **Two clients with one name** (old data; `I()` = case-insensitive): same `sh` / `un` / `u` or none → ONE client: missing fields copied from the second, the second goes to the
+  quarantine (`cl:dup`); different → the second becomes «name (2)» (`(3)` …) with its own cid (counter `cl.n.split`). Records by name stay with the first client, as the screens showed before.
+  Adding a client with a taken name stays refused («Клієнт із таким ім’ям уже є»).
+- **Rename** (owner rule: rename never breaks anything): client card → «Оплата / Інше» → «Ім’я та нотатка» (`cledit`) → field «Ім’я клієнта» (`#clrn`) → `cleditsave` → `ClMv(old, new)`: cid stays, the old name goes
+  to `pn`, `who`/`cw`/`cid` of plans, reports and menus, every store of the table, `Pe`, the screen state, and the bot name of the access token (`Xo`). Refused: a name of another client,
+  one's own name (`_i`). «Об’єднати» (`clmergego`) adds the merged name to `pn` of the target and moves wellbeing / labs / aliases / phone stores too (`CiMg`).
+- **Migration** = `CiMig()` in `mp()` right after the data check, every start, idempotent (a second start writes nothing): ids, one client per name, cid on plans and reports, phone stores
+  with a former name; lazy stores on their own load. Nothing is dropped: the copy of a merged duplicate is in `tb_quar`.
+- **Older app on the other side / on another device**: fields are only added (`id`, `pn`, `v`, `cid`); `who`/`c`/`cw` are always the current name, so an app before step 2 shows the same
+  clients and plans (test with `OLD_APP_HTML`). Links and the snapshot are unchanged in this step. `CiOn=0` turns step 2 off (tests build «the app before step 2» this way).
+- Test hook (read-only): `window.__ci` {`we`, `qt`, `cn`, `nplans`}.
+- Tests: `tools/e2e/specs/client-ids.spec.js` (ids once, idempotent; `seed-coach.js`; rename with every store + restart + older app on the same account; two clients with one name;
+  dirty data of step 1; coach ↔ client on different versions both ways), `dirty-data.spec.js` (correct records unchanged apart from `cid`).
