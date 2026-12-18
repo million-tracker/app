@@ -64,6 +64,24 @@ for (const [lang, ok, btn] of [['uk', 'Дякую! Тренер напише в�
   });
 }
 
+// QA 17.12: a NEW user (first launch, no consent yet) — consent sheet first, then the card; Telegram «Back» → home, never the consent sheet again
+test('coach link for a new user: consent → card → Back → home', async ({ phone, api }) => {
+  withCoaches(api);
+  for (const lang of ['uk', 'ru', 'en']) {
+    const p = await phone({ lang });
+    await p.context().addInitScript(() => { if (location.pathname === '/__blank' || localStorage.getItem('__new')) return; ['cs:ok16', 'cs:tos1', 'tb_consent', 'tb_onb'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('__new', '1'); });
+    await p.open('coach_12__ig_profile'); await p.waitForTimeout(800);
+    expect(await p.acts('#sheetBody [data-a="consent"]'), lang).toHaveLength(1);
+    await p.locator('#sheetBody [data-a="consent"]').click(); await p.waitForTimeout(1200);
+    expect((await state(p)).kind, lang).toBe('cdp');
+    await back(p); await p.waitForTimeout(400);
+    const s = await state(p);
+    expect(await p.acts('#sheetBody [data-a="consent"]'), lang).toEqual([]);
+    expect(s.open && s.kind, lang).not.toBe('cdp'); expect(s.closed, lang).toBe(0); // home (or the newcomer's «Вітаємо» sheet over it)
+    expect(p.errs, lang).toEqual([]);
+  }
+});
+
 test('coach link: unknown / garbage / other formats → home, no error, no catalog', async ({ phone, api }) => {
   test.setTimeout(120000);
   withCoaches(api);
