@@ -33,9 +33,9 @@ Code: the block «Data check on load» in `index.html` (search `DvPl`), right af
 ## Shapes («правильная запись»)
 Types: `D` = date string `YYYY-MM-DD` (`z` also reads `YYYY-M-D`), `ms` = time in milliseconds, `?` = optional.
 
-**Plan** `o.plans[]`: `{id: string, date: D, name: string, items: [{x: int ≥ 0 (index in o.ex), s: [[w, r, t?, …]], ss?, c?, …}], who?: string (client; own plan = none), from?, gen?, gd?, done?: id of the workout / report, sent?, chg?, rcv?, cpid?, rv?, wsid?, rh?, …}`
+**Plan** `o.plans[]`: `{id: string, date: D, name: string, items: [{x: int ≥ 0 (index in o.ex), s: [[w, r, t?, …]], ss?, c?, …}], who?: string (client; own plan = none), from?, gen?, gd?, done?: id of the workout / report, sent?, chg?, rcv?, cpid?, rv?, wsid?, rh?, pg?: {i, k, w, c, v: int ≥ 0, h} (coach plan ↔ server program, 19.12), …}`
 - repair: id number → string; no id → new id; date with time / in ms → its day; no date + `done` → day of that workout (history) or report; `x`/set values as numeric strings → numbers;
-  `name` missing → `""`; `who` number → string; item that is not an object or has no `x` → item to the quarantine; set row that is not a list → row to the quarantine.
+  `name` missing → `""`; `pg.v` as a numeric string → number; `pg` of any other wrong shape (`JPok`) → the FIELD to the quarantine (`plans.pg`), plan stays; `who` number → string; item that is not an object or has no `x` → item to the quarantine; set row that is not a list → row to the quarantine.
 - quarantine: not an object; no usable date (17.12 bug); `items` missing / not a list; exact copy of another plan with the same id. Different plans with one id are only reported (`plans.id.dup`).
 - not checked on purpose: `x` past the end of `o.ex` (only when the exercise list itself is lost — never quarantine a whole calendar for that).
 

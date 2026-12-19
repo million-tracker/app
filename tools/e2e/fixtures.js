@@ -20,11 +20,46 @@ function mockApi() {
   let n = 0;
   const id = () => 'T' + String(++n).padStart(8, '0');
   const now = () => Math.floor(Date.now() / 1000);
-  const api = { kv, log, noInbox: false, noMenuInbox: false, noT0: false }; // noT0 = server before api 14.12 (share/get without t0) // noMenuInbox = server before api 12.12 (inbox only for s/x)
+  const api = { kv, log, pg: new Map(), pgLog: [], noInbox: false, noMenuInbox: false, noT0: false }; // noT0 = server before api 14.12 (share/get without t0) // noMenuInbox = server before api 12.12 (inbox only for s/x)
   const handle = (p, body, uid) => {
     // username → account (like KV un:<username>, written by /api/status on the real server)
     try { const u = JSON.parse(new URLSearchParams(body.initData || '').get('user') || '{}'); if (u.username) kv.set('un:' + String(u.username).toLowerCase(), uid); } catch {}
     if (api.noInbox && p.startsWith('/api/inbox/')) return [404, { error: 'not found' }];
+    // programs with a change journal (api 19.12, step 3): a small stand-in of /api/pg/* (coach side only, D1 rules simplified: n per program, per-workout versions, stale by base)
+    // api.pgOff = D1 not bound (503 off), api.noPg = server before 19.12 (404); every request is in api.pgLog
+    if (p.startsWith('/api/pg/')) {
+      if (api.noPg) return [404, { error: 'not found' }];
+      if (api.pgOff) return [503, { error: 'off' }];
+      api.pgLog.push({ uid, p, body: JSON.parse(JSON.stringify({ ...body, initData: undefined })) });
+      const W = /^[A-Za-z0-9_-]{1,24}$/, D = /^\d{4}-\d{2}-\d{2}$/, ok = b => b && Array.isArray(b.i) && b.i.length <= 20;
+      if (p === '/api/pg/put') {
+        const L = Array.isArray(body.w) ? body.w : []; if (!L.length || L.length > 60) return [400, { error: 'size' }];
+        if (L.some(x => !W.test(String(x.w || '')) || !D.test(String(x.d || '')) || !ok(x.b))) return [400, { error: 'bad' }];
+        const pid = ('P' + id() + 'xyz').slice(0, 12), ck = 'K' + id().slice(1);
+        let to = 0; if (body.tok) { const sh = kv.get('sht:' + body.tok); if (sh && (kv.get('lk:' + uid) || []).includes(body.tok)) to = sh.uid; }
+        if (!to && body.un) { const u = kv.get('un:' + String(body.un).toLowerCase()); if (u && u !== uid && kv.get('rel:' + uid + ':' + u)) to = u; }
+        const w = new Map(L.map((x, i) => [x.w, { w: x.w, d: x.d, b: JSON.stringify(x.b), x: 0, v: 1, o: x.o ?? i }]));
+        api.pg.set(pid, { id: pid, coach: uid, client: to || null, ci: body.ci || null, nm: body.nm, cn: body.c, ck, n: 1, w });
+        return { ok: true, id: pid, ck, n: 1, to: to ? 1 : 0 };
+      }
+      const g = api.pg.get(String(body.id || '')); if (!g) return [400, { error: 'no program' }];
+      if (g.coach !== uid) return [403, { error: 'not yours' }];
+      const out = r => ({ w: r.w, v: r.v, d: r.d, b: JSON.parse(r.b), x: r.x });
+      if (p === '/api/pg/get') return { pg: { id: g.id, me: 'c', n: g.n, ck: g.ck }, w: [...g.w.values()].map(out), ev: [] };
+      if (p === '/api/pg/edit') {
+        const ops = Array.isArray(body.ops) ? body.ops : []; if (!ops.length || ops.length > 30) return [400, { error: 'size' }];
+        const r = ops.map(op => {
+          const w = String(op.w || ''), cur = g.w.get(w);
+          if (op.op === 'add') { if (cur) return { w, err: 'exists', cur: out(cur) }; if (!D.test(op.d) || !ok(op.b)) return { w, err: 'bad' }; g.n++; g.w.set(w, { w, d: op.d, b: JSON.stringify(op.b), x: 0, v: g.n, o: op.o || 0 }); return { w, ok: 1, n: g.n }; }
+          if (!cur) return { w, err: 'none' };
+          if (op.op === 'set') { const b = op.b === undefined ? cur.b : JSON.stringify(op.b), d = op.d || cur.d; if (b === cur.b && d === cur.d && !cur.x) return { w, ok: 1, n: cur.v, same: 1 }; if ((+op.base || 0) < cur.v) return { w, err: 'stale', cur: out(cur) }; g.n++; Object.assign(cur, { b, d, x: 0, v: g.n }); return { w, ok: 1, n: g.n }; }
+          if (op.op === 'del') { if (cur.x) return { w, ok: 1, n: cur.v, same: 1 }; if ((+op.base || 0) < cur.v) return { w, err: 'stale', cur: out(cur) }; g.n++; cur.x = 1; cur.v = g.n; return { w, ok: 1, n: g.n }; }
+          return { w, err: 'role' };
+        });
+        return { ok: true, n: g.n, r };
+      }
+      return [404, { error: 'not found' }];
+    }
     switch (p) {
       case '/api/status':
         return { plan: 'coach', until: Math.floor(Date.now() / 1000) + 30 * 864e2, trial: true, lite: 0, coach: 0, td: 14, prices: { lite: 1, coach: 1 }, ct: true, cc: false, tipOff: false, remOff: false, sh: 0 };

@@ -52,6 +52,7 @@ description: Отдел «Тренер ↔ клиент». Используй д
 
 ## Обязательные проверки
 - `tools/e2e/specs/coach.spec.js`, `coach-inbox.spec.js`, `coach-calendar-next.spec.js`, `coach-replace-own.spec.js`, `report-diff-cardio.spec.js`, `superset-swap.spec.js`, `report-own-workout.spec.js`, `report-plan-other-day.spec.js` (цепочка тренер → клиент → отчёт).
+- Отправка/правка/удаление плана клиента — `coach-pg-journal.spec.js` (журнал `/api/pg/*`, шаг 3; с 503/404 всё как раньше).
 - При сложных изменениях — стенд «тренер → 5 клиентов» (настоящий worker + несколько «телефонов»): `patches/stend-trener-klient-v2/stand.mjs` в папке проекта.
 - Проверка изоляции: своё не видно у клиента, клиент не виден в своём и в чужом снимке.
 - Аудит кнопок с `tools/seed-coach.js` (`TAB=train R=6-7` — карточка клиента) в uk/ru/en; Telegram «Назад» на новых листах.
