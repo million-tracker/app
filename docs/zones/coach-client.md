@@ -13,6 +13,7 @@ Principles in `CLAUDE.md`: isolation «Для себе / Для тренера»
 - Своё ↔ чужое: `OwnL(un)`, `Sh`, `racR`, `Qt` (отчёты строго по клиенту), `RnS`/`RnSc` («Перейменувати всюди»), объединение упражнений клиента `pwkmv`/`AlN`/`AlR`/`o.cfx._al` (подробно — `progress.md`).
 - Оценка состояния `WQ`/`WForm`/`WRecv`/`wacc`/`MetaC`/`WChart`, данные от клиента `KCf`/`KCl`.
 - Постоянный номер клиента (шаг 2, 18.12, `data.md` «Постоянные номера»): `cl[].id` (cid), `pn` (прежние имена), `v` (неявный клиент), `cid` у планов/отчётов/меню; `CiMig`/`CiH`/`CiC`/`CiMk`/`ClR`, переименование `cledit` → `#clrn` → `ClMv`, объединение `CiMg`.
+- cid в обмене (шаг 2б, 18.12, `data.md` «cid в обміні»): ссылки/запросы/меню несут `ci` (`Wi`, `CiPf`, `CiOf`), клиент хранит `cci`/`tb_cci` и возвращает (`CcE`/`CcL`, снимок `ci`), тренер ищет `CiFi` → `Qt0`/`KCf`/`Ah`, неизвестный отправитель `CiAx` (`cl[].cx`), «Це хтось із них?» `CiRm`.
 - Кейсы `CsBox`/`CsEd`/`CsMine`/`CsView`/`CsI`/`CsFrEd`, каталог `u0`/`p0`/`Ln`, прямая ссылка на анкету `CoP`/`CoL`/`CoF`/`CoLk`, «Записатися» `CoSB`/`cdsign`, номер анкеты `CoLnk`/`cdcplnk`, оплата клиента.
 
 ## Isolation details (audits 01.12)
