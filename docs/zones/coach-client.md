@@ -152,6 +152,7 @@ wellbeing + `WChart`, reports). Self check: «Для себе» tile `mywell` (b
 - `Wi` adds `pg: "<i>.<k>"` to every sent item (s/x packs, `upd`, `PDel`): older clients drop it (`Ro` whitelists fields); part 3 uses it for `/api/pg/claim`. The `startapp` link is not changed.
 - Edits: `JPsy` (from `Qs` = every coach change of a sent plan, and `JPr`) sends `/api/pg/edit` `set` (base `v`, `q` = op id) for linked undone plans whose `h` differs, ≤30 ops per request, one program at a time. `exists` → its `v`, again as `set`; `none` → `add`; `stale` → `/api/pg/get`, new base, once more; `bad`/`full` → given up for that version.
   A request answered 400/403 (no program, ended, not yours) drops the link of every plan of that program (the next send makes a new one).
+- QA 20.12: `psend` shows «Готуємо посилання…» before `JPw` (no dead tap, no second program); a put in flight (`JPput._p`, plan ids) is not repeated; an `add` refused (`full` = 60 workouts, `bad`) drops that plan's link instead of retrying every 2 min.
 - Deletes: `PDel` → `JPdel` → `localStorage.tb_pgd` `[[i, w, v, ms]]` (≤100, 30 days) → `JPdq` `del`, removed when the server answered.
 - Quiet: `JPr` next to `ChgR` (start +3 s, return to the app, `online`, every 2 min). `JPq`: 404 (old server) / 503 (D1 off) → off for the session; no network / timeout → 5 min; 429 → 1 min. No toast, no new button or text, nothing to `ErR`.
 - Not yet (part 3–4): the client never calls `/api/pg/*`; `/api/pg/stop` / «leave» have no button; the coach does not read the journal (`pm` snapshot, `SrvC` as before).
