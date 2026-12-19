@@ -4,7 +4,8 @@
 const { test, expect } = require('../fixtures');
 const H = require('../helpers');
 
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+// the phone runs in Europe/Kyiv (fixtures.js), the runner may be in UTC: take the Kyiv calendar day (19.12: failed after midnight Kyiv)
+const today = () => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Kyiv' })); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const EX = { uk: 'Жим лежачи', ru: 'Жим лёжа', en: 'Bench press' };
 const seed = (lang, extra = {}) => ({
   'cs:cl': JSON.stringify([{ n: 'Егор', at: Date.now() - 864e5 }]),
