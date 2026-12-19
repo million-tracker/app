@@ -31,7 +31,7 @@ How to work with departments:
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcoded in `index.html`, currently `const Hi="20.12 · 00:57"` (name may change after a rebuild — search for `a("версия")`).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcoded in `index.html`, currently `const Hi="20.12 · 00:58"` (name may change after a rebuild — search for `a("версия")`).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)
@@ -68,7 +68,7 @@ Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcode
 
 | Узел | Что это | Кто зависит |
 |---|---|---|
-| `A()` (~790 мест), `H()`, `bg()`, `Jt`, `#sheetBody`, `G.__pvR` | перерисовка главного экрана; открытие листа / шаг «Назад»; ключ открытого листа | все отделы: лист с живыми данными перерисовывается сам после `A()` (как `pview`); «Назад» = `bg()` (labs `lbback`, кейсы `CsEd`) |
+| `A()` (~790 мест), `H()`, `bg()`, `Jt`, `#sheetBody`, `G.__pvR` | перерисовка главного экрана; открытие листа / шаг «Назад»; ключ открытого листа | все отделы: лист с живыми данными перерисовывается сам после `A()` (как `pview`); «Назад» = `bg()` (labs `lbback`, кейсы `CsEd`); закрытый лист (`fe`) попадает в историю «Назад», только если его закрыл и следующий открыл один и тот же тап (`FeC`, 19.12) |
 | клавиатура `gi`: `U()`, `Ht`, `vt()`, `kbM()`/`data-kbmain`, `SgUpd`/QuickType, `CarPos`/`TaL`/`TaHit`, `TypFx`, `#mkp` | ввод во все поля | тренировка (`wsv/win/rin`), генератор, питание (`fsave`, `mycsave`, `mpcreatec`), анализы (поиск `#lbq`, обзор), тренер (имена, кейсы), дизайн (анимация ввода) |
 | MutationObserver: `NmF`/`NMS`, `jd`/`G0`, `miFit`/`miAll`/`#misp` | поля имён → `textarea.nmf`, авто-высота, ширина полей подходов | все экраны с полями имён и подходов (редактор плана, генератор, продукты, клиенты, анализы); риск — петли и самопрокрутка |
 | подсказки кнопок `Hd`/`_d`/`.uhint` (`data-h`), вызов `Hd` прямо в `A()`; `o._keep` (карточка на месте после ✓) | подсказки под кнопками на всех экранах и листах | все отделы с кнопками из `Sd`; тренировка (прокрутка после ✓); риск — петля с MutationObserver (`Vl`), лишние/потерянные подсказки |
