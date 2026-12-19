@@ -83,14 +83,14 @@ Code: the block «Permanent client ids» in `index.html` (search `CiMig`), right
 | client plans | `plans` | `who` | **`cid`** next to `who` (kept in step by `jt` → `CiPl`) | links carry cid |
 | reports | `r_<id>` | `c` (client's own name), `cw` (coach's choice), via `pid` → plan `who` | **`cid`** (`An` → `CiRp`); `Qt` = name of the cid's client | report link echoes cid |
 | client menus | `mpm_<id>` | `who` | **`cid`** (`eo`, `CiMp` after `Mu`) | — |
-| measurements of clients | `cmeas` (`rt`) | key = name | moved on rename (`ClMv`), former-name keys moved on load (`CiRk` in `Gn`) | key by cid |
-| wellbeing checks | `cwell` (`WL`) | key = name | same (`CiRk` in `WLg`) | key by cid |
-| coach-added labs | `clab` (`CLB`) | key = lowercase name | same (`CiRk(…,1)` in `CLbL`) | key by cid |
-| exercise aliases | `cfx._al` | key = lowercase name | same (`CiMig`) | key by cid |
-| replaced plans | `localStorage.tb_pdc` | lowercase name | same (`CiLs`/`CiLsA`, per phone) | — |
-| generator profile | `localStorage.tb_genp` | `"c:"+lowercase name` | same | key by cid |
-| client sex | `localStorage.tb_msexc` | name | same | — |
-| lab unit choice | `localStorage.tb_lbuc` | `lowercase name|marker` | same | — |
+| measurements of clients | `cmeas` (`rt`) | key = name | moved on rename (`ClMv`), former-name keys moved on load (`CiRk` in `Gn`) | **2б: key stays the name, owner by cid** (binding `cik.m`, «Keys of the client stores») |
+| wellbeing checks | `cwell` (`WL`) | key = name | same (`CiRk` in `WLg`) | **2б: binding `cik.w`** |
+| coach-added labs | `clab` (`CLB`) | key = lowercase name | same (`CiRk(…,1)` in `CLbL`) | **2б: binding `cik.l`** |
+| exercise aliases | `cfx._al` | key = lowercase name | same (`CiMig`) | **2б: binding `cik.a`** |
+| replaced plans | `localStorage.tb_pdc` | lowercase name | same (`CiLs`/`CiLsA`, per phone) | **2б: binding `tb_cikp.pdc`** |
+| generator profile | `localStorage.tb_genp` | `"c:"+lowercase name` | same | **2б: binding `tb_cikp.gp`** |
+| client sex | `localStorage.tb_msexc` | name | same | **2б: binding `tb_cikp.sx`** |
+| lab unit choice | `localStorage.tb_lbuc` | `lowercase name|marker` | same | **2б: binding `tb_cikp.lu`** |
 | access snapshot | memory `Pe` | lowercase name | moved on rename; the snapshot itself is found by the token `cl[].sh` (stable) | key by cid |
 | screen state | `o.pwho/mwho/lwho/_cln/hf/gen.who/gen.lock` | name | follow the rename | — |
 | links coach → client (`s`/`x`/`w`, inbox, `upd`) | server `mplan:*` | no client name inside (plan items, `c` = coach name) | unchanged | **2б: every workout item carries `ci`** (`Wi`); the client keeps it as `cci` |
@@ -170,3 +170,32 @@ access token (`?cl=<tok>`, stable) and the client name the coach saved (`/api/sh
 `CiOn=0` turns 2б off too (`CiV0` is false: nothing is sent, received or matched by cid) — tests build «the app before step 2» this way; `OLD_APP_HTML=<main before 2б>` checks the real one.
 Test: `tools/e2e/specs/client-ids-exchange.spec.js` (two «Олег», both renamed and the old names given to new clients: wellbeing, measurements, report and access reach the right one;
 older app on either side; unknown sender → «Це хтось із них?» / name field → the next reply finds the client; garbage `ci` values).
+
+# Keys of the client stores («ключі сховищ за номером», rebuild step 2б part б, 18.12)
+
+Goal: who owns a key of a client store is decided by the cid, not by the name — a client renamed on another phone (or while a store could not be loaded),
+whose old name then went to a NEW client, keeps his data; with the name rule of 2а alone the key «олег» went to the new «Олег».
+Code: block «step 2б (б)» right after `CcE` in `index.html` (search `CkLs`).
+
+**Why the keys stay names.** Older apps on the same account (a second phone, a cached WebView; main before 2б included) read these stores by name, and the keys of
+`cmeas` are client names for `We()` (client list, measurement chips): a cid key would show a client «k…» there. Writing a second copy under the cid would double
+`clab` (lab studies are the biggest store) and could drift. So the physical shape does not change; ownership goes through a binding:
+
+| Binding | Where | Stores |
+|---|---|---|
+| `cik` = `{m, w, l, a}`, each `{key: [cid, hash of the value]}` | CloudStorage (synced) | `m` `cmeas`, `w` `cwell`, `l` `clab`, `a` `cfx._al` |
+| `tb_cikp` = `{pdc, sx, gp, lu}` | `localStorage` (per phone; not `tb_cik`: without CloudStorage — a browser, Telegram before 6.9 — `nt` keeps `cik` itself in `localStorage.tb_cik`, QA 18.12) | `pdc` `tb_pdc`, `sx` `tb_msexc`, `gp` `tb_genp` (`c:<name>`), `lu` `tb_lbuc` (`<name>|marker`) |
+
+- **Written:** `cik` 1.5 s after any save of the store (`nt.set` → `CkQ` → `CkF`), after its load (`Gn`, `WLg`, `CLbL`, `CiMig` for `_al`) and when the app is hidden; only when it changed,
+  only stores with at least one client key (an own-mode user never gets `cik`). `tb_cikp`: at start after the migration, after every phone-store move (`CiLs`), when hidden (`CkLw`).
+  The binding of a key = the client whose CURRENT name the key carries (`CiC0`) + `CkH` (hash + length of the value JSON).
+- **Applied on load, before the name rules of 2а:** `CkA` (CloudStorage stores, `CiKm` merges into an existing key) / `CkLs` (phone stores, then `CiLs` = what a rename on this phone does,
+  incl. the generator draft `tb_gen`/`o.gen`). A key moves only when its binding has a known cid, the value hash is the same as at binding time and the cid's client now has another name.
+- **Not moved** (name rules of 2а as before): no binding, unknown cid, a value changed since (an older app wrote it — in its list that name is the current client), case-only difference.
+- **Garbage** in `cik` / `tb_cikp` (broken JSON, wrong types, a cid not of the `k…` shape) is ignored (`CkP`) and the binding is rebuilt on the next save — it is a derived index, nothing goes to the quarantine.
+  Example in `fixtures/dirty-data.json` (`cik`, `tb_cikp`).
+- Migration = nothing to migrate: the first start writes the binding; a second start writes nothing (test). `CiOn=0` turns it off.
+- Test hook: `__ci.ld()` loads `cmeas`/`cwell`/`clab`, `__ci.ck()` rebuilds and returns `{c: cik, l: tb_cikp}`.
+- Test: `tools/e2e/specs/client-ids-keys.spec.js` (binding once + idempotent; renamed on another phone + the old name given to a new client — all 8 stores stay, screens show the data;
+  a value changed by an older app follows the name; garbage; an older app on the same account sees no «k…» client).
+
