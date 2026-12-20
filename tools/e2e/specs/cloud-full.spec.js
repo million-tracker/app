@@ -1,0 +1,71 @@
+// 20.12 (a coach's client vanished): Telegram CloudStorage refused every write for days — the store was full of orphan chunks of `plans`
+// (Telegram keeps ≤1024 keys per user; orphan generations of plans/cl were never removed) — so every restart loaded the old cloud copy:
+// a client added in the meantime and her plans were gone. Now a write that gives up reports the reason to /api/err, removes the orphan
+// chunks (os(1)) and writes the key again; the coach keeps the new client after a restart, and «Знайти втрачені плани» is offered.
+const { test, expect } = require('../fixtures');
+
+test('CloudStorage full of orphan chunks: the write is retried after cleanup, the new client survives a restart', async ({ phone, api }) => {
+  test.setTimeout(240000);
+  // tb_house: today's daily cleanup already ran (it would remove the orphans before any write fails)
+  const ls = { 'cs:cl': JSON.stringify([{ n: 'Аня', at: Date.now() - 864e5 }]), tb_house: '9999-12-31' };
+  for (let i = 0; i < 1030; i++) ls['cs:plans__zz' + (i % 7) + 'ab_' + i] = 'x';
+  const c = await phone({ first: 'Марія', coach: true, ls });
+  const errs = []; c.on('pageerror', e => errs.push(e.message));
+  // Telegram's limit: no write at all while the store holds 1024 keys or more
+  await c.addInitScript(() => {
+    const t = setInterval(() => {
+      const CS = window.Telegram && Telegram.WebApp && Telegram.WebApp.CloudStorage; if (!CS || CS.__full) return;
+      const set = CS.setItem.bind(CS); CS.__full = 1; clearInterval(t);
+      CS.setItem = (k, v, cb) => Object.keys(localStorage).filter(x => x.startsWith('cs:')).length >= 1024 ? setTimeout(() => cb && cb('STORAGE_KEYS_TOO_MUCH', false), 20) : set(k, v, cb);
+    }, 1);
+  });
+  await c.open(); await c.waitForTimeout(3000);
+  await c.act('cladd'); await c.waitForTimeout(400);
+  await c.locator('#cln').fill('Ілонка'); await c.act('clsave');
+  // ss gives up after its retries (~1 min), then os(1) cleans up and writes again
+  await expect.poll(() => c.evaluate(() => (localStorage.getItem('cs:cl') || '').includes('Ілонка')), { timeout: 150000, intervals: [3000] }).toBe(true);
+  const keys = await c.evaluate(() => Object.keys(localStorage).filter(x => x.startsWith('cs:plans__zz')).length);
+  expect(keys, 'orphan chunks removed').toBe(0);
+  await c.waitForTimeout(4000);
+  const rep = (api.err || []).map(x => x.m).join('\n');
+  expect(rep).toMatch(/cloud-save STORAGE_KEYS_TOO_MUCH keys \d+/);
+  await c.goto('https://million-tracker.github.io/app/'); await c.waitForTimeout(4500);
+  expect(await c.evaluate(() => window.__ci.we())).toContain('Ілонка');
+  expect(await c.txt('#view')).toMatch(/Million поищет|Million пошукає|Million will look/);
+  await c.screenshot({ path: '/tmp/cloudfull/1-coach-after-restart-uk.png' });
+  expect(errs).toEqual([]);
+});
+
+// The coach's restore path after such a loss: the client is added again and «Знайти втрачені плани» brings back the sent week from the server.
+test('after a lost client: add her again, «Знайти втрачені плани» restores the sent workouts', async ({ phone }) => {
+  test.setTimeout(200000);
+  const day = d => new Date(Date.now() + 2 * 3600e3 + d * 864e5).toISOString().slice(0, 10);
+  const old = [{ n: 'Таня', at: 1 }, { n: 'Аня', at: 1 }, { n: 'Оля', at: 1, man: 1 }];
+  const plan = { id: 'pold1', date: day(-3), name: 'Спина', who: 'Аня', items: [], sent: 1 };
+  const ls = { 'cs:cl': JSON.stringify(old), 'cs:plans': JSON.stringify([plan]) };
+  const c = await phone({ first: 'Марія', coach: true, ls });
+  const errs = []; c.on('pageerror', e => errs.push(e.message));
+  await c.open();
+  await c.act('cladd'); await c.waitForTimeout(300); await c.locator('#cln').fill('Ілонка'); await c.act('clsave'); await c.waitForTimeout(500); await c.act('close');
+  for (const [d, n] of [[1, 'Біцепс стегна · Сідниці'], [2, 'Спина · Плечі']]) {
+    await require('../helpers').makePlan(c, { who: 'Ілонка', name: n, date: day(d), ex: [{ n: 'Жим лежачи', s: [[40, 8]] }] });
+  }
+  const wk = (await c.acts('#sheetBody [data-a=wksend]'))[0]; expect(wk).toBeTruthy();
+  await c.act('wksend', wk.x); await c.waitForTimeout(2000); await c.act('close');
+  // the loss: the cloud still holds the copy from before, a failed save was seen
+  await c.evaluate(([cl, pl]) => { localStorage.setItem('cs:cl', cl); localStorage.setItem('cs:plans', pl); localStorage.removeItem('tb_bk_pt'); localStorage.setItem('tb_csf', String(Date.now())); }, [ls['cs:cl'], ls['cs:plans']]);
+  await c.goto('https://million-tracker.github.io/app/'); await c.waitForTimeout(4500);
+  expect(await c.evaluate(() => window.__ci.we())).not.toContain('Ілонка');
+  await c.act('cladd'); await c.waitForTimeout(300); await c.locator('#cln').fill('Ілонка'); await c.act('clsave'); await c.waitForTimeout(500); await c.act('close');
+  await c.screenshot({ path: '/tmp/cloudfull/2-spysok-knopka-uk.png' });
+  await c.act('plrec'); await c.waitForTimeout(2500);
+  expect(await c.txt('#sheetBody')).toMatch(/Біцепс стегна/);
+  await c.selectOption('#plg0', 'Ілонка');
+  await c.screenshot({ path: '/tmp/cloudfull/3-poshuk-planiv-uk.png' });
+  await c.act('plrestore'); await c.waitForTimeout(800);
+  const back = await c.evaluate(() => JSON.parse(localStorage.getItem('cs:plans')).filter(p => p.who === 'Ілонка').map(p => p.name));
+  expect(back.sort()).toEqual(['Біцепс стегна · Сідниці', 'Спина · Плечі']);
+  await c.act('close'); await c.waitForTimeout(300);
+  await c.screenshot({ path: '/tmp/cloudfull/4-ilonka-povernulas-uk.png' });
+  expect(errs).toEqual([]);
+});

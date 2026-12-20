@@ -120,7 +120,7 @@ function mockApi() {
         kv.set('ib:' + uid, L.filter(x => !ids.includes(x.id))); return { ok: true };
       }
       case '/api/share/link': { const L = kv.get('lk:' + uid) || []; if (body.del) kv.set('lk:' + uid, L.filter(x => x !== body.tok)); else if (!L.includes(body.tok)) kv.set('lk:' + uid, L.concat(body.tok)); return { ok: true }; }
-      case '/api/mplan/mine': return { list: [] };
+      case '/api/mplan/mine': return { list: [...kv.entries()].filter(([k, v]) => k.startsWith('mp:') && v && v.by === uid && v.plan && v.plan.k === 'w').map(([k, v]) => ({ id: k.slice(3), at: v.at, plan: v.plan })).sort((a, b) => b.at - a.at) }; // like the server: the coach's sent workout links
       case '/api/share/put': { let t = kv.get('sht-of:' + uid); if (!t) { t = 'S' + id(); kv.set('sht-of:' + uid, t); } const t0 = (kv.get('sht:' + t) || {}).t0 || now(); kv.set('sht:' + t, { uid, at: now(), t0, snap: body.snap }); return body.ev ? { tok: t, evr: 1 } : { tok: t }; }
       case '/api/share/get': { const v = kv.get('sht:' + body.tok); return v ? (api.noT0 ? { snap: v.snap, at: v.at } : { snap: v.snap, at: v.at, t0: v.t0 }) : [404, { error: 'not found' }]; }
       case '/api/err': { if (api.noErr) return [404, { error: 'not found' }]; api.err = api.err || []; api.err.push(...(body.e || []).map(x => ({ ...x, _uid: uid, _init: !!body.initData }))); return { ok: true, n: (body.e || []).length }; }

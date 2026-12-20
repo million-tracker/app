@@ -202,3 +202,15 @@ Code: block «step 2б (б)» right after `CcE` in `index.html` (search `CkLs`).
 ## Client link to the server program (20.12, rebuild step 3 part 3; `coach-client.md` «Server program journal, part 3»)
 - Plan field `pgk` (above, `DvPl` → `JKok`, example P15/P16 in `fixtures/dirty-data.json`). Phone-only keys, read defensively, never in CloudStorage: `localStorage.tb_pgq` (hide queue `[[program id, workout id, "hide", base, q, ms]]` ≤100, 30 days), `tb_pgs` (program state `{id: {n, ws, dn, gx, nw}}` ≤60), `tb_pgn` (programs refused / gone for this phone `[[id, ms]]` ≤60, 180 days). Broken values are dropped on read (they only repeat a request). None of them is a `nt` key (`tb_<key>` without CloudStorage): `nt` has no `pgq`/`pgs`/`pgn`.
 - Part 4 (20.12, the coach reads the journal): no new key or field — the state lives in memory (`JCs`); a client move / done from the journal writes the existing plan fields `date`, `cmf`, `cmv`, `cmfa`, `st: "done"`, `pg.h`/`pg.v` (already checked by `DvPl`).
+
+# CloudStorage refuses writes («хранилище переполнено», 20.12)
+
+Case: a coach's client and her plans vanished after a restart. The coach's CloudStorage had refused every write since 17.12 (the export showed nothing newer than 16.12,
+no `cl[].id` from step 2), so each start loaded the old cloud copy. Probable reason: Telegram keeps ≤1024 keys per user, and orphan chunk generations of `plans` / `cl`
+(writes cut short, e.g. the app closed while saving) were never removed — the daily cleanup `os()` skipped them on purpose (`Us()` reads old `plans__` generations to find lost plans).
+- `ns` keeps Telegram's error text of a failed `setItem` (`CsWE`, or `timeout`).
+- `ss` gives up after its retries → `zs(key)`: the key goes to `CsWF`, `localStorage.tb_csf` = time, at most every 10 min `os(1)`; the toast is `zs0()` (read failures call only `zs0`).
+- `os(F)`: forced run (no daily mark) sends one report `cloud-save <error> keys <count rounded to 50>` to `/api/err` (owner: `/errors`), removes orphan generations of `plans` / `cl` too
+  (also on the daily run when the store holds more than 600 keys), then writes every key of `CsWF` again. With more than 900 keys it also packs old reports / workouts beyond the newest 40 (`wi(1)`, normally beyond 250).
+- «Пропали запланированні тренування клієнтів? … Знайти втрачені плани» in the client list also shows for 14 days after a failed save (`CsWB`), not only when no client has a plan.
+- Test: `tools/e2e/specs/cloud-full.spec.js` (1030 orphan chunks, every write refused at ≥1024 keys: the new client is written after the cleanup and survives a restart, the report reaches `/api/err`).
