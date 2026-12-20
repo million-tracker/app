@@ -69,8 +69,9 @@ for (const lang of ['uk', 'ru', 'en']) {
     expect(g.w.get(w1).d, 'the coach layer stays').toBe(d0);
     // the client card shows the move («Клієнт переніс з …») — screenshot
     await c.act('clcardh', 'Максим'); await c.waitForTimeout(800);
+    if (SHOTS && lang === 'uk') await c.screenshot({ path: SHOTS + '/1-trener-kartka-klienta-uk.png' });
     await c.act('clplans', 'Максим'); await c.waitForTimeout(800);
-    if (SHOTS && lang === 'uk') await c.screenshot({ path: SHOTS + '/1-trener-klient-perenis-z-zhurnalu-uk.png' });
+    if (SHOTS && lang === 'uk') await c.screenshot({ path: SHOTS + '/2-trener-klient-perenis-z-zhurnalu-uk.png' });
     await c.act('close');
 
     // 2. a second sync asks get since n and changes nothing
@@ -88,6 +89,7 @@ for (const lang of ['uk', 'ru', 'en']) {
     await expect.poll(async () => (await coachPl(c, w0)).st, { timeout: 15000 }).toBe('done');
     const pl = await coachPl(c, wl);
     expect([pl.date, pl.st || null, !!pl.cmf]).toEqual([CP[CP.length - 1].date, null, false]);
+    if (SHOTS && lang === 'uk') { await c.act('clplans', 'Максим'); await c.waitForTimeout(800); await c.screenshot({ path: SHOTS + '/3-trener-vykonano-z-zhurnalu-uk.png' }); await c.act('close'); }
 
     // 4. the client moves the workout again in her app → mv AND the snapshot pm; then a second move only in the journal (her other phone):
     //    the coach takes the journal's date, a later read of the snapshot with the older pm date does not move it back
