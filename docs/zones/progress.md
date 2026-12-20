@@ -32,7 +32,8 @@ Coach, client Progress → Вправи → «По тренуваннях» → 
 - Body weight to 0.1 kg (owner 06.12 «100 кг 100 г»): saved to 0.1 (`msave`); every body-weight display (`Kl`/`Ya`/deltas, Progress card and chart, tiles «Body», weekly/goal lines, `od`, `kd`) uses `BwR`, not plate rounding `bt`/`WR`. Stored data unchanged.
 
 ## Free tier (no subscription, `LK()`; owner 28.11)
-Gate `LkB` (global click filter). Locked: History tab + `hday`/`calopen`/`clreps` (render guard sends `o.tab` back to train), Progress unless the user has a coach (`Rs()`). Measurements (`madd`) free when `Rs() && HSh()` (owner 06.12), else tariffs.
+Gate `LkB` (global click filter). Locked: History tab + `hday`/`calopen`/`clreps` (render guard sends `o.tab` back to train), Progress unless the user has a coach (`Rs()`) or coach access is open (`HSh()`). Measurements (`madd`) free when access is open (`HSh()`, owner 20.12: a client must always be able to log weight for the coach), else tariffs.
+Access open but no active coach on the server (`PMo()` = `LK() && !Rs() && HSh()`: coach in a Коуч trial, a coach without Коуч and not their first free client, coach never linked the access): Progress opens on «Заміри» only, other subtabs show 🔒 and open tariffs (`LkB` `ptab`). `Rs()`: «coach has not sent a program for 14 days» (`LPs()`) no longer overrides the server's `cc` while access is open (20.12).
 With a coach: own charts and analysis open, meta-analysis recommendations hidden (lock note in `MetaC`), own wellbeing not shown. Self wellbeing: form free; «Узнать результат» (`mwsave`) saves and opens tariffs; `MWv` shows a lock note.
 History exceptions for coach access: `coach-client.md`.
 
