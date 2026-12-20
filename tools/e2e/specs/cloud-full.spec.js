@@ -73,7 +73,7 @@ test('after a lost client: add her again, «Знайти втрачені пла
 // 20.12: the daily cleanup had already run today on the old version — the first start of this version runs it at once (os(2)) and reports the key count.
 test('first start of this version: orphan chunks removed at once, key count reported', async ({ phone, api }) => {
   const ls = { tb_house: '9999-12-31' };
-  for (let i = 0; i < 300; i++) ls['cs:plans__yy' + (i % 9) + 'cd_' + i] = 'x';
+  for (let i = 0; i < 700; i++) ls['cs:plans__yy' + (i % 9) + 'cd_' + i] = 'x';
   const c = await phone({ first: 'Андрій', coach: true, ls });
   await c.open();
   await expect.poll(() => c.evaluate(() => Object.keys(localStorage).filter(x => x.startsWith('cs:plans__yy')).length), { timeout: 20000 }).toBe(0);
