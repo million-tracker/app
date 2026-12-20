@@ -35,3 +35,37 @@ test('CloudStorage full of orphan chunks: the write is retried after cleanup, th
   await c.screenshot({ path: '/tmp/cloudfull/1-coach-after-restart-uk.png' });
   expect(errs).toEqual([]);
 });
+
+// The coach's restore path after such a loss: the client is added again and «Знайти втрачені плани» brings back the sent week from the server.
+test('after a lost client: add her again, «Знайти втрачені плани» restores the sent workouts', async ({ phone }) => {
+  test.setTimeout(200000);
+  const day = d => new Date(Date.now() + 2 * 3600e3 + d * 864e5).toISOString().slice(0, 10);
+  const old = [{ n: 'Таня', at: 1 }, { n: 'Аня', at: 1 }, { n: 'Оля', at: 1, man: 1 }];
+  const plan = { id: 'pold1', date: day(-3), name: 'Спина', who: 'Аня', items: [], sent: 1 };
+  const ls = { 'cs:cl': JSON.stringify(old), 'cs:plans': JSON.stringify([plan]) };
+  const c = await phone({ first: 'Марія', coach: true, ls });
+  const errs = []; c.on('pageerror', e => errs.push(e.message));
+  await c.open();
+  await c.act('cladd'); await c.waitForTimeout(300); await c.locator('#cln').fill('Ілонка'); await c.act('clsave'); await c.waitForTimeout(500); await c.act('close');
+  for (const [d, n] of [[1, 'Біцепс стегна · Сідниці'], [2, 'Спина · Плечі']]) {
+    await require('../helpers').makePlan(c, { who: 'Ілонка', name: n, date: day(d), ex: [{ n: 'Жим лежачи', s: [[40, 8]] }] });
+  }
+  const wk = (await c.acts('#sheetBody [data-a=wksend]'))[0]; expect(wk).toBeTruthy();
+  await c.act('wksend', wk.x); await c.waitForTimeout(2000); await c.act('close');
+  // the loss: the cloud still holds the copy from before, a failed save was seen
+  await c.evaluate(([cl, pl]) => { localStorage.setItem('cs:cl', cl); localStorage.setItem('cs:plans', pl); localStorage.removeItem('tb_bk_pt'); localStorage.setItem('tb_csf', String(Date.now())); }, [ls['cs:cl'], ls['cs:plans']]);
+  await c.goto('https://million-tracker.github.io/app/'); await c.waitForTimeout(4500);
+  expect(await c.evaluate(() => window.__ci.we())).not.toContain('Ілонка');
+  await c.act('cladd'); await c.waitForTimeout(300); await c.locator('#cln').fill('Ілонка'); await c.act('clsave'); await c.waitForTimeout(500); await c.act('close');
+  await c.screenshot({ path: '/tmp/cloudfull/2-spysok-knopka-uk.png' });
+  await c.act('plrec'); await c.waitForTimeout(2500);
+  expect(await c.txt('#sheetBody')).toMatch(/Біцепс стегна/);
+  await c.selectOption('#plg0', 'Ілонка');
+  await c.screenshot({ path: '/tmp/cloudfull/3-poshuk-planiv-uk.png' });
+  await c.act('plrestore'); await c.waitForTimeout(800);
+  const back = await c.evaluate(() => JSON.parse(localStorage.getItem('cs:plans')).filter(p => p.who === 'Ілонка').map(p => p.name));
+  expect(back.sort()).toEqual(['Біцепс стегна · Сідниці', 'Спина · Плечі']);
+  await c.act('close'); await c.waitForTimeout(300);
+  await c.screenshot({ path: '/tmp/cloudfull/4-ilonka-povernulas-uk.png' });
+  expect(errs).toEqual([]);
+});
