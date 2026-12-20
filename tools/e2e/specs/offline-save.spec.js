@@ -60,3 +60,20 @@ test('report key written but not in the index comes back; a deleted one does not
   expect(await p.store('ridx')).toEqual([]);
   expect(p.errs).toEqual([]);
 });
+
+// 20.12 (owner: «Відновлено тренувань, які не встигли зберегтися: 7» on every start): a phone copy the data check refuses (a report without a client name)
+// was restored on every start and its copy renewed by the rewrite, so it never expired. Now such a copy is not restored, and a restore keeps the copy's time.
+test('a copy the data check refuses is not restored on every start', async ({ phone }) => {
+  const p = await phone({ first: 'Андрій', coach: true });
+  await p.open();
+  const now = Date.now();
+  await p.evaluate(([uid, now]) => {
+    const r = (id, c) => JSON.stringify({ id, at: now - 6e5, d: new Date(now).toISOString().slice(0, 10), c, n: 'X', e: [['Жим лежачи', [[50, 10]], null, '']] });
+    localStorage.setItem('tb_pj', JSON.stringify({ u: String(uid), k: { r_rbad: [now - 6e5, r('rbad', '')], r_rgood: [now - 6e5, r('rgood', 'Аня')] }, d: {} }));
+  }, [p.uid, now]);
+  const toast = async () => { await p.goto('https://million-tracker.github.io/app/'); await p.waitForFunction(() => document.querySelector('#view') && document.querySelector('#view').children.length > 0); await p.waitForTimeout(1700); return p.evaluate(() => { const t = document.getElementById('toast'); return t && t.className === 'show' ? t.textContent : ''; }); };
+  expect(await toast()).toMatch(/: 1$/);
+  expect(await toast(), 'second start: nothing to restore').not.toMatch(/Відновлено тренувань/);
+  const j = await p.evaluate(() => JSON.parse(localStorage.getItem('tb_pj')));
+  expect(Object.keys(j.k)).toEqual([]);
+});
