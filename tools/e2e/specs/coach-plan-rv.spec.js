@@ -196,3 +196,32 @@ test('coach revision rv: an older coach app (no rv) keeps the old check', async 
   expect(await byName(m)).toEqual({ 'Full A': MON, 'Full B': WED, 'Full C': SAT });
   expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
 });
+
+// QA 20.12 (app #353): with the journal on, nc and JKsy start together on a cold start (and on a return after 10+ min); nc used to put the coach's
+// date first (the old path: a new coach version), JKsy put hers back a moment later — the date jumped and two «Тренер переніс…» toasts showed.
+// nc now waits for the journal's answer before it touches a linked copy.
+test('journal on: her move stays on a cold start after a coach comment, the date does not jump, no toast', async ({ phone, api }) => {
+  test.setTimeout(300000);
+  const { c, m, TUE } = await setup(phone, 'uk');
+  await expect.poll(async () => (await recv(m)).every(p => p.pgk && p.pgk.s === 1 && p.pgk.dv != null), { timeout: 20000 }).toBe(true);
+  const [A] = await coachP(c);
+  await m.act('tab', 'train'); await move(m, (await recv(m)).find(p => p.cpid === A.id).id, TUE);
+  await m.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(async () => { const p = (await recv(m)).find(p => p.cpid === A.id); return p.pgk.d; }, { timeout: 15000 }).toBe(TUE);
+  await away(m);
+  await comment(c, A.id, CM.uk);
+  api.slow = { '/api/pg/list': 1500 };
+  await m.goto('https://million-tracker.github.io/app/');
+  const dates = new Set(); let toast = '';
+  for (let i = 0; i < 30; i++) {
+    await m.waitForTimeout(300);
+    const p = (await recv(m)).find(p => p.cpid === A.id); p && dates.add(p.date);
+    toast += ((await m.txt('body')).match(/Тренер переніс[^.]{0,40}/g) || []).join('|');
+  }
+  api.slow = null;
+  const p = (await recv(m)).find(p => p.cpid === A.id);
+  expect([p.date, p.items[0].c], 'the coach comment arrives, her date stays').toEqual([TUE, CM.uk]);
+  expect([...dates], 'the date never jumps').toEqual([TUE]);
+  expect(toast, 'no «coach moved» toast').toBe('');
+  expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
+});
