@@ -1,0 +1,149 @@
+// Rebuild step 3, part 4 (20.12, api docs/sync-design.md): the COACH reads the journal of his programs (/api/pg/list → get since).
+// Checks: a client move held only by the journal (no pm: a copy without sid / wsid) reaches the coach's calendar like a snapshot move
+// (cmf «Клієнт переніс з …», toast «{c} переніс тренування»), the coach sends no edit back; done → ✓ (st "done"); hide → nothing changes (as a client delete today);
+// the snapshot pm and the journal both carry a move → one move, the date does not jump back to the older pm date (also on a cold start);
+// journal off (503) → the move comes through pm as before. No page errors.
+const { test, expect, BAD } = require('../fixtures');
+const H = require('../helpers');
+
+const clients = (...n) => ({ 'cs:cl': JSON.stringify(n.map(x => ({ n: x, at: Date.now() - 864e5 }))) });
+const plans = p => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('tb_bk_plans') || '[]'); } catch { return []; } });
+const relaunch = async (p) => { await p.goto('https://million-tracker.github.io/app/'); await p.waitForTimeout(4500); };
+const sync = p => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+const snapIn = async (c, who) => { await c.act('clhist', who); await c.waitForTimeout(1500); await c.act('close'); }; // «Історія клієнта» reads the client's snapshot again
+const SHOTS = process.env.SHOTS || '';
+const MON = (() => { const d = new Date(H.today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7)); return d.toISOString().slice(0, 10); })();
+const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const TOAST = { uk: 'Максим переніс тренування', ru: 'Максим перенёс тренировку', en: 'Максим moved a workout' };
+
+async function access(c, m, name) {
+  await c.act('clcardh', name); await c.act('shask', name); await c.waitForTimeout(800);
+  await m.open(await c.lastLink()); await m.act('shon'); await m.waitForTimeout(1500);
+  await c.open(await m.lastLink()); await c.act('shsave'); await c.waitForTimeout(1200);
+  await c.act('close');
+}
+async function program(c, who, weeks) {
+  await c.act('clcardh', who); await c.act('clgen', who); await c.waitForTimeout(600);
+  await c.act('gsex', 'm'); await c.act('glvl', '0'); await c.act('ggoal', 'mass'); await c.act('gweeks', String(weeks));
+  await c.act('gst', MON); await c.act('gshow'); await c.waitForTimeout(500);
+  await c.act('gmake', 'send');
+  await expect.poll(() => c.txt('#sheetBody'), { timeout: 30000 }).toMatch(/Програма готова|Программа готова|Program ready/);
+  await c.act('close');
+}
+const coachPl = async (c, id) => (await plans(c)).find(p => p.id === id);
+const freeDay = (P, from) => { for (let i = 0; i < 21; i++) { const d = addDays(from, i); if (!P.some(p => p.date === d)) return d; } return null; };
+// a client action written to the server directly (the client's phone of part 3 does the same through /api/pg/edit)
+const kMove = (api, g, w, d) => { const r = g.w.get(w); const f = (r.kdn || 0) > r.v ? r.kd : r.d; r.kd = d; r.kdn = api.pgEv(g, w, 'k', 'mv', { d, f }); };
+const coachEdits = (api, c, n0) => api.pgLog.slice(n0).filter(x => x.uid === c.uid && x.p === '/api/pg/edit');
+
+for (const lang of ['uk', 'ru', 'en']) {
+  test(`coach sees the journal: client move, done, hide; pm + journal = one move (${lang})`, async ({ phone, api }) => {
+    test.setTimeout(300000);
+    const c = await phone({ first: 'Андрій', coach: true, lang, ls: clients('Максим') });
+    await c.open();
+    const m = await phone({ first: 'Максим', un: 'max_pc', lang });
+    await m.open();
+    await access(c, m, 'Максим');
+    await program(c, 'Максим', 1);
+    await expect.poll(() => api.pg.size).toBe(1);
+    const pid = [...api.pg.keys()][0], g = api.pg.get(pid);
+    const CP = (await plans(c)).filter(p => p.who === 'Максим').sort((a, b) => a.date < b.date ? -1 : 1);
+    expect(CP.length).toBeGreaterThan(2);
+    await relaunch(m); // the client claims the program (part 3)
+    await expect.poll(() => api.pgLog.some(x => x.uid === m.uid && x.p === '/api/pg/claim'), { timeout: 20000 }).toBe(true);
+    expect(g.client).toBe(m.uid);
+
+    // 1. a move only the journal holds (no snapshot pm: as for a copy without sid / wsid, added by the journal): the coach's calendar takes it
+    const w1 = CP[1].id, d0 = CP[1].date;
+    const d1 = freeDay(CP, addDays(MON, 1));
+    kMove(api, g, w1, d1);
+    const n1 = api.pgLog.length;
+    await sync(c);
+    await expect.poll(async () => { const p = await coachPl(c, w1); return [p.date, p.cmf]; }, { timeout: 15000 }).toEqual([d1, d0]);
+    await expect.poll(() => c.txt('body')).toContain(TOAST[lang]);
+    const gets = api.pgLog.slice(n1).filter(x => x.uid === c.uid && x.p === '/api/pg/get');
+    expect(gets.length).toBe(1);
+    expect(gets[0].body.since, 'the first get of the session: the whole journal').toBeUndefined();
+    await c.waitForTimeout(2500);
+    expect(coachEdits(api, c, n1).length, 'the coach sends nothing back').toBe(0);
+    expect(g.w.get(w1).d, 'the coach layer stays').toBe(d0);
+    // the client card shows the move («Клієнт переніс з …») — screenshot
+    await c.act('clcardh', 'Максим'); await c.waitForTimeout(800);
+    await c.act('clplans', 'Максим'); await c.waitForTimeout(800);
+    if (SHOTS && lang === 'uk') await c.screenshot({ path: SHOTS + '/1-trener-klient-perenis-z-zhurnalu-uk.png' });
+    await c.act('close');
+
+    // 2. a second sync asks get since n and changes nothing
+    const n2 = api.pgLog.length, gn = g.n;
+    await sync(c); await c.waitForTimeout(2500);
+    const g2 = api.pgLog.slice(n2).filter(x => x.uid === c.uid && x.p === '/api/pg/get');
+    expect(g2.length, 'list shows nothing new: no get').toBe(0);
+    expect(gn).toBe(g.n);
+
+    // 3. done (the client finished the first workout) → ✓ on the coach's plan; hide (the client deleted the last one) → nothing changes
+    const w0 = CP[0].id, wl = CP[CP.length - 1].id;
+    { const r = g.w.get(w0); r.dn = 'hDONE01'; r.dnn = api.pgEv(g, w0, 'k', 'done', { r: 'hDONE01', d: r.d }); }
+    { const r = g.w.get(wl); r.kx = 1; r.kxn = api.pgEv(g, wl, 'k', 'hide', {}); }
+    await sync(c);
+    await expect.poll(async () => (await coachPl(c, w0)).st, { timeout: 15000 }).toBe('done');
+    const pl = await coachPl(c, wl);
+    expect([pl.date, pl.st || null, !!pl.cmf]).toEqual([CP[CP.length - 1].date, null, false]);
+
+    // 4. the client moves the workout again in her app → mv AND the snapshot pm; then a second move only in the journal (her other phone):
+    //    the coach takes the journal's date, a later read of the snapshot with the older pm date does not move it back
+    await sync(m);
+    await expect.poll(async () => { const p = (await plans(m)).find(p => !p.who && p.cpid === w1); return p && p.date; }, { timeout: 15000 }).toBe(d1);
+    const K = (await plans(m)).filter(p => !p.who && p.pgk && p.pgk.i === pid);
+    const kc = K.find(p => p.cpid === w1);
+    const d2 = freeDay([...K, ...CP], addDays(d1, 1));
+    await m.act('pedit', kc.id); await H.setDate(m, d2); await m.act('psave'); await m.waitForTimeout(600);
+    await sync(m);
+    await expect.poll(() => g.w.get(w1).kd, { timeout: 15000 }).toBe(d2);
+    await expect.poll(() => { const s = [...api.kv.values()].find(v => v && v.uid === m.uid && v.snap); return !!(s && (s.snap.pm || []).some(x => x[2] === d2)); }, { timeout: 15000 }).toBe(true);
+    const d3 = freeDay([...K, ...CP, { date: d2 }], addDays(d2, 1));
+    kMove(api, g, w1, d3);
+    const n4 = api.pgLog.length;
+    // cold start of the coach: the snapshot (start +2.5 s, pm = d2) and the journal (start +3 s, d3) — the calendar goes straight to d3, never shows d2
+    await c.goto('https://million-tracker.github.io/app/');
+    const seen = new Set();
+    for (let i = 0; i < 16; i++) { await c.waitForTimeout(500); const p = await coachPl(c, w1); p && seen.add(p.date); }
+    expect((await coachPl(c, w1)).date).toBe(d3);
+    expect([...seen].includes(d2), 'no jump through the older pm date').toBe(false);
+    await snapIn(c, 'Максим'); await c.waitForTimeout(800);
+    expect((await coachPl(c, w1)).date, 'pm (older) does not move it back').toBe(d3);
+    await relaunch(c);
+    expect((await coachPl(c, w1)).date, 'after a restart too').toBe(d3);
+    expect(coachEdits(api, c, n4).length, 'no edit back from the coach').toBe(0);
+    // isolation: the coach's own plans and the other fields are untouched; the coach phone never holds a client link
+    expect((await plans(c)).some(p => p.pgk)).toBe(false);
+    expect((await plans(c)).filter(p => !p.who && p.cmf).length, 'own plans untouched').toBe(0);
+    expect(await c.txt('body')).not.toMatch(BAD);
+    expect(await c.txt('body')).not.toMatch(/stale|busy|journal|журнал/i);
+    expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
+  });
+}
+
+test('journal off (503): the client move reaches the coach through the snapshot pm as before', async ({ phone, api }) => {
+  test.setTimeout(240000);
+  const c = await phone({ first: 'Андрій', coach: true, lang: 'uk', ls: clients('Максим') });
+  await c.open();
+  const m = await phone({ first: 'Максим', un: 'max_pf', lang: 'uk' });
+  await m.open();
+  await access(c, m, 'Максим');
+  await program(c, 'Максим', 1);
+  await expect.poll(() => api.pg.size).toBe(1);
+  const CP = (await plans(c)).filter(p => p.who === 'Максим').sort((a, b) => a.date < b.date ? -1 : 1);
+  api.pgOff = true;
+  await relaunch(m); await relaunch(c);
+  const K = (await plans(m)).filter(p => !p.who && p.wsid === CP[0].wsid);
+  expect(K.length).toBe(CP.length);
+  const kc = K.find(p => p.cpid === CP[1].id), d = freeDay([...K, ...CP], addDays(kc.date, 1));
+  await m.act('pedit', kc.id); await H.setDate(m, d); await m.act('psave'); await m.waitForTimeout(600);
+  await expect.poll(() => { const s = [...api.kv.values()].find(v => v && v.uid === m.uid && v.snap); return !!(s && (s.snap.pm || []).some(x => x[2] === d)); }, { timeout: 15000 }).toBe(true);
+  await snapIn(c, 'Максим');
+  await expect.poll(async () => { const p = await coachPl(c, CP[1].id); return [p.date, p.cmf]; }, { timeout: 10000 }).toEqual([d, CP[1].date]);
+  await expect.poll(() => c.txt('body')).toContain(TOAST.uk);
+  const n = api.log.filter(x => x.uid === c.uid && x.p.startsWith('/api/pg/') && x.st === 503).length;
+  expect(n, 'the journal is asked at most once per session').toBeLessThanOrEqual(1);
+  expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
+});
