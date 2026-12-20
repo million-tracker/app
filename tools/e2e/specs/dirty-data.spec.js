@@ -15,6 +15,7 @@ async function tabs(p) {
 }
 
 for (const [lang, coach] of [['uk', false], ['uk', true], ['ru', false], ['en', true]]) test(`dirty data ${lang} ${coach ? 'coach' : 'own'}`, async ({ phone, api }) => {
+  api.pgOff = true; // the journal is not checked here: its list would drop the link of P16 to a program the mock server does not have (20.12)
   const E = D.entries(true);
   const p = await phone({ lang, coach, ls: E });
   await p.open();
@@ -55,6 +56,9 @@ for (const [lang, coach] of [['uk', false], ['uk', true], ['ru', false], ['en', 
   expect(pl('P13') && pl('P13').pg).toBeUndefined(); // 19.12: a broken link to the server program — only the field goes
   expect(pl('P13').who).toBe('Олег');
   expect(pl('P14').pg.v).toBe(2);
+  expect(pl('P15') && pl('P15').pgk).toBeUndefined(); // 20.12: a broken client link to the server program — only the field goes
+  expect(pl('P15').cpid).toBe('pX15');
+  expect(pl('P16').pgk.dv).toBe(4);
   // quarantined (not in the list any more)
   for (const id of ['P3', 'P7', 'P8']) expect(ids).not.toContain(id);
   expect(ids.filter(x => x === 'P1').length).toBe(1);
@@ -89,7 +93,7 @@ for (const [lang, coach] of [['uk', false], ['uk', true], ['ru', false], ['en', 
   // quarantine: phone copy + CloudStorage, one entry per broken record, nothing twice after a restart
   const Q = JSON.parse(await p.evaluate(() => localStorage.getItem('tb_quar')));
   const kinds = Q.map(x => x.k + ':' + x.w);
-  for (const k of ['plans:date', 'plans:items', 'plans:dup', 'plans:rec', 'plans.item:x', 'plans.set:row', 'plans.pg:pg', 'hist:s', 'hist:sets', 'hist:json', 'hist.set:row',
+  for (const k of ['plans:date', 'plans:items', 'plans:dup', 'plans:rec', 'plans.item:x', 'plans.set:row', 'plans.pg:pg', 'plans.pgk:pgk', 'hist:s', 'hist:sets', 'hist:json', 'hist.set:row',
     'reps:e', 'reps:c', 'reps.row:row', 'cl:n', 'cl:rec', 'cl:dup', 'act:rec', 'menu.day:day', 'menu.meal:i', 'menu.item:row', 'eat:rec', 'meas:row', 'cmeas:client', 'labs:it', 'labs.row:row', 'gen:wd', 'genp:rec'])
     expect(kinds, k).toContain(k);
   expect(Q.find(x => x.k === 'plans' && x.w === 'date').d.id).toBe('P3');

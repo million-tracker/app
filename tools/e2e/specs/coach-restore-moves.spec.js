@@ -199,8 +199,9 @@ test('(г) a workout missed 20 days ago and moved by the coach to tomorrow reach
 
 // QA 17.12 (app#344): the own link is stale (rv < crv: the copy already got a newer coach version by another link) →
 // its older date never comes back, and the stale version does not free the copy's day for another move of the same update.
-test('(д) a stale own link (rv < crv) does not roll the date back and does not free the day', async ({ phone }) => {
+test('(д) a stale own link (rv < crv) does not roll the date back and does not free the day', async ({ phone, api }) => {
   test.setTimeout(240000);
+  api.pgOff = true; // the old path only: with the journal on (20.12, part 3) a linked copy takes its date from the server, which always has the coach's latest version
   const { c, m, MON, THU } = await setup(phone, 'uk');
   await away(m);
   await patchClient(m, `if (p.name === 'Full B') { p.date = ${JSON.stringify(THU)}; p.crv = (p.crv || 1) + 100000; delete p.mv; }`);

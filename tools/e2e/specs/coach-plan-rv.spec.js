@@ -56,8 +56,11 @@ async function setup(phone, lang, coachHtml) {
 const byName = async m => Object.fromEntries((await recv(m)).map(p => [p.name, p.date]));
 
 for (const lang of ['uk', 'ru', 'en']) {
-  test(`coach revision rv: moves, comments, sets, client edits, own plan, delete (${lang})`, async ({ phone }) => {
+  test(`coach revision rv: moves, comments, sets, client edits, own plan, delete (${lang})`, async ({ phone, api }) => {
     test.setTimeout(420000);
+    // the old path (rv / crv, a coach version replaces the whole copy): with the journal on (20.12, part 3) the server keeps per field the later change — a coach comment after
+    // the client's move keeps her date (coach-pg-client.spec.js)
+    api.pgOff = true;
     const { c, m, MON, WED, FRI, TUE, THU, SAT } = await setup(phone, lang);
     let cp = await coachP(c);
     expect(cp.every(p => p.id && p.rv > 0), 'every sent workout has an id and rv').toBe(true);
@@ -191,5 +194,34 @@ test('coach revision rv: an older coach app (no rv) keeps the old check', async 
   got = await recv(m);
   expect(got.find(p => p.cpid === A.id).items[0].c).toBe(CM.uk);
   expect(await byName(m)).toEqual({ 'Full A': MON, 'Full B': WED, 'Full C': SAT });
+  expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
+});
+
+// QA 20.12 (app #353): with the journal on, nc and JKsy start together on a cold start (and on a return after 10+ min); nc used to put the coach's
+// date first (the old path: a new coach version), JKsy put hers back a moment later — the date jumped and two «Тренер переніс…» toasts showed.
+// nc now waits for the journal's answer before it touches a linked copy.
+test('journal on: her move stays on a cold start after a coach comment, the date does not jump, no toast', async ({ phone, api }) => {
+  test.setTimeout(300000);
+  const { c, m, TUE } = await setup(phone, 'uk');
+  await expect.poll(async () => (await recv(m)).every(p => p.pgk && p.pgk.s === 1 && p.pgk.dv != null), { timeout: 20000 }).toBe(true);
+  const [A] = await coachP(c);
+  await m.act('tab', 'train'); await move(m, (await recv(m)).find(p => p.cpid === A.id).id, TUE);
+  await m.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(async () => { const p = (await recv(m)).find(p => p.cpid === A.id); return p.pgk.d; }, { timeout: 15000 }).toBe(TUE);
+  await away(m);
+  await comment(c, A.id, CM.uk);
+  api.slow = { '/api/pg/list': 1500 };
+  await m.goto('https://million-tracker.github.io/app/');
+  const dates = new Set(); let toast = '';
+  for (let i = 0; i < 30; i++) {
+    await m.waitForTimeout(300);
+    const p = (await recv(m)).find(p => p.cpid === A.id); p && dates.add(p.date);
+    toast += ((await m.txt('body')).match(/Тренер переніс[^.]{0,40}/g) || []).join('|');
+  }
+  api.slow = null;
+  const p = (await recv(m)).find(p => p.cpid === A.id);
+  expect([p.date, p.items[0].c], 'the coach comment arrives, her date stays').toEqual([TUE, CM.uk]);
+  expect([...dates], 'the date never jumps').toEqual([TUE]);
+  expect(toast, 'no «coach moved» toast').toBe('');
   expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
 });
