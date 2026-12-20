@@ -56,8 +56,11 @@ async function setup(phone, lang, coachHtml) {
 const byName = async m => Object.fromEntries((await recv(m)).map(p => [p.name, p.date]));
 
 for (const lang of ['uk', 'ru', 'en']) {
-  test(`coach revision rv: moves, comments, sets, client edits, own plan, delete (${lang})`, async ({ phone }) => {
+  test(`coach revision rv: moves, comments, sets, client edits, own plan, delete (${lang})`, async ({ phone, api }) => {
     test.setTimeout(420000);
+    // the old path (rv / crv, a coach version replaces the whole copy): with the journal on (20.12, part 3) the server keeps per field the later change — a coach comment after
+    // the client's move keeps her date (coach-pg-client.spec.js)
+    api.pgOff = true;
     const { c, m, MON, WED, FRI, TUE, THU, SAT } = await setup(phone, lang);
     let cp = await coachP(c);
     expect(cp.every(p => p.id && p.rv > 0), 'every sent workout has an id and rv').toBe(true);

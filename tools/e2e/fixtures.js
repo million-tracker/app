@@ -25,12 +25,14 @@ function mockApi() {
     // username → account (like KV un:<username>, written by /api/status on the real server)
     try { const u = JSON.parse(new URLSearchParams(body.initData || '').get('user') || '{}'); if (u.username) kv.set('un:' + String(u.username).toLowerCase(), uid); } catch {}
     if (api.noInbox && p.startsWith('/api/inbox/')) return [404, { error: 'not found' }];
-    // programs with a change journal (api 19.12, step 3): a small stand-in of /api/pg/* (coach side only, D1 rules simplified: n per program, per-workout versions, stale by base)
-    // api.pgOff = D1 not bound (503 off), api.noPg = server before 19.12 (404); every request is in api.pgLog
+    // programs with a change journal (api 19.12, step 3): a small stand-in of /api/pg/* (D1 rules simplified: n per program; a row keeps the coach layer d/b/x with
+    // its change numbers (v = last coach change, cdn / cbn = of the date / the sets, default v) and the client layer kd/kdn, kx/kxn, dn/dnn; what the client sees = the later change per field; stale by base; journal g.ev)
+    // api.pgOff = D1 not bound (503 off), api.pgBusy = 503 busy, api.noPg = server before 19.12 (404); every request is in api.pgLog
     if (p.startsWith('/api/pg/')) {
       if (api.noPg) return [404, { error: 'not found' }];
       if (api.pgOff) return [503, { error: 'off' }];
       api.pgLog.push({ uid, p, body: JSON.parse(JSON.stringify({ ...body, initData: undefined })) });
+      if (api.pgBusy) return [503, { error: 'busy' }];
       const W = /^[A-Za-z0-9_-]{1,24}$/, D = /^\d{4}-\d{2}-\d{2}$/, ok = b => b && Array.isArray(b.i) && b.i.length <= 20;
       if (p === '/api/pg/put') {
         const L = Array.isArray(body.w) ? body.w : []; if (!L.length || L.length > 60) return [400, { error: 'size' }];
@@ -39,22 +41,50 @@ function mockApi() {
         let to = 0; if (body.tok) { const sh = kv.get('sht:' + body.tok); if (sh && (kv.get('lk:' + uid) || []).includes(body.tok)) to = sh.uid; }
         if (!to && body.un) { const u = kv.get('un:' + String(body.un).toLowerCase()); if (u && u !== uid && kv.get('rel:' + uid + ':' + u)) to = u; }
         const w = new Map(L.map((x, i) => [x.w, { w: x.w, d: x.d, b: JSON.stringify(x.b), x: 0, v: 1, o: x.o ?? i }]));
-        api.pg.set(pid, { id: pid, coach: uid, client: to || null, ci: body.ci || null, nm: body.nm, cn: body.c, ck, n: 1, w });
+        api.pg.set(pid, { id: pid, coach: uid, client: to || null, ci: body.ci || null, nm: body.nm, cn: body.c, ck, n: 1, at: now(), w, ev: [{ n: 1, w: null, by: 'c', op: 'new', d: {}, at: now() }], q: new Map() });
         return { ok: true, id: pid, ck, n: 1, to: to ? 1 : 0 };
       }
+      const V = r => Math.max(r.v, r.kdn || 0, r.kxn || 0, r.dnn || 0);
+      const eff = r => ({ d: (r.kdn || 0) > r.v ? r.kd : r.d, x: r.x ? 1 : r.kx && (r.kxn || 0) > r.v ? 1 : 0 });
+      const out = r => { const e = eff(r); return { w: r.w, o: r.o, v: V(r), d: e.d, b: JSON.parse(r.b), x: e.x, c: { d: r.d, b: JSON.parse(r.b), x: r.x, n: [r.cdn ?? r.v, r.cbn ?? r.v, r.x ? r.v : 0] },
+        ...(r.kdn || r.kxn || r.dnn ? { k: { d: r.kdn ? r.kd : null, b: null, x: r.kx || 0, dn: r.dn || null, n: [r.kdn || 0, 0, r.kxn || 0, r.dnn || 0] } } : {}) }; };
+      const head = (g, me) => ({ id: g.id, me, nm: g.nm || '', c: g.cn || '', ci: g.ci, n: g.n, st: g.st === 0 ? 0 : 1, at: g.at || 0, to: g.client ? 1 : 0, ...(me === 'c' ? { ck: g.ck } : {}) });
+      const ev = (g, w, by, op, d, q) => { g.n++; g.at = now(); (g.ev = g.ev || []).push({ n: g.n, w, by, op, d: d || {}, at: now() }); q && (g.q = g.q || new Map()).set(q, g.n); return g.n; };
+      api.pgEv = ev; api.pgOut = out; // tests change the server by hand («another phone of the coach»)
+      if (p === '/api/pg/list') return { list: [...api.pg.values()].filter(g => g.coach === uid || g.client === uid).map(g => head(g, g.coach === uid ? 'c' : 'k')) };
       const g = api.pg.get(String(body.id || '')); if (!g) return [400, { error: 'no program' }];
-      if (g.coach !== uid) return [403, { error: 'not yours' }];
-      const out = r => ({ w: r.w, v: r.v, d: r.d, b: JSON.parse(r.b), x: r.x });
-      if (p === '/api/pg/get') return { pg: { id: g.id, me: 'c', n: g.n, ck: g.ck }, w: [...g.w.values()].map(out), ev: [] };
+      const me = g.coach === uid ? 'c' : g.client === uid ? 'k' : '';
+      if (p === '/api/pg/claim') {
+        if (String(body.k || '') !== g.ck) return [403, { error: 'key' }];
+        if (me === 'c') return [403, { error: 'own' }];
+        if (me === 'k') return { ok: true, pg: head(g, 'k') };
+        if (g.client) return [403, { error: 'taken' }];
+        g.client = uid; ev(g, null, 'k', 'claim'); return { ok: true, pg: head(g, 'k') };
+      }
+      if (!me) return [403, { error: 'not yours' }];
+      if (p === '/api/pg/get') {
+        const since = Math.max(0, Math.floor(+body.since || 0));
+        if (body.since !== undefined && since >= g.n) return { pg: head(g, me), same: 1 };
+        return { pg: head(g, me), w: [...g.w.values()].map(out), ev: (g.ev || []).filter(e => e.n > since) };
+      }
       if (p === '/api/pg/edit') {
         const ops = Array.isArray(body.ops) ? body.ops : []; if (!ops.length || ops.length > 30) return [400, { error: 'size' }];
+        if (g.st === 0) return [400, { error: 'ended' }];
+        const CO = ['add', 'set', 'del', 'meta'], CL = ['mv', 'kb', 'hide', 'show', 'done', 'undo'];
         const r = ops.map(op => {
-          const w = String(op.w || ''), cur = g.w.get(w);
-          if (op.op === 'add') { if (cur) return { w, err: 'exists', cur: out(cur) }; if (!D.test(op.d) || !ok(op.b)) return { w, err: 'bad' }; g.n++; g.w.set(w, { w, d: op.d, b: JSON.stringify(op.b), x: 0, v: g.n, o: op.o || 0 }); return { w, ok: 1, n: g.n }; }
+          const w = String(op.w || ''), cur = g.w.get(w), q = op.q ? String(op.q) : '';
+          if (q && g.q && g.q.has(q)) return { w, ok: 1, n: g.q.get(q), dup: 1 };
+          if (!(me === 'c' ? CO : CL).includes(op.op)) return { w, err: 'role' };
+          if (op.op === 'add') { if (cur) return { w, err: 'exists', cur: out(cur) }; if (!D.test(op.d) || !ok(op.b)) return { w, err: 'bad' }; const n = ev(g, w, 'c', 'add', { d: op.d }, q); g.w.set(w, { w, d: op.d, b: JSON.stringify(op.b), x: 0, v: n, o: op.o || 0 }); return { w, ok: 1, n }; }
           if (!cur) return { w, err: 'none' };
-          if (op.op === 'set') { const b = op.b === undefined ? cur.b : JSON.stringify(op.b), d = op.d || cur.d; if (b === cur.b && d === cur.d && !cur.x) return { w, ok: 1, n: cur.v, same: 1 }; if ((+op.base || 0) < cur.v) return { w, err: 'stale', cur: out(cur) }; g.n++; Object.assign(cur, { b, d, x: 0, v: g.n }); return { w, ok: 1, n: g.n }; }
-          if (op.op === 'del') { if (cur.x) return { w, ok: 1, n: cur.v, same: 1 }; if ((+op.base || 0) < cur.v) return { w, err: 'stale', cur: out(cur) }; g.n++; cur.x = 1; cur.v = g.n; return { w, ok: 1, n: g.n }; }
-          return { w, err: 'role' };
+          const base = +op.base || 0, e = eff(cur);
+          if (op.op === 'set') { const b = op.b === undefined ? cur.b : JSON.stringify(op.b), d = op.d || cur.d; if (b === cur.b && d === cur.d && !cur.x) return { w, ok: 1, n: V(cur), same: 1 }; if (base < cur.v || d !== cur.d && base < (cur.kdn || 0)) return { w, err: 'stale', cur: out(cur) }; const n = ev(g, w, 'c', 'set', d !== cur.d ? { d, f: e.d } : { b: 1 }, q); d !== cur.d && (cur.cdn = n); b !== cur.b && (cur.cbn = n); cur.cdn ??= cur.v; cur.cbn ??= cur.v; Object.assign(cur, { b, d, x: 0, v: n }); return { w, ok: 1, n }; }
+          if (op.op === 'del') { if (cur.x) return { w, ok: 1, n: V(cur), same: 1 }; if (base < cur.v) return { w, err: 'stale', cur: out(cur) }; const n = ev(g, w, 'c', 'del', { f: e.d }, q); cur.x = 1; cur.v = n; return { w, ok: 1, n }; }
+          if (op.op === 'done') { if (!W.test(String(op.r || ''))) return { w, err: 'bad' }; if (cur.dn === op.r) return { w, ok: 1, n: V(cur), same: 1 }; const n = ev(g, w, 'k', 'done', { r: op.r, d: e.d }, q); cur.dn = op.r; cur.dnn = n; return { w, ok: 1, n }; }
+          if (cur.x) return { w, err: 'gone', cur: out(cur) };
+          if (op.op === 'mv') { if (!D.test(String(op.d || ''))) return { w, err: 'bad' }; if (op.d === e.d) return { w, ok: 1, n: V(cur), same: 1 }; if (!op.force && base < Math.max(cur.v, cur.kdn || 0)) return { w, err: 'stale', cur: out(cur) }; const n = ev(g, w, 'k', 'mv', { d: op.d, f: e.d }, q); cur.kd = op.d; cur.kdn = n; return { w, ok: 1, n }; }
+          if (op.op === 'hide' || op.op === 'show') { const x = op.op === 'hide' ? 1 : 0; if (e.x === x) return { w, ok: 1, n: V(cur), same: 1 }; if (!op.force && base < Math.max(cur.v, cur.kxn || 0)) return { w, err: 'stale', cur: out(cur) }; const n = ev(g, w, 'k', op.op, {}, q); cur.kx = x; cur.kxn = n; return { w, ok: 1, n }; }
+          return { w, err: 'op' };
         });
         return { ok: true, n: g.n, r };
       }
