@@ -33,6 +33,7 @@ Coach, client Progress → Вправи → «По тренуваннях» → 
 
 ## Free tier (no subscription, `LK()`; owner 28.11)
 Gate `LkB` (global click filter). Locked: History tab + `hday`/`calopen`/`clreps` (render guard sends `o.tab` back to train), Progress unless the user has a coach (`Rs()`). Measurements (`madd`) free when `Rs() && HSh()` (owner 06.12), else tariffs.
+`Rs()`: «coach has not sent a program for 14 days» (`LPs()`) does not override the server's `cc` while access is open (`HSh()`) — 20.12, a client trained by the coach in the gym had no plans in his calendar and lost Progress. Access open without an active coach on the server (Коуч trial, not the free client) stays locked: owner 20.12 «Ничего, как сейчас».
 With a coach: own charts and analysis open, meta-analysis recommendations hidden (lock note in `MetaC`), own wellbeing not shown. Self wellbeing: form free; «Узнать результат» (`mwsave`) saves and opens tariffs; `MWv` shows a lock note.
 History exceptions for coach access: `coach-client.md`.
 
