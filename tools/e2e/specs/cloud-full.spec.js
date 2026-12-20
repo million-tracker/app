@@ -7,7 +7,7 @@ const { test, expect } = require('../fixtures');
 test('CloudStorage full of orphan chunks: the write is retried after cleanup, the new client survives a restart', async ({ phone, api }) => {
   test.setTimeout(240000);
   // tb_house: today's daily cleanup already ran (it would remove the orphans before any write fails)
-  const ls = { 'cs:cl': JSON.stringify([{ n: 'Аня', at: Date.now() - 864e5 }]), tb_house: '9999-12-31' };
+  const ls = { 'cs:cl': JSON.stringify([{ n: 'Аня', at: Date.now() - 864e5 }]), tb_house: '9999-12-31', tb_gc1: '1' };
   for (let i = 0; i < 1030; i++) ls['cs:plans__zz' + (i % 7) + 'ab_' + i] = 'x';
   const c = await phone({ first: 'Марія', coach: true, ls });
   const errs = []; c.on('pageerror', e => errs.push(e.message));
@@ -68,4 +68,16 @@ test('after a lost client: add her again, «Знайти втрачені пла
   await c.act('close'); await c.waitForTimeout(300);
   await c.screenshot({ path: '/tmp/cloudfull/4-ilonka-povernulas-uk.png' });
   expect(errs).toEqual([]);
+});
+
+// 20.12: the daily cleanup had already run today on the old version — the first start of this version runs it at once (os(2)) and reports the key count.
+test('first start of this version: orphan chunks removed at once, key count reported', async ({ phone, api }) => {
+  const ls = { tb_house: '9999-12-31' };
+  for (let i = 0; i < 700; i++) ls['cs:plans__yy' + (i % 9) + 'cd_' + i] = 'x';
+  const c = await phone({ first: 'Андрій', coach: true, ls });
+  await c.open();
+  await expect.poll(() => c.evaluate(() => Object.keys(localStorage).filter(x => x.startsWith('cs:plans__yy')).length), { timeout: 20000 }).toBe(0);
+  await expect.poll(() => (api.err || []).map(x => x.m).join('\n'), { timeout: 15000 }).toMatch(/cloud-keys keys \d+/);
+  await c.goto('https://million-tracker.github.io/app/'); await c.waitForTimeout(5000);
+  expect((api.err || []).filter(x => /cloud-keys/.test(x.m)).length, 'once per phone').toBe(1);
 });

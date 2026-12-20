@@ -36,6 +36,8 @@ for (const [lang, other] of [['uk', 0], ['ru', 0], ['en', 0], ['uk', 1]]) {
     test.setTimeout(240000);
     const D = [-2, 0, 2].map(day), TMR = day(1);
     test.skip([...D, TMR].some(d => d.slice(0, 7) !== D[1].slice(0, 7)), 'the days must be in this month\'s calendar');
+    // 21.12: a week that has already ended is not offered for sending (Monday and Tuesday the missed day falls into last week)
+    { const mon = d => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10); }; test.skip(mon(D[0]) !== mon(D[1]), 'the missed day must be in this week'); }
     const c = await phone({ first: 'Андрій', coach: true, lang, ls: clients('Ан') });
     await c.open();
     const m = await phone({ first: 'Ан', un: 'an_s', lang });
