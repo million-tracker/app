@@ -15,8 +15,10 @@ test('CloudStorage full of orphan chunks: the write is retried after cleanup, th
   await c.addInitScript(() => {
     const t = setInterval(() => {
       const CS = window.Telegram && Telegram.WebApp && Telegram.WebApp.CloudStorage; if (!CS || CS.__full) return;
-      const set = CS.setItem.bind(CS); CS.__full = 1; clearInterval(t);
+      const set = CS.setItem.bind(CS), gk = CS.getKeys.bind(CS); CS.__full = 1; clearInterval(t);
       CS.setItem = (k, v, cb) => Object.keys(localStorage).filter(x => x.startsWith('cs:')).length >= 1024 ? setTimeout(() => cb && cb('STORAGE_KEYS_TOO_MUCH', false), 20) : set(k, v, cb);
+      // the sweep at start (every start since 21.12 night) could not list the keys this time — so the write fails first
+      CS.getKeys = cb => performance.now() > 8000 ? gk(cb) : setTimeout(() => cb('UNKNOWN_ERROR'), 10);
     }, 1);
   });
   await c.open(); await c.waitForTimeout(3000);
@@ -125,5 +127,31 @@ test('a write that keeps failing does not keep its old orphan chunks; removal is
   await expect.poll(() => c.evaluate(() => Object.keys(localStorage).filter(x => x.startsWith('cs:cl__ww')).length), { timeout: 30000 }).toBe(0);
   expect(await c.evaluate(() => window.__clw), 'the client list write was running').toBeGreaterThan(0);
   await expect.poll(() => (api.err || []).map(x => x.m).join('\n'), { timeout: 20000 }).toMatch(/cloud-keys keys \d+ rm 700\/700 now \d+ cl~/);
+  expect(c.errs).toEqual([]);
+});
+
+// 21.12 night (owner: «cloud-save ? keys 600 … plans~364» hours after the store was cleaned to 164 keys): a plans write cut by closing the
+// app leaves its chunks, and the daily check skipped plans/cl (only above 600 keys or after a failed write) and ran once a day.
+// Now every start sweeps chunks of plans/cl that neither the header in the cloud nor this session calls live.
+test('every start removes cut plans/cl chunks; chunks a newer header (another device) points to stay', async ({ phone, api }) => {
+  test.setTimeout(90000);
+  const plans = JSON.stringify([{ id: 'p1', date: '2026-12-20', name: 'A'.repeat(2500), items: [{ x: 0, s: [[40, 10]] }] }]);
+  const ls = { 'cs:cl': JSON.stringify([{ n: 'Ан', at: Date.now() - 864e5 }]), tb_house: '9999-12-31', tb_gc3: '1', 'cs:plans': '@@ch:2:gA' };
+  ls['cs:plans__gA_0'] = plans.slice(0, 2000); ls['cs:plans__gA_1'] = plans.slice(2000);
+  for (let g = 0; g < 4; g++) for (let i = 0; i < 30; i++) ls['cs:plans__cut' + g + '_' + i] = 'x';
+  for (let i = 0; i < 5; i++) ls['cs:cl__cutq_' + i] = 'x';
+  const c = await phone({ first: 'Андрій', coach: true, ls });
+  // another device writes plans (generation gB) after this phone read them: its chunks must stay
+  await c.addInitScript(() => {
+    const t = setInterval(() => {
+      const CS = window.Telegram && Telegram.WebApp && Telegram.WebApp.CloudStorage; if (!CS || CS.__ref) return;
+      const gk = CS.getKeys.bind(CS); CS.__ref = 1; clearInterval(t);
+      CS.getKeys = cb => { if (!localStorage.getItem('cs:plans__gB_0')) { const v = localStorage.getItem('cs:plans__gA_0'), w = localStorage.getItem('cs:plans__gA_1'); localStorage.setItem('cs:plans__gB_0', v); localStorage.setItem('cs:plans__gB_1', w); localStorage.setItem('cs:plans', '@@ch:2:gB'); } gk(cb); };
+    }, 1);
+  });
+  await c.open();
+  const left = () => c.evaluate(() => Object.keys(localStorage).filter(x => /^cs:(plans|cl)__/.test(x)).sort());
+  await expect.poll(left, { timeout: 30000 }).toEqual(['cs:plans__gA_0', 'cs:plans__gA_1', 'cs:plans__gB_0', 'cs:plans__gB_1']);
+  expect((api.err || []).filter(x => /cloud-/.test(x.m)), 'a quiet sweep, no report').toEqual([]);
   expect(c.errs).toEqual([]);
 });
