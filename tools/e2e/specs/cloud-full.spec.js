@@ -7,7 +7,7 @@ const { test, expect } = require('../fixtures');
 test('CloudStorage full of orphan chunks: the write is retried after cleanup, the new client survives a restart', async ({ phone, api }) => {
   test.setTimeout(240000);
   // tb_house: today's daily cleanup already ran (it would remove the orphans before any write fails)
-  const ls = { 'cs:cl': JSON.stringify([{ n: 'Аня', at: Date.now() - 864e5 }]), tb_house: '9999-12-31', tb_gc2: '1' };
+  const ls = { 'cs:cl': JSON.stringify([{ n: 'Аня', at: Date.now() - 864e5 }]), tb_house: '9999-12-31', tb_gc3: '1' };
   for (let i = 0; i < 1030; i++) ls['cs:plans__zz' + (i % 7) + 'ab_' + i] = 'x';
   const c = await phone({ first: 'Марія', coach: true, ls });
   const errs = []; c.on('pageerror', e => errs.push(e.message));
@@ -94,6 +94,28 @@ test('first start: orphan chunks of keys not read this session or already delete
   const left = () => c.evaluate(() => Object.keys(localStorage).filter(x => /^cs:z(old|gone)_.*__/.test(x)).sort());
   await expect.poll(left, { timeout: 25000 }).toEqual(['cs:zold_a__gk_0', 'cs:zold_a__gk_1']);
   expect(await c.evaluate(() => localStorage.getItem('cs:zold_a')), 'the base key stays').toBe('@@ch:2:gk');
-  await expect.poll(() => (api.err || []).map(x => x.m).join('\n'), { timeout: 15000 }).toMatch(/cloud-keys keys \d+ zold_\*~\d+/);
+  await expect.poll(() => (api.err || []).map(x => x.m).join('\n'), { timeout: 15000 }).toMatch(/cloud-keys keys \d+ rm 800\/800 now \d+ zold_\*~\d+/);
+  expect(c.errs).toEqual([]);
+});
+
+// 21.12 (owner's phone after #360: «keys 1000 plans~771»): the cleanup skipped every chunk of a key whose write was still running — and the
+// write kept retrying because the store was full, so its old chunks were never removed. Now only the running write's own chunks stay.
+// Here: the client list is written at every start (ids of step 2) and every write of it is refused while the first-start cleanup runs.
+test('a write that keeps failing does not keep its old orphan chunks; removal is checked and the report says what is left', async ({ phone, api }) => {
+  test.setTimeout(120000);
+  const ls = { 'cs:cl': JSON.stringify([{ n: 'Ан', at: Date.now() - 864e5 }]), tb_house: '9999-12-31' };
+  for (let i = 0; i < 700; i++) ls['cs:cl__ww' + (i % 9) + 'ab_' + i] = 'x';
+  const c = await phone({ first: 'Андрій', coach: true, ls });
+  await c.addInitScript(() => {
+    const t = setInterval(() => {
+      const CS = window.Telegram && Telegram.WebApp && Telegram.WebApp.CloudStorage; if (!CS || CS.__ref) return;
+      const set = CS.setItem.bind(CS); CS.__ref = 1; clearInterval(t); window.__clw = 0;
+      CS.setItem = (k, v, cb) => /^cl($|__)/.test(k) ? (window.__clw++, setTimeout(() => cb && cb('STORAGE_KEYS_TOO_MUCH', false), 20)) : set(k, v, cb);
+    }, 1);
+  });
+  await c.open();
+  await expect.poll(() => c.evaluate(() => Object.keys(localStorage).filter(x => x.startsWith('cs:cl__ww')).length), { timeout: 30000 }).toBe(0);
+  expect(await c.evaluate(() => window.__clw), 'the client list write was running').toBeGreaterThan(0);
+  await expect.poll(() => (api.err || []).map(x => x.m).join('\n'), { timeout: 20000 }).toMatch(/cloud-keys keys \d+ rm 700\/700 now \d+ cl~/);
   expect(c.errs).toEqual([]);
 });
