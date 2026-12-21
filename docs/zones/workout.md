@@ -74,6 +74,7 @@ Sets still ticked one by one; rest timer unchanged. Help line in «?». Footer (
 Same kind ≤ once in 7 days (`tb_tip`). Opt-out in the bot only («🔕» / «🔔 back on», `/tips`), server `tipOff` (`/api/status`). Texts: `TipF`.
 
 ## Million keyboard (`gi`)
+- Voice 🎤 (`mic`, 21.12): the final phrase goes only into the text field where 🎤 was pressed (`tg`): still focused → at the caret, focus moved on → appended at its end, field gone → dropped (a phrase arrives after `stop()`). Number fields (`inputmode` numeric/decimal, `NUMRE`/`im`) drop letters from any input, phone dictation included (capture `input` listener next to `N`).
 - Caret (owner 28.11): iOS hides the native caret when script changes the value, so `#mkcar` (blinking, `var(--accent)`): `CarTick` on rAF, `CarPos` (inputs via canvas, textareas via `TaL`); native caret hidden `.mkcf`; hidden in `mkpAll`, with a selection, outside the field or behind the keyboard.
 - Textarea map (owner 11.12): `TaL(P)` lays the WHOLE text into one mirror (width `clientWidth`), Range rect per offset → `X/Y/ln` (cached by text + width + font); `CarPos(P, at)`; `TaHit(P, x, y)` = point → offset (checked against `caretPositionFromPoint`).
 - Trackpad (owner 11.12 «как на iPhone»): hold space 380 ms or slide > 18 px → `TpGo` (`.ktrack`), `TpMv` (start point + move × 1.15, `CarVis`), `TpEnd` re-applies the selection 600 ms. Tap in the focused field: `touchend` preventDefault + `TaHit` (no iOS «Вставити / Вибрати» menu);
