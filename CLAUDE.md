@@ -25,13 +25,13 @@ How to work with departments:
 - Run a task in a department's zone through its agent (Agent tool, `subagent_type` = the agent name). The thread itself only splits the task, hands it over and reports.
 - No double work: before starting, check open PRs (`gh api repos/million-tracker/<repo>/pulls?state=open`) and the project doc for the same zone; one zone = one agent at a time.
   A task across zones gets ONE lead department; the others are asked in turn (e.g. `labs` app change + `server` endpoint, texts by `design-i18n`), never in parallel on the same file part.
-- **QA is mandatory:** `qa` checks the branch before «сливай»; merge only after QA «готово» and the owner's word.
+- **QA is mandatory:** `qa` checks the branch before «сливай»; merge after QA «готово» and green checks (no separate word of the owner needed, 21.12; rule 5).
 - A department that fixes a new bug adds one line to «Прошлые ошибки» of its agent file in the same PR.
 - New rule or changed behaviour of a zone → its `docs/zones/<name>.md` in the same PR (not this file, unless it is a rule for everyone). New zone or changed map → agent file, zone file and this table.
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcoded in `index.html`, currently `const Hi="21.12 · 15:06"` (name may change after a rebuild — search for `a("версия")`).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcoded in `index.html`, currently `const Hi="21.12 · 15:53"` (name may change after a rebuild — search for `a("версия")`).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)
@@ -40,7 +40,8 @@ Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcode
 2. **One source of truth for calculations and terms.** Tonnage, 1RM, unit conversion (`LBC`, dumbbells `Dn`), set types, statuses and marker names live in shared functions — reuse them.
 3. **No untranslated strings.** Every new or changed text exists in uk, ru and en (main app `a()` + `g.uk`/`g.en`, `LT([ru,uk,en])`, biomechanics `__LD`). The longest language fits buttons, tabs and badges on iPhone 13 width.
 4. **Focused PRs.** One task per PR (logic separate from big layout/text changes). When architecture, commands or rules change, update this file / the zone file in the same PR and the project doc «Million-проект.md» right after.
-5. **Pre-merge checklist** (all of it, then merge only on the owner's word «сливай» and after `git merge-base --is-ancestor origin/main origin/<branch>`):
+5. **Pre-merge checklist** (all of it, then merge after `git merge-base --is-ancestor origin/main origin/<branch>`).
+   **Merge without asking (owner 21.12: «если все тесты показали зеленое, сливать без моего подтверждения»):** when every GitHub check of the PR's current head is green (e2e + all audits) and QA said «готово», merge yourself and report to the project chat. Anything red, a conflict that changes code, or a QA problem → fix it or ask the owner; never merge red.
    - the PR has the block «Что может сломаться» (section «Проверка на конфликты») and every department named there checked its zone;
    - `tools/button-audit.js` on every affected tab/sheet in uk, ru, en + manual clicks; zero `pageerror`;
    - Telegram «Back» on every new or changed screen and sheet: one step back, never closes the mini app;
