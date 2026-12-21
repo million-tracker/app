@@ -7,7 +7,7 @@ const { test, expect } = require('../fixtures');
 test('CloudStorage full of orphan chunks: the write is retried after cleanup, the new client survives a restart', async ({ phone, api }) => {
   test.setTimeout(240000);
   // tb_house: today's daily cleanup already ran (it would remove the orphans before any write fails)
-  const ls = { 'cs:cl': JSON.stringify([{ n: 'Аня', at: Date.now() - 864e5 }]), tb_house: '9999-12-31', tb_gc1: '1' };
+  const ls = { 'cs:cl': JSON.stringify([{ n: 'Аня', at: Date.now() - 864e5 }]), tb_house: '9999-12-31', tb_gc2: '1' };
   for (let i = 0; i < 1030; i++) ls['cs:plans__zz' + (i % 7) + 'ab_' + i] = 'x';
   const c = await phone({ first: 'Марія', coach: true, ls });
   const errs = []; c.on('pageerror', e => errs.push(e.message));
@@ -80,4 +80,20 @@ test('first start of this version: orphan chunks removed at once, key count repo
   await expect.poll(() => (api.err || []).map(x => x.m).join('\n'), { timeout: 15000 }).toMatch(/cloud-keys keys \d+/);
   await c.goto('https://million-tracker.github.io/app/'); await c.waitForTimeout(5000);
   expect((api.err || []).filter(x => /cloud-keys/.test(x.m)).length, 'once per phone').toBe(1);
+});
+
+// 21.12 (owner's phone after #358: «cloud-keys keys 1050», then «cloud-save timeout keys 1050» — the cleanup removed nothing): the chunks
+// belonged to keys not read in this session or already deleted. A chunk whose base key is gone is removed; for a base that exists, its
+// chunk header decides which generation is live, the live chunks stay.
+test('first start: orphan chunks of keys not read this session or already deleted are removed, live chunks stay', async ({ phone, api }) => {
+  const ls = { tb_house: '9999-12-31', 'cs:zold_a': '@@ch:2:gk', 'cs:zold_a__gk_0': '"a', 'cs:zold_a__gk_1': 'b"' };
+  for (let i = 0; i < 400; i++) ls['cs:zold_a__yy' + (i % 9) + '_' + i] = 'x';
+  for (let i = 0; i < 400; i++) ls['cs:zgone_' + (i % 20) + '__qq_' + i] = 'x';
+  const c = await phone({ first: 'Андрій', coach: true, ls });
+  await c.open();
+  const left = () => c.evaluate(() => Object.keys(localStorage).filter(x => /^cs:z(old|gone)_.*__/.test(x)).sort());
+  await expect.poll(left, { timeout: 25000 }).toEqual(['cs:zold_a__gk_0', 'cs:zold_a__gk_1']);
+  expect(await c.evaluate(() => localStorage.getItem('cs:zold_a')), 'the base key stays').toBe('@@ch:2:gk');
+  await expect.poll(() => (api.err || []).map(x => x.m).join('\n'), { timeout: 15000 }).toMatch(/cloud-keys keys \d+ zold_\*~\d+/);
+  expect(c.errs).toEqual([]);
 });
