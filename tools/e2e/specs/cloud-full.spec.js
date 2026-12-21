@@ -59,14 +59,22 @@ test('after a lost client: add her again, «Знайти втрачені пла
   await c.act('cladd'); await c.waitForTimeout(300); await c.locator('#cln').fill('Ілонка'); await c.act('clsave'); await c.waitForTimeout(500); await c.act('close');
   await c.screenshot({ path: '/tmp/cloudfull/2-spysok-knopka-uk.png' });
   await c.act('plrec'); await c.waitForTimeout(2500);
+  expect(await c.evaluate(() => [...document.querySelectorAll('#sheetBody select[id^=plg]')].every(x => x.value === '')), '21.12 owner: no client is preselected').toBe(true);
   expect(await c.txt('#sheetBody')).toMatch(/Біцепс стегна/);
   await c.selectOption('#plg0', 'Ілонка');
   await c.screenshot({ path: '/tmp/cloudfull/3-poshuk-planiv-uk.png' });
   await c.act('plrestore'); await c.waitForTimeout(800);
   const back = await c.evaluate(() => JSON.parse(localStorage.getItem('cs:plans')).filter(p => p.who === 'Ілонка').map(p => p.name));
   expect(back.sort()).toEqual(['Біцепс стегна · Сідниці', 'Спина · Плечі']);
+  expect(await c.evaluate(() => JSON.parse(localStorage.getItem('cs:plans')).filter(p => p.who === 'Ілонка').every(p => p.sent > 1e12)), 'restored plans keep a real send time (not 1 Jan 1970)').toBe(true);
   await c.act('close'); await c.waitForTimeout(300);
   await c.screenshot({ path: '/tmp/cloudfull/4-ilonka-povernulas-uk.png' });
+  // 21.12 owner: the restored week vanished again after closing and opening the app
+  await c.goto('https://million-tracker.github.io/app/'); await c.waitForTimeout(5000);
+  const after = await c.evaluate(() => JSON.parse(localStorage.getItem('cs:plans')).filter(p => p.who === 'Ілонка').map(p => p.name));
+  expect(after.sort(), 'restored plans survive a restart (cloud)').toEqual(['Біцепс стегна · Сідниці', 'Спина · Плечі']);
+  await c.act('clcardh', 'Ілонка'); await c.waitForTimeout(800);
+  expect(await c.txt('#view'), 'and show in the client calendar').not.toMatch(/(у плані|in plan|в плане) 0/);
   expect(errs).toEqual([]);
 });
 
