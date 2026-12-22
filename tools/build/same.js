@@ -59,7 +59,7 @@ function cmp(a, b, src, at) {
 }
 // outside quotes only spaces and the spelling of numbers and colours are evened out
 const val = s => s.split(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^"')]*\))/s).map((x, i) =>
-  i % 2 ? x.replace(/^'(.*)'$/s, '"$1"') : x.replace(/\/\*.*?\*\//gs, '').replace(/\s+/g, ' ').replace(/ ?([,()>+~:/!{}]) ?/g, '$1').replace(/(^|[^\d.])0+\.(?=\d)/g, '$1.')).join('').trim();
+  i % 2 ? x.replace(/^'(.*)'$/s, '"$1"') : x.replace(/\/\*.*?\*\//gs, '').replace(/\s+/g, ' ').replace(/ ?([,>~!{}]) ?/g, '$1').replace(/\( /g, '(').replace(/ \)/g, ')').replace(/(^|[^\d.])0+\.(?=\d)/g, '$1.')).join('').trim();
 function css(n) {
   if (n.type === 'comment') return [];
   if (n.type === 'decl') return [`${n.prop}:${val(n.value)}${n.important ? '!' : ''}`];

@@ -77,10 +77,14 @@ async function part(f, tops) {
   const out = [];
   for (const n of ast.body) {
     if (n.type === 'EmptyStatement') continue;
-    // a second function with the same name silently replaces the first one
-    const name = n.type === 'FunctionDeclaration' && n.id.name;
-    if (name && tops.has(name)) die('function ' + name + ' is declared twice: ' + tops.get(name) + ' and src/' + f + ':' + n.loc.start.line);
-    if (name) tops.set(name, 'src/' + f + ':' + n.loc.start.line);
+    // a second function with the same name silently replaces the first one, a second const / let stops the whole app
+    const ids = n.id ? [n.id] : n.type === 'VariableDeclaration' ? n.declarations.map(d => d.id) : [];
+    for (const { name } of ids) {
+      if (!name) continue; // destructuring: caught by the check of the whole script
+      const at = 'src/' + f + ':' + n.loc.start.line;
+      if (tops.has(name)) die(name + ' is declared twice: ' + tops.get(name) + ' and ' + at);
+      tops.set(name, at);
+    }
     const s = await js(code.slice(n.start, n.end), f);
     out.push(/[;}]$/.test(s) ? s : s + ';');
   }
@@ -95,6 +99,11 @@ async function script(f) {
     // the splash has its own scope
     const s = await part(files[i], files[i].endsWith('/splash.js') ? new Map() : tops);
     code = code.replace(new RegExp('\\n?__INC_' + i + '__;?'), () => '\n' + s + '\n');
+  }
+  try {
+    acorn.parse(code, { ecmaVersion: 'latest' });
+  } catch (e) {
+    die('src/' + f + ' with its files: ' + e.message);
   }
   return code.replace(/__TEXT__\("([\w./-]+)"\)/g, (_, x) => template(text(x)));
 }
