@@ -2,6 +2,7 @@
    (mp: link + inbox + /api/mplan/upd), which stays as it was, waits for it at most 1.5 s (JPw) and never sees its errors. Clients do not read it yet (part 3).
    Plan field pg = {i: program id, k: claim key, w: plan id it was made for (a copy with another id is not linked), c: cid of the client ("" = none),
    v: version of this workout on the server (base of an edit; 0 = not on the server yet → add), h: hash of date + body last written (JPh)}.
+   d = the date both sides agree on (22.12): p.date ≠ pg.d = the coach moved the workout and the server does not know it yet (JPdd). Only then his date is sent; a changed comment / set goes without the date, so it never undoes a client's move.
    Wi puts pg "<i>.<k>" into every sent item (older clients drop it in Ro; part 3: claim). Deleted workouts wait in localStorage.tb_pgd [[i, w, v, ms]] ≤100, 30 days.
    404 (old server) / 503 (D1 off) → off for the session; no network / timeout → off for 5 min; 429 → 1 min. Nothing is shown to the person, nothing goes to ErR. */
 let JPoff = 0;
@@ -15,6 +16,7 @@ function JPok(g) {
     typeof g.w == "string" &&
     (g.c == null || typeof g.c == "string") &&
     (g.h == null || typeof g.h == "string") &&
+    (g.d == null || /^\d{4}-\d{2}-\d{2}$/.test(String(g.d))) &&
     Number.isInteger(g.v) &&
     g.v >= 0
   );
@@ -27,7 +29,9 @@ const JPl = p =>
     w.lb && (b.lb = w.lb);
     return b;
   },
-  JPh = p => Js(JSON.stringify([p.date, JPb(p)])),
+  JPh = (p, d) => Js(JSON.stringify([d || p.date, JPb(p)])),
+  /* the coach's own date is not on the server yet; a link made before 22.12 has no d: any unsent change counts, as before */
+  JPdd = p => (p.pg.d ? p.date !== p.pg.d : p.pg.h !== JPh(p)),
   JPfit = p =>
     !!p &&
     /^[A-Za-z0-9_-]{1,24}$/.test(String(p.id || "")) &&
@@ -95,7 +99,8 @@ async function JPput0(who, L) {
     un = ga(Ve(who) || (c && c.u) || ""),
     ci = CiPf(L[0]),
     L0 = L.slice(0, 60),
-    Hs0 = L0.map(JPh),
+    Hs0 = L0.map(p => JPh(p)),
+    Ds0 = L0.map(p => p.date),
     nm = L.length === 1 ? String(L[0].name || "") : L[0].date + " – " + L[L.length - 1].date,
     r = await JPq(
       "/api/pg/put",
@@ -109,7 +114,10 @@ async function JPput0(who, L) {
     );
   if (!r || !r.id || !/^[A-Za-z0-9]{12}$/.test(String(r.id)) || !/^[A-Za-z0-9]{4,24}$/.test(String(r.ck || ""))) return;
   L.forEach((p, j) => {
-    p.pg = { i: r.id, k: r.ck, w: p.id, c: CiPf(p) || "", v: j < 60 ? 1 : 0, h: j < 60 ? Hs0[j] : "" };
+    p.pg = Object.assign(
+      { i: r.id, k: r.ck, w: p.id, c: CiPf(p) || "", v: j < 60 ? 1 : 0, h: j < 60 ? Hs0[j] : "" },
+      j < 60 ? { d: Ds0[j] } : {},
+    );
   });
   jt();
   L.length > 60 && JPsy(L).catch(() => {});
@@ -123,19 +131,34 @@ async function JPsy(P) {
   JPsy._b = 1;
   let ch = 0;
   try {
-    const D = (P || o.plans).filter(p => JPl(p) && !p.done && (!p.pg.v || p.pg.h !== JPh(p))),
+    /* FDt: the coach moves a workout the client has moved before. His date goes with force and alone: for the server the date he sent first is «same» and she would keep hers. Force skips the version check,
+       so the journal is read right before it (her later move wins in JCap); no fresh answer → it waits for the next retry */
+    const FDt = p => !!(p.pg.v && p.pg.d && p.cmv && JPdd(p)),
+      t0 = Date.now(),
+      N0 = () => (P || o.plans).filter(p => JPl(p) && !p.done && (!p.pg.v || p.pg.h !== JPh(p) || JPdd(p)));
+    N0().some(FDt) && (await JCsy());
+    const fr = (JCsy._ok || 0) >= t0,
+      D = N0().filter(p => fr || !FDt(p)),
       G0 = {};
     D.forEach(p => (G0[p.pg.i] = G0[p.pg.i] || []).push(p));
     for (const [id, A0] of Object.entries(G0))
       for (let s = 0; s < A0.length; s += 30) {
         const g = A0.slice(s, s + 30);
         for (let t = 0; t < 2 && g.length; t++) {
-          const Hh = g.map(JPh),
+          const Hh = g.map(p => JPh(p)),
+            Dt0 = g.map(p => p.date),
+            DD = g.map(p => !p.pg.v || JPdd(p)),
+            FD = g.map(FDt),
+            BC = g.map(p => !!p.pg.d && p.pg.h === JPh(p, p.pg.d)),
             r = await JPq("/api/pg/edit", {
               id,
-              ops: g.map(p =>
+              ops: g.map((p, j) =>
                 p.pg.v
-                  ? { op: "set", w: p.id, d: p.date, b: JPb(p), base: p.pg.v, q: JPqi() }
+                  ? Object.assign(
+                      { op: "set", w: p.id, base: p.pg.v, q: JPqi() },
+                      DD[j] ? { d: p.date } : {},
+                      FD[j] ? { force: 1 } : { b: JPb(p) },
+                    )
                   : { op: "add", w: p.id, d: p.date, b: JPb(p), o: o.plans.indexOf(p), q: JPqi() },
               ),
             });
@@ -152,7 +175,9 @@ async function JPsy(P) {
           g.forEach((p, j) => {
             const x = r.r[j] || {};
             if (x.ok) {
-              ((p.pg.v = +x.n || p.pg.v || 1), (p.pg.h = Hh[j]), (ch = 1));
+              ((p.pg.v = +x.n || p.pg.v || 1), (ch = 1));
+              DD[j] && (p.pg.d = Dt0[j]);
+              /* the date went alone: the changed sets follow at once */ FD[j] && !BC[j] ? (JPsy._a = 1) : (p.pg.h = Hh[j]);
               return;
             }
             if (x.err === "exists" && x.cur) {
@@ -167,7 +192,7 @@ async function JPsy(P) {
               ((st = 1), again.push(p));
               return;
             }
-            (p.pg.v ? (p.pg.h = Hh[j]) : delete p.pg, (ch = 1));
+            (p.pg.v ? ((p.pg.h = Hh[j]), DD[j] && (p.pg.d = Dt0[j])) : delete p.pg, (ch = 1));
           });
           if (st && !t) {
             const q = await JPq("/api/pg/get", { id });
@@ -264,6 +289,10 @@ async function JPdq() {
 /* quiet retry next to ChgR: start, return to the app, network back, every 2 min */
 function JPr(on) {
   on && JPoff !== 1 / 0 && (JPoff = 0);
+  /* links made before 22.12: nothing unsent = the date is agreed (saved with the next change of the plans) */
+  (o.plans || []).forEach(p => {
+    JPl(p) && p.pg.v && !p.pg.d && p.pg.h === JPh(p) && (p.pg.d = p.date);
+  });
   if (!Ot || !ht || JPoff > Date.now()) return;
   JPdq().catch(() => {});
   o.plans && o.plans.some(JPl) && (JPsy().catch(() => {}), JCsy().catch(() => {}));
@@ -271,10 +300,10 @@ function JPr(on) {
 }
 /* Rebuild step 3, part 4 (20.12, api docs/sync-design.md): the COACH reads the journal of his programs (/api/pg/list → /api/pg/get since, from JPr).
    The client's moves (mv), finished workouts (done) and hidden copies (hide) come from the journal; the coach's calendar takes them like the snapshot moves (PMc: cmf / cmv, toast «{c} перенёс тренировку»),
-   also for workouts that only the journal knows (no sid / wsid). A move is taken only while it is the date the client sees (her change is later than the coach's on the server: k.n[0] > c.n[0])
-   and later than the coach's own change on this phone (cmv / chg / auto); done → st "done" (as the coach's own ✓) when the coach marked nothing; hide → nothing (as a delete by the client today).
+   also for workouts that only the journal knows (no sid / wsid). A move is taken only while it is the date the client sees (her change is later than the coach's on the server: k.n[0] > c.n[0],
+      or a later coach version this phone has lost) and, when the coach's own date is still unsent (JPdd), later than his change (cmv / chg / auto); done → st "done" (as the coach's own ✓) when the coach marked nothing; hide → nothing (as a delete by the client today).
    One rule with the snapshot: a workout whose client moves the journal holds (JCk) takes no pm; while the journal's first answer of the session is on its way, pm waits for linked plans (JCpm) and is applied again after it.
-   SrvC skips a linked plan whose date the journal leads (JCk); the coach's own lost dates still come back by its card. Done → also the label «Выполнено» (PRw). State in memory only (JCs {id: {n, r: {w: row}}}); off / old server / no network → JPq, everything as before through pm. Nothing new on screen. */
+   SrvC skips a linked plan whose date on the server is the client's (JCkd); the coach's own lost dates still come back by its card. Done → also the label «Выполнено» (PRw). State in memory only (JCs {id: {n, r: {w: row}}}); off / old server / no network → JPq, everything as before through pm. Nothing new on screen. */
 const JCs = {},
   JCr = p => {
     if (!JPl(p) || JPoff === 1 / 0 || !JCsy._ok || Date.now() - JCsy._ok > 6e5) return null;
@@ -285,7 +314,37 @@ const JCs = {},
     const r = JCr(p);
     return !!(r && r.k && Array.isArray(r.k.n) && +r.k.n[0] > 0);
   },
+  /* the date on the server is the client's: her move is the last one, or the coach's phone sent the same date back */
+  JCkd = p => {
+    const r = JCr(p);
+    return JCk(p) && r.d === r.k.d;
+  },
   JCpm = p => JPl(p) && JPoff !== 1 / 0 && (!!JCsy._b || (!!Ot && !!ht && JPoff === 0 && !JCsy._t) || JCk(p));
+/* the coach's own move lost by this phone (an older copy of the plans was opened) after a comment from that copy went to the server (pg.v ≥ c.n): the link in /api/mplan has the old date again, so the card «Newer dates on the server» (SrvC) cannot help.
+   The journal still has his date and the client sees it → it comes back and goes to the link too (chg → ChgR). Before such a comment (c.n > pg.v) nothing is done here: the card asks him */
+function JCown(p, x) {
+  const c = x.c || {},
+    d = String(x.d || ""),
+    pv = +p.pg.v || 0,
+    cn = Array.isArray(c.n) ? +c.n[0] || 0 : 0,
+    kn = x.k && Array.isArray(x.k.n) ? +x.k.n[0] || 0 : 0;
+  if (
+    !p.pg.d ||
+    JPdd(p) ||
+    x.x ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(d) ||
+    d !== c.d ||
+    p.date === d ||
+    (kn && x.k.d === d) ||
+    !cn ||
+    cn > pv ||
+    (+x.v || 0) < pv
+  )
+    return !1;
+  const sy = p.pg.h === JPh(p);
+  ((p.date = d), (p.pg.d = d), delete p.cmf, sy && (p.pg.h = JPh(p)), p.sent && (p.chg = Date.now()));
+  return !0;
+}
 function JCap(id, R, EV) {
   const L = {},
     M = [];
@@ -296,30 +355,36 @@ function JCap(id, R, EV) {
   for (const p of o.plans) {
     if (!JPl(p) || p.pg.i !== id || p.done || p.st === "done" || (o.act && o.act.pid === p.id)) continue;
     const x = R[p.id];
-    if (!x || !x.k) continue;
+    if (!x) continue;
+    if (JCown(p, x)) {
+      ch = 1;
+      continue;
+    }
+    if (!x.k) continue;
     if (x.k.dn && !p.st) {
       ((p.st = "done"), (ch = 1));
       continue;
     }
-    const e = L[p.id];
-    if (!e || x.k.x) continue;
-    const d = String(e.d.d || ""),
-      ms = (+e.at || 0) * 1e3,
-      cn = x.c && Array.isArray(x.c.n) ? +x.c.n[0] || 0 : 0;
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(d) ||
-      x.d !== d ||
-      !(+x.k.n[0] > cn) ||
-      p.date === d ||
-      ms <= Math.max(p.cmv || 0, p.chg || 0, p.auto || 0)
-    )
-      continue;
+    if (x.k.x) continue;
+    /* the date the client sees is the one she chose (x.d = k.d). It is taken when
+       - the coach's own date is not waiting to be sent (JPdd): then a difference means that this phone lost the date. On 21.12 the coach's phone took three moves, sent them back and then opened an older copy of the plans — the old dates stayed.
+         The change numbers prove nothing here: a comment sent from the older copy raises pg.v too;
+       - or it is waiting, but she moved last (k.n > c.n, or c.n > pg.v: a later version this phone does not know) and later than he did. The time of his other edits (comment, sets) does not matter: before 22.12 it hid her move for good */
+    const e = L[p.id],
+      d = String(x.d || ""),
+      ms = e && String((e.d || {}).d) === d ? (+e.at || 0) * 1e3 : 0,
+      kn = Array.isArray(x.k.n) ? +x.k.n[0] || 0 : 0,
+      cn = x.c && Array.isArray(x.c.n) ? +x.c.n[0] || 0 : 0,
+      pv = +p.pg.v || 0;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !kn || x.k.d !== d || p.date === d || !pv || (+x.v || 0) < pv) continue;
+    if (JPdd(p) && (!(kn > cn || cn > pv) || ms <= Math.max(p.cmv || 0, p.chg || 0, p.auto || 0))) continue;
     const sy = p.pg.h === JPh(p);
     ((p.cmf = p.date),
       (p.date = d),
-      (p.cmv = ms),
+      (p.cmv = Math.max(ms || Date.now(), p.cmv || 0)),
       (p.cmfa = 0),
-      sy && ((p.pg.h = JPh(p)), (p.pg.v = Math.max(+p.pg.v || 0, +x.v || 0))),
+      (p.pg.d = d),
+      sy && ((p.pg.h = JPh(p)), (p.pg.v = Math.max(pv, +x.v || 0))),
       M.push(p),
       (ch = 1));
   }

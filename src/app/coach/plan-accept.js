@@ -239,7 +239,7 @@ async function SrvC() {
   if (!Ot || !ht || SrvC._b || navigator.onLine === !1) return;
   const G = new Map();
   for (const p of o.plans) {
-    if (!p.who || !p.sent || p.done || p.st === "done" || JCk(p)) continue;
+    if (!p.who || !p.sent || p.done || p.st === "done" || JCkd(p)) continue;
     const c = p.wsid ? "w" + p.wsid : p.sid ? "s" + p.sid : "";
     c && (G.has(c) || G.set(c, []), G.get(c).push(p));
   }

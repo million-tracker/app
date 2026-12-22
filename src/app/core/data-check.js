@@ -169,6 +169,8 @@ function DvPl(L) {
           p.pg !== void 0
         ) {
           DvO(p.pg) && DvNs(p.pg.v) && ((p.pg.v = +p.pg.v), DvN("plans.pg.fix"), c++);
+          /* 22.12: a broken agreed date alone does not cost the link, JPr fills it in again */
+          DvO(p.pg) && p.pg.d != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(p.pg.d)) && (delete p.pg.d, DvN("plans.pg.fix"), c++);
           JPok(p.pg) || (DvQA("plans.pg", "pg", { pid: p.id, v: p.pg }), delete p.pg, c++);
         }
         /* 20.12 step 3 part 3: link of a client copy to the server program (JKok); numeric strings → numbers; any other wrong shape or a plan with who → field to the quarantine (the old way goes on) */ if (
