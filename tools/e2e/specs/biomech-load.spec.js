@@ -1,4 +1,5 @@
 // 22.12: the biomechanics page (simulator, 3D, technique review) is its own file biomech.txt, taken 4 s after the start or on opening.
+// Also: the fonts of Google do not hold the start.
 // Checks: opens before the quiet load; after it one request serves every opening, also without a network; no network → text + «try again»; close while loading; texts in uk / ru / en.
 const { test, expect } = require('../fixtures');
 const fs = require('fs'), path = require('path');
@@ -69,5 +70,38 @@ test('quiet load after the start: one request; a slow page can be closed while i
   await p.act('bioopen');
   await expect(page(p).locator('#modes')).toContainText('Симулятор');
   expect(n.v, 'one request for both').toBe(1);
+  expect(p.errs).toEqual([]);
+});
+
+test('another page instead of biomech.txt is a failure, not a simulator; the network came back → loaded quietly', async ({ phone, api }) => {
+  const p = await phone({ lang: 'uk' }), n = count(p);
+  let bad = true;
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
+  await p.route('**/biomech.txt*', r => (bad ? r.fulfill({ body: html, contentType: 'text/html; charset=utf-8' }) : r.fallback()));
+  await p.open();
+  await p.act('bioopen');
+  await expect(p.locator('#bioov .biold')).toContainText(T.uk.err);
+  await p.act('bioclose');
+  bad = false;
+  await p.evaluate(() => window.dispatchEvent(new Event('online')));
+  await p.waitForTimeout(1000);
+  const k = n.v; api.noBio = true;
+  await p.act('bioopen');
+  await expect(page(p).locator('#modes')).toContainText('Симулятор');
+  expect(n.v).toBe(k);
+  expect(p.errs).toEqual([]);
+});
+
+// 22.12: the stylesheet of Google Fonts stopped every script of the page until Google answered (4 s of a slow answer = 4.8 s to the home screen instead of 1.9 s)
+test('Google Fonts do not answer: the home screen opens without them, later they are applied', async ({ phone }) => {
+  const p = await phone({ lang: 'uk' });
+  let go; const gate = new Promise(f => (go = f));
+  await p.route('https://fonts.googleapis.com/**', async r => { await gate; await r.fulfill({ contentType: 'text/css', body: 'body{--fontcheck:1}' }); });
+  await p.goto('https://million-tracker.github.io/app/', { waitUntil: 'commit' });
+  await expect(p.locator('#view > *').first()).toBeAttached({ timeout: 8000 });
+  const v = () => p.evaluate(() => getComputedStyle(document.body).getPropertyValue('--fontcheck').trim());
+  expect(await v()).toBe('');
+  go();
+  await expect.poll(v).toBe('1');
   expect(p.errs).toEqual([]);
 });

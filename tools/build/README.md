@@ -1,6 +1,6 @@
 # Исходники и сборка
 
-`index.html` **не правится руками**. Правим файлы в `src/`, потом собираем. Telegram и GitHub Pages получают тот же один `index.html`, `src/` на сайт не публикуется.
+`index.html` **не правится руками**. Правим файлы в `src/`, потом собираем. Telegram и GitHub Pages получают собранный `index.html` и рядом `biomech.txt`, `src/` на сайт не публикуется.
 
 ```
 cd tools/build && npm ci          # один раз

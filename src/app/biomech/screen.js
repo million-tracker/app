@@ -1,11 +1,11 @@
-/* the page as a string, one request at a time; a failure is not kept: the next call asks again. The marker: a site that answers with another page (login of a Wi-Fi network) is a failure */
+/* the page as a string, one request at a time; a failure is not kept: the next call asks again. The marker (split, so that index.html itself does not have it): a site that answers with another page (login of a Wi-Fi network) is a failure */
 function BioLd() {
   if (BioLd.p) return BioLd.p;
   const c = new AbortController(),
     t = setTimeout(() => c.abort(), 3e4);
   return (BioLd.p = fetch(new URL(BioF, location.href).href, { signal: c.signal })
     .then(r => (r.ok ? r.text() : Promise.reject(new Error("api " + r.status))))
-    .then(s => (s.includes('id="simv"') ? s : Promise.reject(new Error("api page"))))
+    .then(s => (s.includes("Біомеханіка вправи</" + "title>") ? s : Promise.reject(new Error("api page"))))
     .catch(e => {
       BioLd.p = null;
       throw e;
