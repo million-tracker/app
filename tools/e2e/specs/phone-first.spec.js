@@ -159,3 +159,46 @@ test('packed old workouts: a deletion and an edit refused by the cloud reach the
   const r = await read(p, ['w_k0', 'w_k1', 'w_k2']);
   expect(r.w_k0).toBe(''); expect(r.w_k1).toContain('EDITED'); expect(r.w_k2).toContain('W2');
 });
+
+for (const re of [true, false]) test(`a deletion that landed without an answer, then a new value: it stays (${re ? 'restart' : 'the app stays open'})`, async ({ phone }) => {
+  const p = await phone({ html: fast, ls: { 'cs:cfx': '{"a":1}' } });
+  await p.open(); await p.waitForTimeout(1500); await cut(p);
+  await p.evaluate(async () => { const n = window.__nt; n.del('cfx'); localStorage.removeItem('cs:cfx'); await new Promise(r => setTimeout(r, 100)); n.set('cfx', '{"a":9}'); });
+  await p.waitForTimeout(2500);
+  if (re) await p.goto(URL0); else await p.evaluate(() => { window.__off = 0; window.dispatchEvent(new Event('online')); });
+  await expect.poll(() => cloud(p, 'cfx'), { timeout: 15000 }).toBe('{"a":9}');
+  await expect.poll(() => waiting(p), { timeout: 15000 }).toEqual([]);
+});
+
+test('the answer to an older deletion does not clear the copy of a newer one', async ({ phone }) => {
+  const p = await phone({ html: fast, ls: { 'cs:cfx': '{"a":1}' } });
+  await p.open(); await p.waitForTimeout(1500);
+  await p.evaluate(async () => {
+    const cs = Telegram.WebApp.CloudStorage, rm = cs.removeItem.bind(cs); let i = 0;
+    cs.removeItem = (k, cb) => { if (k !== 'cfx') return rm(k, cb); const n = ++i; if (n <= 2) { rm(k); setTimeout(() => cb && cb(null, true), 600); } else setTimeout(() => cb && cb('NETWORK', false), 5); };
+    const n = window.__nt; n.del('cfx'); await new Promise(r => setTimeout(r, 50)); n.set('cfx', '{"a":2}'); await new Promise(r => setTimeout(r, 100)); n.del('cfx');
+  });
+  await p.waitForTimeout(1500);
+  expect(await cloud(p, 'cfx')).toBe('{"a":2}'); expect(await waiting(p)).toContain('cfx');
+  await p.goto(URL0); await p.waitForTimeout(500);
+  expect((await read(p, ['cfx'])).cfx).toBe('');
+  await expect.poll(() => cloud(p, 'cfx'), { timeout: 15000 }).toBeNull();
+});
+
+test('packs: «online» keeps what another device packed and edited meanwhile', async ({ phone }) => {
+  const w = (i, n) => JSON.stringify({ id: 'k' + i, s: 1.7e12 + i * 864e5, e: 1.7e12 + i * 864e5 + 36e5, sets: [[0, 50, 10, 0, 0]], pname: n || 'W' + i });
+  const pack = {}; for (let i = 0; i < 4; i++) pack['w_k' + i] = w(i);
+  const p = await phone({ html: fast, ls: { 'cs:ex': '["Жим лежачи"]', 'cs:idx': JSON.stringify(['k5', 'k4', 'k3', 'k2', 'k1', 'k0']), 'cs:w_k4': w(4), 'cs:w_k5': w(5), 'cs:pk': JSON.stringify({ g1: Object.keys(pack) }), 'cs:pk_g1': JSON.stringify(pack) } });
+  await p.open(); await p.waitForTimeout(1500); await cut(p);
+  await p.evaluate(e => { window.__nt.del('w_k0'); window.__nt.set('w_k1', e); }, w(1, 'MINE'));
+  await p.waitForTimeout(3000);
+  await p.evaluate(([g1, g2]) => { // another device: edits w_k2 in the pack, packs w_k4 and w_k5
+    const L = localStorage; L.setItem('cs:pk_g1', g1); L.setItem('cs:pk_g2', g2); L.setItem('cs:pk', JSON.stringify({ g1: Object.keys(JSON.parse(g1)), g2: Object.keys(JSON.parse(g2)) })); L.removeItem('cs:w_k4'); L.removeItem('cs:w_k5');
+    window.__off = 0; window.dispatchEvent(new Event('online'));
+  }, [JSON.stringify({ ...pack, w_k2: w(2, 'THEIRS') }), JSON.stringify({ w_k4: w(4), w_k5: w(5) })]);
+  await expect.poll(() => waiting(p), { timeout: 20000 }).toEqual([]);
+  await p.goto(URL0); await p.waitForTimeout(800);
+  const r = await read(p, ['w_k0', 'w_k1', 'w_k2', 'w_k3', 'w_k4', 'w_k5']);
+  expect(r.w_k0).toBe(''); expect(r.w_k1).toContain('MINE'); expect(r.w_k2).toContain('THEIRS');
+  expect(r.w_k3).toContain('W3'); expect(r.w_k4).toContain('W4'); expect(r.w_k5).toContain('W5');
+});
