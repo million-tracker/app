@@ -37,7 +37,7 @@ How to work with departments:
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="22.12 · 13:49"` (`node tools/build/build.js --stamp` updates it here and there).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="22.12 · 14:24"` (`node tools/build/build.js --stamp` updates it here and there).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)

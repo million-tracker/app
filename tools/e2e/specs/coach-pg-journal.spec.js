@@ -80,7 +80,8 @@ for (const lang of ['uk', 'ru', 'en']) {
     expect(ed[0].body.id).toBe(pid);
     expect(ed[0].body.ops.length).toBe(1);
     const op = ed[0].body.ops[0];
-    expect(op).toMatchObject({ op: 'set', w: fp.id, base: 1, d: fp.date });
+    expect(op).toMatchObject({ op: 'set', w: fp.id, base: 1 });
+    expect('d' in op, 'a comment goes without the date (22.12): it must not cancel a move of the client').toBe(false);
     expect(op.q).toMatch(/^[A-Za-z0-9_-]{4,32}$/);
     expect(op.b.i[0][2]).toBe('Пауза внизу 2 с');
     expect(JSON.parse(g.w.get(fp.id).b).i[0][2]).toBe('Пауза внизу 2 с');

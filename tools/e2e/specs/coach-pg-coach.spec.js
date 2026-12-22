@@ -207,3 +207,89 @@ for (const lang of ['uk', 'ru', 'en']) {
     expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
   });
 }
+
+/* 22.12, QA of the same bug: every way the dates of the two sides could part */
+async function pair(phone, api, un) {
+  const c = await phone({ first: 'Андрій', coach: true, lang: 'uk', ls: clients('Максим') });
+  await c.open();
+  const m = await phone({ first: 'Максим', un, lang: 'uk' });
+  await m.open();
+  await access(c, m, 'Максим');
+  await program(c, 'Максим', 1);
+  await expect.poll(() => api.pg.size).toBe(1);
+  const g = [...api.pg.values()][0];
+  const CP = (await plans(c)).filter(p => p.who === 'Максим').sort((a, b) => a.date < b.date ? -1 : 1);
+  await relaunch(m);
+  await expect.poll(async () => (await plans(m)).filter(p => p.pgk && p.pgk.dv != null).length, { timeout: 20000 }).toBe(CP.length);
+  const { id: w, date: d0 } = CP[CP.length - 1];
+  const own = async (id = w) => (await plans(m)).find(p => !p.who && p.cpid === id);
+  const mmove = async (d, id = w) => {
+    await m.act('pedit', (await own(id)).id); await H.setDate(m, d); await m.act('psave'); await m.waitForTimeout(500); await sync(m);
+    await expect.poll(() => g.w.get(id).kd, { timeout: 15000 }).toBe(d);
+  };
+  const cmove = async d => { await c.act('pedit', w); await H.setDate(c, d); await c.act('psave'); await c.waitForTimeout(700); };
+  const comment = async t => {
+    await c.act('pedit', w); await c.waitForTimeout(400);
+    const ta = c.locator('#sheetBody textarea[data-pc="ex"][data-pi="0"]');
+    await ta.fill(t); await ta.dispatchEvent('input'); await c.act('psave'); await c.waitForTimeout(700);
+  };
+  // both phones see the date, also after the coach's restart, and nobody sends anything more
+  const both = async (d, t) => {
+    const see = async () => { await sync(c); await sync(m); await c.waitForTimeout(900); return [(await coachPl(c, w)).date, (await own()).date]; };
+    await expect.poll(see, { timeout: 30000, message: t }).toEqual([d, d]);
+    await relaunch(c);
+    expect(await see(), t + ', after a restart').toEqual([d, d]);
+    const n = api.pgLog.length; await sync(c); await sync(m); await c.waitForTimeout(2500);
+    expect(api.pgLog.slice(n).filter(x => x.p === '/api/pg/edit').length, 'no repeated edits').toBe(0);
+    expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
+  };
+  return { c, m, g, CP, w, d0, d1: addDays(d0, 1), d2: addDays(d0, 2), own, mmove, cmove, comment, both };
+}
+
+test('the coach\'s phone sent her moves back and then opened an older copy of the plans: her dates return by themselves', async ({ phone, api }) => {
+  test.setTimeout(240000);
+  const { c, g, CP, w, d1, mmove, both } = await pair(phone, api, 'max_old');
+  // the copy as the version before 22.12 wrote it (no pg.d); every key that holds the plans
+  const old = await c.evaluate(() => { const S = {}; for (const k of ['cs:plans', 'tb_bk_plans', 'tb_plans']) { const v = localStorage.getItem(k); try { S[k] = JSON.stringify(JSON.parse(v).map(p => (p.pg && delete p.pg.d, p))); } catch { S[k] = v; } } return S; });
+  for (const p of [...CP].reverse()) await mmove(addDays(p.date, 1), p.id);
+  for (const p of CP) { const r = g.w.get(p.id), d = r.kd; r.d = d; r.cdn = r.v = api.pgEv(g, p.id, 'c', 'set', { d, f: d }); }
+  await c.evaluate(S => { for (const k in S) S[k] == null ? localStorage.removeItem(k) : localStorage.setItem(k, S[k]); localStorage.removeItem('tb_bk_pt'); }, old);
+  expect((await coachPl(c, w)).date, 'the older copy is in place').toBe(CP[CP.length - 1].date);
+  await relaunch(c);
+  await expect.poll(async () => { const P = await plans(c); return CP.map(p => P.find(y => y.id === p.id).date); }, { timeout: 15000 }).toEqual(CP.map(p => addDays(p.date, 1)));
+  expect(CP[CP.length - 1].id).toBe(w);
+  await both(d1, 'her date');
+});
+
+test('her move came through the snapshot, the coach puts the date back at once: it stays and reaches her', async ({ phone, api }) => {
+  test.setTimeout(240000);
+  const { c, m, d0, d1, mmove, cmove, both } = await pair(phone, api, 'max_pm');
+  await sync(c); await c.waitForTimeout(1500);
+  await mmove(d1);
+  await expect.poll(() => [...api.kv.values()].some(v => v && v.uid === m.uid && v.snap && (v.snap.pm || []).some(x => x[2] === d1)), { timeout: 15000 }).toBe(true);
+  await snapIn(c, 'Максим');
+  await cmove(d0);
+  await both(d0, 'the coach\'s date');
+});
+
+test('the coach puts the date back without the server and restarts: it reaches her later, with his comment', async ({ phone, api }) => {
+  test.setTimeout(240000);
+  const { c, d0, d1, own, mmove, cmove, comment, both } = await pair(phone, api, 'max_off');
+  await mmove(d1); await relaunch(c);
+  api.pgBusy = true; await cmove(d0); await comment('Slow back'); await relaunch(c); api.pgBusy = false;
+  await relaunch(c);
+  await both(d0, 'the coach\'s date');
+  expect((await own()).items[0].c).toBe('Slow back');
+});
+
+test('she moves again while the coach has not seen it: his later date wins, his comment alone does not cancel her move', async ({ phone, api }) => {
+  test.setTimeout(300000);
+  const { c, d0, d1, d2, own, mmove, cmove, comment, both } = await pair(phone, api, 'max_two');
+  await mmove(d1); await relaunch(c);
+  await mmove(d2); await comment('Slow two');
+  await both(d2, 'her second move');
+  expect((await own()).items[0].c).toBe('Slow two');
+  await mmove(d1); await c.waitForTimeout(1200);
+  api.pgBusy = true; await cmove(d0); await relaunch(c); api.pgBusy = false; await relaunch(c);
+  await both(d0, 'the coach\'s later date');
+});

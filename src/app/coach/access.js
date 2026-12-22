@@ -479,7 +479,10 @@ function PMc(t, e) {
                   .toLowerCase(),
             );
     if (!p || p.date === r[2] || +r[3] <= (p.cmv || 0) || +r[3] <= Math.max(p.chg || 0, p.auto || 0)) continue;
+    const lk = JPl(p) && p.pg.v,
+      sy = lk && p.pg.h === JPh(p);
     ((p.cmf = p.date), (p.date = r[2]), (p.cmv = +r[3]), (p.cmfa = 0), n++, (lm = p));
+    /* her date is not an edit of the coach: nothing goes to the journal */ lk && ((p.pg.d = p.date), sy && (p.pg.h = JPh(p)));
   }
   return (
     n &&
