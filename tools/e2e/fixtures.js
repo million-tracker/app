@@ -45,7 +45,7 @@ function mockApi() {
         return { ok: true, id: pid, ck, n: 1, to: to ? 1 : 0 };
       }
       const V = r => Math.max(r.v, r.kdn || 0, r.kxn || 0, r.dnn || 0);
-      const eff = r => ({ d: (r.kdn || 0) > r.v ? r.kd : r.d, x: r.x ? 1 : r.kx && (r.kxn || 0) > r.v ? 1 : 0 });
+      const eff = r => ({ d: (r.kdn || 0) > (r.cdn ?? r.v) ? r.kd : r.d, x: r.x ? 1 : r.kx && (r.kxn || 0) > r.v ? 1 : 0 });
       const out = r => { const e = eff(r); return { w: r.w, o: r.o, v: V(r), d: e.d, b: JSON.parse(r.b), x: e.x, c: { d: r.d, b: JSON.parse(r.b), x: r.x, n: [r.cdn ?? r.v, r.cbn ?? r.v, r.x ? r.v : 0] },
         ...(r.kdn || r.kxn || r.dnn ? { k: { d: r.kdn ? r.kd : null, b: null, x: r.kx || 0, dn: r.dn || null, n: [r.kdn || 0, 0, r.kxn || 0, r.dnn || 0] } } : {}) }; };
       const head = (g, me) => ({ id: g.id, me, nm: g.nm || '', c: g.cn || '', ci: g.ci, n: g.n, st: g.st === 0 ? 0 : 1, at: g.at || 0, to: g.client ? 1 : 0, ...(me === 'c' ? { ck: g.ck } : {}) });
@@ -78,7 +78,7 @@ function mockApi() {
           if (op.op === 'add') { if (cur) return { w, err: 'exists', cur: out(cur) }; if (!D.test(op.d) || !ok(op.b)) return { w, err: 'bad' }; const n = ev(g, w, 'c', 'add', { d: op.d }, q); g.w.set(w, { w, d: op.d, b: JSON.stringify(op.b), x: 0, v: n, o: op.o || 0 }); return { w, ok: 1, n }; }
           if (!cur) return { w, err: 'none' };
           const base = +op.base || 0, e = eff(cur);
-          if (op.op === 'set') { const b = op.b === undefined ? cur.b : JSON.stringify(op.b), d = op.d || cur.d; if (b === cur.b && d === cur.d && !cur.x) return { w, ok: 1, n: V(cur), same: 1 }; if (base < cur.v || d !== cur.d && base < (cur.kdn || 0)) return { w, err: 'stale', cur: out(cur) }; const n = ev(g, w, 'c', 'set', d !== cur.d ? { d, f: e.d } : { b: 1 }, q); d !== cur.d && (cur.cdn = n); b !== cur.b && (cur.cbn = n); cur.cdn ??= cur.v; cur.cbn ??= cur.v; Object.assign(cur, { b, d, x: 0, v: n }); return { w, ok: 1, n }; }
+          if (op.op === 'set') { const b = op.b === undefined ? cur.b : JSON.stringify(op.b), d = op.d || cur.d; const fd = op.force && op.d; if (!fd && b === cur.b && d === cur.d && !cur.x) return { w, ok: 1, n: V(cur), same: 1 }; if (!op.force && (base < cur.v || d !== cur.d && base < (cur.kdn || 0))) return { w, err: 'stale', cur: out(cur) }; const n = ev(g, w, 'c', 'set', d !== cur.d ? { d, f: e.d } : { b: 1 }, q); cur.cdn ??= cur.v; cur.cbn ??= cur.v; (fd || d !== cur.d) && (cur.cdn = n); b !== cur.b && (cur.cbn = n); Object.assign(cur, { b, d, x: 0, v: n }); return { w, ok: 1, n }; }
           if (op.op === 'del') { if (cur.x) return { w, ok: 1, n: V(cur), same: 1 }; if (base < cur.v) return { w, err: 'stale', cur: out(cur) }; const n = ev(g, w, 'c', 'del', { f: e.d }, q); cur.x = 1; cur.v = n; return { w, ok: 1, n }; }
           if (op.op === 'done') { if (!W.test(String(op.r || ''))) return { w, err: 'bad' }; if (cur.dn === op.r) return { w, ok: 1, n: V(cur), same: 1 }; const n = ev(g, w, 'k', 'done', { r: op.r, d: e.d }, q); cur.dn = op.r; cur.dnn = n; return { w, ok: 1, n }; }
           if (cur.x) return { w, err: 'gone', cur: out(cur) };

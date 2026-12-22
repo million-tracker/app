@@ -149,3 +149,61 @@ test('journal off (503): the client move reaches the coach through the snapshot 
   expect(n, 'the journal is asked at most once per session').toBeLessThanOrEqual(1);
   expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
 });
+
+// bug 22.12 (owner: the client moved the whole week by a day, the coach's calendar kept the old dates): the coach had changed the comments after her move and before he got it.
+// The server keeps her date (only the sets are his later change), but the coach's phone took the edit time as «his date is newer» and hid the move for good.
+// Then he puts one workout back on the date he sent first: the server took it as «same», she kept hers; now it reaches her.
+for (const lang of ['uk', 'ru', 'en']) {
+  test(`the coach edits comments of workouts the client has just moved: her dates still reach him; his move back reaches her (${lang})`, async ({ phone, api }) => {
+    test.setTimeout(240000);
+    const c = await phone({ first: 'Андрій', coach: true, lang, ls: clients('Максим') });
+    await c.open();
+    const m = await phone({ first: 'Максим', un: 'max_ed', lang });
+    await m.open();
+    await access(c, m, 'Максим');
+    await program(c, 'Максим', 1);
+    await expect.poll(() => api.pg.size).toBe(1);
+    const g = [...api.pg.values()][0];
+    const CP = (await plans(c)).filter(p => p.who === 'Максим').sort((a, b) => a.date < b.date ? -1 : 1);
+    await relaunch(m);
+    await expect.poll(async () => (await plans(m)).filter(p => p.pgk && p.pgk.dv != null).length, { timeout: 20000 }).toBe(CP.length);
+    const own = async id => (await plans(m)).find(p => !p.who && p.cpid === id);
+
+    // she moves every workout by a day (from the last one, so the days are free)
+    for (const p of [...CP].reverse()) {
+      const k = await own(p.id);
+      await m.act('pedit', k.id); await H.setDate(m, addDays(p.date, 1)); await m.act('psave'); await m.waitForTimeout(500);
+    }
+    await sync(m);
+    await expect.poll(() => CP.map(p => g.w.get(p.id).kd), { timeout: 15000 }).toEqual(CP.map(p => addDays(p.date, 1)));
+
+    // before his app has read the journal the coach writes a comment into each of them
+    await c.waitForTimeout(1200);
+    for (const p of CP) {
+      await c.act('pedit', p.id); await c.waitForTimeout(400);
+      const ta = c.locator('#sheetBody textarea[data-pc="ex"][data-pi="0"]');
+      await ta.fill('Slow ' + p.id); await ta.dispatchEvent('input');
+      await c.act('psave'); await c.waitForTimeout(700);
+    }
+    await expect.poll(() => CP.every(p => g.w.get(p.id).b.includes('Slow ' + p.id)), { timeout: 15000 }).toBe(true);
+    await sync(c);
+    await expect.poll(async () => { const P = await plans(c); return CP.map(p => { const x = P.find(y => y.id === p.id); return [x.date, x.cmf]; }); }, { timeout: 15000 })
+      .toEqual(CP.map(p => [addDays(p.date, 1), p.date]));
+    await expect.poll(async () => { await sync(m); await m.waitForTimeout(700); const P = await plans(m); return CP.map(p => { const x = P.find(y => !y.who && y.cpid === p.id); return [x.date, x.items[0].c]; }); }, { timeout: 20000 })
+      .toEqual(CP.map(p => [addDays(p.date, 1), 'Slow ' + p.id]));
+    if (SHOTS && lang === 'uk') { await c.act('clcardh', 'Максим'); await c.waitForTimeout(900); await c.screenshot({ path: SHOTS + '/1-trener-perenosy-uk.png' }); await c.act('close'); }
+
+    // the coach puts the first one back
+    const p0 = CP[0];
+    await c.act('pedit', p0.id); await H.setDate(c, p0.date); await c.act('psave');
+    await expect.poll(async () => { await sync(m); await m.waitForTimeout(700); return (await own(p0.id)).date; }, { timeout: 20000 }).toBe(p0.date);
+    await sync(c); await c.waitForTimeout(2500);
+    expect((await coachPl(c, p0.id)).date, 'stays where he put it').toBe(p0.date);
+    expect((await own(p0.id)).items[0].c).toBe('Slow ' + p0.id);
+    await relaunch(c);
+    expect((await plans(c)).filter(p => p.who === 'Максим').map(p => p.date).sort()).toEqual(CP.map((p, i) => i ? addDays(p.date, 1) : p.date).sort());
+    const n = api.pgLog.length; await sync(c); await c.waitForTimeout(2500);
+    expect(coachEdits(api, c, n).length, 'no repeated edits').toBe(0);
+    expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
+  });
+}

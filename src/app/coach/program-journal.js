@@ -115,6 +115,11 @@ async function JPput0(who, L) {
   L.length > 60 && JPsy(L).catch(() => {});
 }
 /* coach changes of linked workouts → /api/pg/edit set/add (base = known version, q = op id); stale (another phone of the coach wrote first) → get, once more; a program the server no longer has → link dropped (the next send makes a new one) */
+/* bug 22.12: the coach put a workout the client had moved back on the date he sent first: for the server that date is not new («same»), so she kept hers. Such a date goes with force, alone (force also rewrites the sets); the rest follows at once as a usual set */
+const JPbk = p => {
+  const r = p.cmv && JCk(p) && JCr(p);
+  return !!(r && r.c && r.at && p.cmv >= r.at && +r.k.n[0] > (+(r.c.n || [])[0] || 0) && p.date === r.c.d && p.date !== r.d);
+};
 async function JPsy(P) {
   if (JPsy._b) {
     JPsy._a = 1;
@@ -123,6 +128,9 @@ async function JPsy(P) {
   JPsy._b = 1;
   let ch = 0;
   try {
+    /* the client's moves are known only after the first answer of the journal */ !JCsy._t &&
+      (P || o.plans).some(p => p.cmv && JPl(p) && p.pg.h !== JPh(p)) &&
+      (await JCsy().catch(() => {}));
     const D = (P || o.plans).filter(p => JPl(p) && !p.done && (!p.pg.v || p.pg.h !== JPh(p))),
       G0 = {};
     D.forEach(p => (G0[p.pg.i] = G0[p.pg.i] || []).push(p));
@@ -131,12 +139,15 @@ async function JPsy(P) {
         const g = A0.slice(s, s + 30);
         for (let t = 0; t < 2 && g.length; t++) {
           const Hh = g.map(JPh),
+            BK = g.map(JPbk),
             r = await JPq("/api/pg/edit", {
               id,
-              ops: g.map(p =>
-                p.pg.v
-                  ? { op: "set", w: p.id, d: p.date, b: JPb(p), base: p.pg.v, q: JPqi() }
-                  : { op: "add", w: p.id, d: p.date, b: JPb(p), o: o.plans.indexOf(p), q: JPqi() },
+              ops: g.map((p, j) =>
+                BK[j]
+                  ? { op: "set", w: p.id, d: p.date, base: p.pg.v, force: 1, q: JPqi() }
+                  : p.pg.v
+                    ? { op: "set", w: p.id, d: p.date, b: JPb(p), base: p.pg.v, q: JPqi() }
+                    : { op: "add", w: p.id, d: p.date, b: JPb(p), o: o.plans.indexOf(p), q: JPqi() },
               ),
             });
           if (!r) return;
@@ -152,7 +163,12 @@ async function JPsy(P) {
           g.forEach((p, j) => {
             const x = r.r[j] || {};
             if (x.ok) {
-              ((p.pg.v = +x.n || p.pg.v || 1), (p.pg.h = Hh[j]), (ch = 1));
+              ((p.pg.v = +x.n || p.pg.v || 1), (ch = 1));
+              if (BK[j]) {
+                const c = JCr(p);
+                c && ((c.c.n[0] = +x.n || c.k.n[0]), (c.d = c.c.d));
+                JPsy._a = 1;
+              } else p.pg.h = Hh[j];
               return;
             }
             if (x.err === "exists" && x.cur) {
@@ -306,12 +322,14 @@ function JCap(id, R, EV) {
     const d = String(e.d.d || ""),
       ms = (+e.at || 0) * 1e3,
       cn = x.c && Array.isArray(x.c.n) ? +x.c.n[0] || 0 : 0;
+    /* bug 22.12: she moved the workout, the coach changed only its comment / sets before he got the move: the server keeps her date, but the edit time (chg / auto) hid the move from the coach for good. The edit time counts only when the coach's own date differs from the one he sent */
+    const own = !x.c || p.date !== x.c.d;
     if (
       !/^\d{4}-\d{2}-\d{2}$/.test(d) ||
       x.d !== d ||
       !(+x.k.n[0] > cn) ||
       p.date === d ||
-      ms <= Math.max(p.cmv || 0, p.chg || 0, p.auto || 0)
+      ms <= Math.max(p.cmv || 0, own ? p.chg || 0 : 0, own ? p.auto || 0 : 0)
     )
       continue;
     const sy = p.pg.h === JPh(p);
@@ -382,6 +400,11 @@ async function JCsy() {
         W.forEach(x => {
           x && typeof x.w == "string" && (R[x.w] = x);
         });
+        /* at = time of the move the client sees (JPbk) */ for (const k of Object.keys(R)) {
+          const e = EV.filter(y => y && y.by === "k" && y.op === "mv" && y.w === k).pop(),
+            z = g && g.r[k];
+          R[k].at = e ? (+e.at || 0) * 1e3 : (z && z.at) || 0;
+        }
         JCs[h.id] = { n: n1, r: R };
         const a0 = JCap(h.id, R, EV);
         a0.ch && (ch = 1);
