@@ -223,12 +223,14 @@ no `cl[].id` from step 2), so each start loaded the old cloud copy. Probable rea
 # Phone first («сначала на телефон», 22.12, code review item 4)
 
 Every `nt.set` / `nt.del` is written on the phone before CloudStorage and stays there until the cloud confirms it. Block `Cq…` in `index.html`, test `phone-first.spec.js`.
-- Copy: `localStorage["tb_q_<Telegram id>_<key>"] = {at, h, n, v}` — `v` the value (`null` = deleted), `n` its hash (`PlH`), `h` hashes of what the cloud may still hold: the value before the first unfinished write (always the first element) + earlier unfinished writes (≤20, `CqN`). One localStorage key per record; nothing extra goes to CloudStorage.
+- Copy: `localStorage["tb_q_<Telegram id>_<key>"] = {at, h, n, v}` — `v` the value (`null` = deleted), `n` its hash (`PlH`), `h` hashes of what the cloud may still hold: the value before the first unfinished write (always the first element) + every value really handed to CloudStorage since (`CqSn`, called by `ss`; ≤60, `CqN`). One localStorage key per record; nothing extra goes to CloudStorage.
 - Write: `CqS` (phone) → `CqW` (cloud: `ss` / pack `qe` / removal) → `CqC` clears the copy only after a confirmed answer.
 - Read: `nt.get` → `CqO`: written in this session → the phone's value; copy from an earlier session → the phone wins while the cloud holds one of `h` or a broken value (a chunk missing, `CqX`), ≤30 days; any other value = a newer write of another device → the cloud wins and the copy goes away (whole value, lists are not merged).
-  Key never read before the write (`h[0] = "?"`) → the phone wins for 3 days.
+  Key never read before the write (`h[0] = "?"`) → the phone wins for 30 days when the cloud is empty, 3 days otherwise. The rule is one function, `CqU`.
 - Sending again: `CqL` — 0.5 s after the start, on `online`, when the app is shown, once a minute, after the cleanup `os(1)`. Keys no screen reads at start: `CqA`, 4 s after the load.
-- `plans` keeps its own mark (`tb_bk_pt` + `tb_bk_plans`, `PlW`/`PlB`); its list of hashes now also keeps the first one (more than 20 unsent changes used to lose them all).
+  Each time the cloud is read first (`CqRd`) and judged by the same rule: an app left open for hours does not overwrite another device. Its memory is not refreshed then: the next change of that list on this phone writes the phone's list, as before; a restart shows the newer one.
+- Packed old workouts / reports (`pk`, `pk_<g>`): `CqQ` remembers the pack keys a record still has to leave, the phone copy stays until they are confirmed too; `wi` does not pack unsent records.
+- `plans` keeps its own mark (`tb_bk_pt` + `tb_bk_plans`, `PlW`/`PlB`); valid 3 days after a restart (`PlB`); its hashes follow the same rule now (more than 20 unsent changes used to lose the first one).
 - `tb_pj` (`PjS`/`PjL`) stays for a report / workout whose index `ridx` / `idx` was rewritten by another device.
 - Never use `nt.raw` for a new read (it skips the phone copy) and never write with `ss` / `_a` directly. A failed write shows «Збережено на телефоні…» (`zs0(true)`); the old «Не вдалося зберегти дані» stays only when the phone copy could not be written.
 - Limits: the app itself still needs CloudStorage to answer at start (reads are not served from the phone); localStorage is ≈5 MB.

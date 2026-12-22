@@ -111,3 +111,51 @@ for (const lang of ['uk', 'ru', 'en']) test(`the cloud refuses for long: the mes
   await expect.poll(() => waiting(p), { timeout: 40000 }).toEqual([]);
   expect(p.errs).toEqual([]);
 });
+
+// QA 22.12: the app left open while another device writes
+const fast = NT.replace('setTimeout(d,4e3*l)', 'setTimeout(d,20)').replace('setTimeout(s,700*(n+1))', 'setTimeout(s,10)');
+const plansOf = n => JSON.stringify([{ id: 'p1', date: new Date().toISOString().slice(0, 10), name: n, items: [{ x: 0, s: [[40, 10]] }] }]);
+test('the app stays open: «online» does not overwrite what another device wrote meanwhile; its own unsent change goes', async ({ phone }) => {
+  const p = await phone({ html: fast, ls: { 'cs:cfx': '{"a":1}', 'cs:mwell': '{"a":1}', 'cs:ex': '["Жим лежачи"]', 'cs:plans': plansOf('OLD') } });
+  await p.open(); await p.waitForTimeout(2500); await read(p, ['mwell']); await cut(p);
+  await p.evaluate(v => { const n = window.__nt; n.set('cfx', '{"a":2}'); n.set('mwell', '{"a":2}'); n.set('plans', v); }, plansOf('PHONE'));
+  await p.waitForTimeout(2500); // every retry is used up
+  await p.evaluate(v => { localStorage.setItem('cs:cfx', '{"a":3}'); localStorage.setItem('cs:plans', v); window.__off = 0; window.dispatchEvent(new Event('online')); }, plansOf('OTHER'));
+  await expect.poll(() => cloud(p, 'mwell'), { timeout: 15000 }).toBe('{"a":2}');
+  await expect.poll(() => waiting(p), { timeout: 20000 }).toEqual([]);
+  expect(await cloud(p, 'cfx')).toBe('{"a":3}');
+  expect(await cloud(p, 'plans')).toContain('OTHER');
+  expect(await p.evaluate(() => localStorage.getItem('tb_bk_pt'))).toBeNull();
+});
+
+test('a key never read before the write and still empty in the cloud is kept longer than 3 days', async ({ phone }) => {
+  const p = await phone({ html: NT }); await p.open(); await p.waitForTimeout(1500); await cut(p);
+  await p.evaluate(() => { window.__nt.set('mpd_zz_0', '[1]'); const k = Object.keys(localStorage).find(k => k.endsWith('_mpd_zz_0') && k.startsWith('tb_q_')), e = JSON.parse(localStorage.getItem(k)); e.at -= 4 * 864e5; localStorage.setItem(k, JSON.stringify(e)); });
+  await p.goto(URL0); await expect.poll(() => cloud(p, 'mpd_zz_0'), { timeout: 15000 }).toBe('[1]');
+});
+
+test('a change that landed without an answer, then 80 more: the last one wins', async ({ phone }) => {
+  const p = await phone({ html: fast, ls: { 'cs:cfx': '{"a":0}' } });
+  await p.open(); await p.waitForTimeout(1500); await cut(p);
+  await p.evaluate(async () => { const n = window.__nt; n.set('cfx', '{"a":5}'); localStorage.setItem('cs:cfx', '{"a":5}'); await new Promise(r => setTimeout(r, 100)); for (let i = 6; i <= 85; i++) n.set('cfx', '{"a":' + i + '}'); });
+  await p.goto(URL0); await p.waitForTimeout(500);
+  expect((await read(p, ['cfx'])).cfx).toBe('{"a":85}');
+  await expect.poll(() => waiting(p), { timeout: 15000 }).toEqual([]);
+  expect(await cloud(p, 'cfx')).toBe('{"a":85}');
+});
+
+test('packed old workouts: a deletion and an edit refused by the cloud reach the pack after «online»', async ({ phone }) => {
+  const w = i => JSON.stringify({ id: 'k' + i, s: 1.7e12 + i * 864e5, e: 1.7e12 + i * 864e5 + 36e5, sets: [[0, 50, 10, 0, 0]], pname: 'W' + i });
+  const pack = {}; for (let i = 0; i < 4; i++) pack['w_k' + i] = w(i);
+  const p = await phone({ html: fast, ls: { 'cs:ex': '["Жим лежачи"]', 'cs:idx': JSON.stringify(['k3', 'k2', 'k1', 'k0']), 'cs:pk': JSON.stringify({ g1: Object.keys(pack) }), 'cs:pk_g1': JSON.stringify(pack) } });
+  await p.open(); await p.waitForTimeout(1500); await cut(p);
+  await p.evaluate(e => { const n = window.__nt; n.del('w_k0'); n.del('w_k1'); n.set('idx', '["k3","k2","k1"]'); setTimeout(() => n.set('w_k1', e), 200); }, w(1).replace('W1', 'EDITED'));
+  await p.waitForTimeout(3000);
+  expect(await waiting(p)).toEqual(expect.arrayContaining(['w_k0', 'w_k1']));
+  await p.evaluate(() => { window.__off = 0; window.dispatchEvent(new Event('online')); });
+  await expect.poll(() => waiting(p), { timeout: 20000 }).toEqual([]);
+  expect(await cloud(p, 'pk')).not.toMatch(/w_k[01]"/); expect(await cloud(p, 'pk_g1')).not.toMatch(/w_k[01]"/);
+  await p.goto(URL0); await p.waitForTimeout(800);
+  const r = await read(p, ['w_k0', 'w_k1', 'w_k2']);
+  expect(r.w_k0).toBe(''); expect(r.w_k1).toContain('EDITED'); expect(r.w_k2).toContain('W2');
+});
