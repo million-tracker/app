@@ -185,18 +185,23 @@ test('saved pg links are checked on load', async ({ phone }) => {
     { id: 'pb', date: d, name: 'B', who: 'Максим', items: [{ x: 0, s: [[20, 10]] }], pg: { i: 'Abcdefghijk1', k: 'Kkkkkkkk', w: 'pb', c: '', v: '3', h: 'x' } },
     { id: 'pc', date: d, name: 'C', who: 'Максим', items: [{ x: 0, s: [[20, 10]] }], pg: 'garbage' },
     { id: 'pd', date: d, name: 'D', who: 'Максим', items: [{ x: 0, s: [[20, 10]] }], pg: { i: 'short', k: 'K', w: 'pd', v: -1 } },
+    // the agreed date (22.12): a good one stays, a broken one goes alone, the link stays
+    { id: 'pe', date: d, name: 'E', who: 'Максим', items: [{ x: 0, s: [[20, 10]] }], pg: { i: 'Abcdefghijk1', k: 'Kkkkkkkk', w: 'pe', c: '', v: 2, h: 'x', d } },
+    { id: 'pf', date: d, name: 'F', who: 'Максим', items: [{ x: 0, s: [[20, 10]] }], pg: { i: 'Abcdefghijk1', k: 'Kkkkkkkk', w: 'pf', c: '', v: 2, h: 'x', d: 'tomorrow' } },
   ];
   const c = await phone({ first: 'Андрій', coach: true, ls: { ...clients('Максим'), 'cs:plans': JSON.stringify(pl) } });
   await c.open();
   await c.waitForTimeout(2000);
-  const L = (await c.store('plans')).filter(p => ['pa', 'pb', 'pc', 'pd'].includes(p.id)).map(p => ({ id: p.id, pg: p.pg }));
+  const L = (await c.store('plans')).filter(p => ['pa', 'pb', 'pc', 'pd', 'pe', 'pf'].includes(p.id)).map(p => ({ id: p.id, pg: p.pg }));
   const by = Object.fromEntries(L.map(x => [x.id, x.pg]));
   expect(by.pa).toEqual(pl[0].pg);
   expect(by.pb.v).toBe(3);
   expect(by.pc).toBeUndefined();
   expect(by.pd).toBeUndefined();
+  expect(by.pe).toEqual(pl[4].pg);
+  expect(by.pf).toEqual({ i: 'Abcdefghijk1', k: 'Kkkkkkkk', w: 'pf', c: '', v: 2, h: 'x' });
   const q = await c.evaluate(() => JSON.parse(localStorage.getItem('tb_quar') || '[]'));
   expect(q.filter(x => x.k === 'plans.pg').length).toBe(2);
-  expect(L.length, 'the plans themselves stay').toBe(4);
+  expect(L.length, 'the plans themselves stay').toBe(6);
   expect(c.errs).toEqual([]);
 });

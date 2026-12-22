@@ -246,14 +246,17 @@ async function pair(phone, api, un) {
   return { c, m, g, CP, w, d0, d1: addDays(d0, 1), d2: addDays(d0, 2), own, mmove, cmove, comment, both };
 }
 
+// every key that holds the plans; bare = as the version before 22.12 wrote it (no pg.d)
+const older = (c, bare) => c.evaluate(bare => { const S = {}; for (const k of ['cs:plans', 'tb_bk_plans', 'tb_plans']) { const v = localStorage.getItem(k); try { S[k] = JSON.stringify(JSON.parse(v).map(p => (bare && p.pg && delete p.pg.d, p))); } catch { S[k] = v; } } return S; }, !!bare);
+const putOlder = (c, S) => c.evaluate(S => { for (const k in S) S[k] == null ? localStorage.removeItem(k) : localStorage.setItem(k, S[k]); localStorage.removeItem('tb_bk_pt'); }, S);
+
 test('the coach\'s phone sent her moves back and then opened an older copy of the plans: her dates return by themselves', async ({ phone, api }) => {
   test.setTimeout(240000);
   const { c, g, CP, w, d1, mmove, both } = await pair(phone, api, 'max_old');
-  // the copy as the version before 22.12 wrote it (no pg.d); every key that holds the plans
-  const old = await c.evaluate(() => { const S = {}; for (const k of ['cs:plans', 'tb_bk_plans', 'tb_plans']) { const v = localStorage.getItem(k); try { S[k] = JSON.stringify(JSON.parse(v).map(p => (p.pg && delete p.pg.d, p))); } catch { S[k] = v; } } return S; });
+  const old = await older(c, true);
   for (const p of [...CP].reverse()) await mmove(addDays(p.date, 1), p.id);
   for (const p of CP) { const r = g.w.get(p.id), d = r.kd; r.d = d; r.cdn = r.v = api.pgEv(g, p.id, 'c', 'set', { d, f: d }); }
-  await c.evaluate(S => { for (const k in S) S[k] == null ? localStorage.removeItem(k) : localStorage.setItem(k, S[k]); localStorage.removeItem('tb_bk_pt'); }, old);
+  await putOlder(c, old);
   expect((await coachPl(c, w)).date, 'the older copy is in place').toBe(CP[CP.length - 1].date);
   await relaunch(c);
   await expect.poll(async () => { const P = await plans(c); return CP.map(p => P.find(y => y.id === p.id).date); }, { timeout: 15000 }).toEqual(CP.map(p => addDays(p.date, 1)));
@@ -293,3 +296,39 @@ test('she moves again while the coach has not seen it: his later date wins, his 
   api.pgBusy = true; await cmove(d0); await relaunch(c); api.pgBusy = false; await relaunch(c);
   await both(d0, 'the coach\'s later date');
 });
+
+// a comment written in the older copy goes up before the journal is read: the date of the server still comes back (QA 22.12)
+test('an older copy of the plans and a comment without the server: her date returns', async ({ phone, api }) => {
+  test.setTimeout(240000);
+  const { c, m, g, w, d0, d1, own, mmove, comment, both } = await pair(phone, api, 'max_cmt');
+  const old = await older(c);
+  await mmove(d1); await relaunch(c);
+  const r = g.w.get(w); r.d = d1; r.cdn = r.v = api.pgEv(g, w, 'c', 'set', { d: d1, f: d1 });
+  // no help from the access snapshot
+  const noPm = () => { for (const v of api.kv.values()) if (v && v.snap) delete v.snap.pm; };
+  await m.goto('about:blank'); m.errs.length = 0; noPm(); // the blank page has no localStorage: its error is not the app's
+  await putOlder(c, old);
+  await c.evaluate(() => Object.keys(localStorage).forEach(k => { const v = localStorage.getItem(k); /"pm":\[\[/.test(v) && localStorage.setItem(k, v.replace(/"pm":\[\[.*?\]\]/g, '"pm":[]')); }));
+  api.pgBusy = true; await relaunch(c);
+  expect((await coachPl(c, w)).date, 'the older copy is open').toBe(d0);
+  await comment('Slow old'); api.pgBusy = false; await relaunch(c);
+  await expect.poll(async () => { await sync(c); return (await coachPl(c, w)).date; }, { timeout: 20000 }).toBe(d1);
+  await relaunch(m);
+  await both(d1, 'her date');
+  expect((await own()).items[0].c).toBe('Slow old');
+});
+
+for (const net of [true, false]) {
+  test(`an older copy of the plans and a comment (${net ? 'online' : 'without the server'}): the coach's own move returns`, async ({ phone, api }) => {
+    test.setTimeout(240000);
+    const { c, d0, own, cmove, comment, both } = await pair(phone, api, 'max_own' + (net ? 1 : 0));
+    const old = await older(c), d3 = addDays(d0, 3);
+    await cmove(d3); await both(d3, 'moved');
+    await putOlder(c, old);
+    if (!net) api.pgBusy = true;
+    await relaunch(c); await comment('Slow own'); api.pgBusy = false;
+    if (!net) await relaunch(c);
+    await both(d3, 'his date');
+    expect((await own()).items[0].c).toBe('Slow own');
+  });
+}

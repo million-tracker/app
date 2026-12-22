@@ -55,7 +55,7 @@ for (const [lang, coach] of [['uk', false], ['uk', true], ['ru', false], ['en', 
   expect(pl('12345')).toBeTruthy();
   expect(pl('P13') && pl('P13').pg).toBeUndefined(); // 19.12: a broken link to the server program — only the field goes
   expect(pl('P13').who).toBe('Олег');
-  expect(pl('P14').pg.v).toBe(2);
+  expect(pl('P14').pg.v).toBe(2); expect(pl('P14').pg.d).toBeUndefined();
   expect(pl('P15') && pl('P15').pgk).toBeUndefined(); // 20.12: a broken client link to the server program — only the field goes
   expect(pl('P15').cpid).toBe('pX15');
   expect(pl('P16').pgk.dv).toBe(4);

@@ -320,6 +320,31 @@ const JCs = {},
     return JCk(p) && r.d === r.k.d;
   },
   JCpm = p => JPl(p) && JPoff !== 1 / 0 && (!!JCsy._b || (!!Ot && !!ht && JPoff === 0 && !JCsy._t) || JCk(p));
+/* the coach's own move lost by this phone (an older copy of the plans was opened) after a comment from that copy went to the server (pg.v ≥ c.n): the link in /api/mplan has the old date again, so the card «Newer dates on the server» (SrvC) cannot help.
+   The journal still has his date and the client sees it → it comes back and goes to the link too (chg → ChgR). Before such a comment (c.n > pg.v) nothing is done here: the card asks him */
+function JCown(p, x) {
+  const c = x.c || {},
+    d = String(x.d || ""),
+    pv = +p.pg.v || 0,
+    cn = Array.isArray(c.n) ? +c.n[0] || 0 : 0,
+    kn = x.k && Array.isArray(x.k.n) ? +x.k.n[0] || 0 : 0;
+  if (
+    !p.pg.d ||
+    JPdd(p) ||
+    x.x ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(d) ||
+    d !== c.d ||
+    p.date === d ||
+    (kn && x.k.d === d) ||
+    !cn ||
+    cn > pv ||
+    (+x.v || 0) < pv
+  )
+    return !1;
+  const sy = p.pg.h === JPh(p);
+  ((p.date = d), (p.pg.d = d), delete p.cmf, sy && (p.pg.h = JPh(p)), p.sent && (p.chg = Date.now()));
+  return !0;
+}
 function JCap(id, R, EV) {
   const L = {},
     M = [];
@@ -330,23 +355,29 @@ function JCap(id, R, EV) {
   for (const p of o.plans) {
     if (!JPl(p) || p.pg.i !== id || p.done || p.st === "done" || (o.act && o.act.pid === p.id)) continue;
     const x = R[p.id];
-    if (!x || !x.k) continue;
+    if (!x) continue;
+    if (JCown(p, x)) {
+      ch = 1;
+      continue;
+    }
+    if (!x.k) continue;
     if (x.k.dn && !p.st) {
       ((p.st = "done"), (ch = 1));
       continue;
     }
     if (x.k.x) continue;
     /* the date the client sees is the one she chose (x.d = k.d). It is taken when
-       - she moved last (k.n > c.n) or this phone does not know the coach's later version (c.n > pg.v): on 21.12 the coach's phone took three moves, sent them back and then opened an older copy of the plans — the old dates stayed;
-       - the coach's own date is not waiting to be sent (JPdd); if it is, the later of the two wins. The time of his other edits (comment, sets) does not matter: before 22.12 it hid her move for good */
+       - the coach's own date is not waiting to be sent (JPdd): then a difference means that this phone lost the date. On 21.12 the coach's phone took three moves, sent them back and then opened an older copy of the plans — the old dates stayed.
+         The change numbers prove nothing here: a comment sent from the older copy raises pg.v too;
+       - or it is waiting, but she moved last (k.n > c.n, or c.n > pg.v: a later version this phone does not know) and later than he did. The time of his other edits (comment, sets) does not matter: before 22.12 it hid her move for good */
     const e = L[p.id],
       d = String(x.d || ""),
       ms = e && String((e.d || {}).d) === d ? (+e.at || 0) * 1e3 : 0,
       kn = Array.isArray(x.k.n) ? +x.k.n[0] || 0 : 0,
       cn = x.c && Array.isArray(x.c.n) ? +x.c.n[0] || 0 : 0,
       pv = +p.pg.v || 0;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !kn || x.k.d !== d || p.date === d || !pv || (+x.v || 0) < pv || !(kn > cn || cn > pv)) continue;
-    if (JPdd(p) && ms <= Math.max(p.cmv || 0, p.chg || 0, p.auto || 0)) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !kn || x.k.d !== d || p.date === d || !pv || (+x.v || 0) < pv) continue;
+    if (JPdd(p) && (!(kn > cn || cn > pv) || ms <= Math.max(p.cmv || 0, p.chg || 0, p.auto || 0))) continue;
     const sy = p.pg.h === JPh(p);
     ((p.cmf = p.date),
       (p.date = d),
