@@ -219,3 +219,16 @@ no `cl[].id` from step 2), so each start loaded the old cloud copy. Probable rea
 - 21.12 (owner: saves stopped after sending plans): the share window `$e` waits for every running CloudStorage write (`xe`, ≤4 s, toast «Зберігаю…») — Telegram minimizes the mini app when it opens, and a cut chunked write left orphan chunks (test `share-after-save`).
 - 21.12 (owner's phone: «cloud-keys keys 1050», the cleanup removed nothing): with many keys (`PC`) the cleanup also removes chunks of keys not read this session — base key missing → orphan; base present → its header `@@ch:N:gen` (read with `$s`) decides the live generation. The report adds the 5 biggest key groups (`plans~612 r_*102 …`, names only). Marker `tb_gc2` runs the first-start cleanup again.
 - 21.12 (owner after #360: «keys 1000 plans~771»): the cleanup skipped all chunks of a key whose write was running (`xe[u]`) — a write that keeps failing on a full store kept every old chunk forever. Now with `PC` only the running write's own generation (`xe[u].r.g`) stays. Removal goes 20 keys a call, each answer awaited; the report is sent after it: `keys N rm <removed>/<chosen> now <count> <groups>`. Marker `tb_gc3`.
+
+# Phone first («сначала на телефон», 22.12, code review item 4)
+
+Every `nt.set` / `nt.del` is written on the phone before CloudStorage and stays there until the cloud confirms it. Block `Cq…` in `index.html`, test `phone-first.spec.js`.
+- Copy: `localStorage["tb_q_<Telegram id>_<key>"] = {at, h, n, v}` — `v` the value (`null` = deleted), `n` its hash (`PlH`), `h` hashes of what the cloud may still hold: the value before the first unfinished write (always the first element) + earlier unfinished writes (≤20, `CqN`). One localStorage key per record; nothing extra goes to CloudStorage.
+- Write: `CqS` (phone) → `CqW` (cloud: `ss` / pack `qe` / removal) → `CqC` clears the copy only after a confirmed answer.
+- Read: `nt.get` → `CqO`: written in this session → the phone's value; copy from an earlier session → the phone wins while the cloud holds one of `h` or a broken value (a chunk missing, `CqX`), ≤30 days; any other value = a newer write of another device → the cloud wins and the copy goes away (whole value, lists are not merged).
+  Key never read before the write (`h[0] = "?"`) → the phone wins for 3 days.
+- Sending again: `CqL` — 0.5 s after the start, on `online`, when the app is shown, once a minute, after the cleanup `os(1)`. Keys no screen reads at start: `CqA`, 4 s after the load.
+- `plans` keeps its own mark (`tb_bk_pt` + `tb_bk_plans`, `PlW`/`PlB`); its list of hashes now also keeps the first one (more than 20 unsent changes used to lose them all).
+- `tb_pj` (`PjS`/`PjL`) stays for a report / workout whose index `ridx` / `idx` was rewritten by another device.
+- Never use `nt.raw` for a new read (it skips the phone copy) and never write with `ss` / `_a` directly. A failed write shows «Збережено на телефоні…» (`zs0(true)`); the old «Не вдалося зберегти дані» stays only when the phone copy could not be written.
+- Limits: the app itself still needs CloudStorage to answer at start (reads are not served from the phone); localStorage is ≈5 MB.

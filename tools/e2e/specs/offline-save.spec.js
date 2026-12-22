@@ -35,7 +35,8 @@ for (const lang of ['uk', 'ru', 'en']) {
     expect(ridx && ridx.length).toBe(1);
     const r = await p.store('r_' + ridx[0]);
     expect(r.c).toBe('Егор'); expect(r.d).toBe(today()); expect(r.off).toBe(1);
-    expect(await p.txt()).toMatch(restored[lang]);
+    // since 22.12 («phone first», phone-first.spec.js) the report opens as if it had always been saved: no «restored» message
+    expect(await p.txt()).not.toMatch(restored[lang]);
     // the next start finds it in CloudStorage: no second copy, no message
     await p.open(); await p.waitForTimeout(6000);
     expect((await p.store('ridx')).length).toBe(1);
