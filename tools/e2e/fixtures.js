@@ -187,6 +187,7 @@ const test = base.test.extend({
           if (new URL(u).pathname === '/__blank') return r.fulfill({ body: '<html></html>', contentType: 'text/html' });
           const kb = new URL(u).pathname.match(/^\/app\/(kbd\/[a-z]{2}\.txt)$/); // keyboard dictionaries next to index.html
           if (kb) return fs.existsSync(path.join(ROOT, kb[1])) ? r.fulfill({ body: fs.readFileSync(path.join(ROOT, kb[1]), 'utf8'), contentType: 'text/plain; charset=utf-8' }) : r.fulfill({ status: 404, body: '' });
+          if (new URL(u).pathname === '/app/biomech.txt') return api.noBio ? r.abort('internetdisconnected') : r.fulfill({ body: fs.readFileSync(path.join(ROOT, 'biomech.txt'), 'utf8'), contentType: 'text/plain; charset=utf-8' }); // biomechanics page, loaded after the start
           return r.fulfill({ body: BODY, contentType: 'text/html; charset=utf-8' });
         }
         if (tg && u.includes('workers.dev')) {

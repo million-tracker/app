@@ -44,6 +44,7 @@ Camera angle (owner 30.11): side-view exercises with a knee point show `camEx()`
 Subtitle «Розбір техніки за відео: кути, амплітуда й темп.»
 
 ## Simulator figures (biomechanics screen)
+- 22.12: the page is not inside `index.html` any more: `src/biomech/` → `biomech.txt` (179 of 940 KB gzip). `BioLd()` keeps one request and the string in memory: quiet load 4 s after the start (`start.js`), or on opening; `li()` opens `#bioov` at once with «Загружаю…», no network → text + «Попробовать ещё раз» (`biotry`). A failure is not kept. Test `biomech-load.spec.js`.
 Anthropometric ratios (Winter / Drillis–Contini). Large side figure: torso 100, thigh 96, shin ~94, upper arm `UA=64`, elbow–grip `FA=62` (`AR` = arm). Small standing figure (`SH`, `sideStand`, `frontStand`): torso 69, thigh 60, shin 60, arm 46+42. Bone lengths constant; view box `viewY`. Cues `TECH` (uk/ru/en).
 Look (owner 29.11): every figure 2D/3D, female/male — same fair skin, blonde hair: 2D `FP.skin` (+ `bdg`, `headf`, `headg`, `skin`), `HAIR`/`HAIR_D`/`MHAIR`; 3D `SK3`, `HAIR3`/`HAIR`. Change together. Female: two small buns (3D radius 2.9–3.1, 2D `buns`/`frontHead`).
 2D heads: no outline, no hair ring (`headf` without stroke, no `r="15.5"` circle in `torsoHead`). Pigtails (PR #178) cancelled — don't bring back.

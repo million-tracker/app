@@ -5,7 +5,8 @@
 This file = what every agent needs. **Zone details: `docs/zones/<department>.md` — read the file of your zone and of every zone whose shared nodes you touch** (table «Общие узлы»). Old section → new place: `docs/zones/README.md`.
 
 ## Sources and build (22.12, owner «по очереди», review item 5)
-**Never edit `index.html` by hand: it is built from `src/`.** Edit `src/`, run `node tools/build/build.js --stamp` (sets the version stamp and builds, 2 s; once before: `cd tools/build && npm ci`), commit `src/` and `index.html` together.
+**Never edit `index.html` by hand: it is built from `src/`.** Edit `src/`, run `node tools/build/build.js --stamp` (sets the version stamp and builds, 2 s; once before: `cd tools/build && npm ci`), commit `src/`, `index.html` and `biomech.txt` together.
+`biomech.txt` = the biomechanics page with the 3D scenes, built too (22.12): the app loads it 4 s after the start or when the screen is opened (`BioLd`). Also never edited by hand.
 The files of `src/app/` share one scope and run in the order of `src/app/main.js`; names are the same as in `index.html`. File map, rules, merge conflicts: `tools/build/README.md`. The job «build» on every PR fails when `index.html` differs from `src/`.
 Where this file, a zone file or an agent file says «search in `index.html`», search in `src/` (`grep -rn "function X" src/app`). Run `node tools/build/format.js` before the commit. `src/` is public on GitHub: no personal data, no secrets.
 
@@ -37,7 +38,7 @@ How to work with departments:
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="22.12 · 15:00"` (`node tools/build/build.js --stamp` updates it here and there).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="22.12 · 15:49"` (`node tools/build/build.js --stamp` updates it here and there).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)

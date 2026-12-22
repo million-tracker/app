@@ -8,7 +8,7 @@
 // Playwright: PW env, tools/e2e/node_modules (CI), then the global install. Exit code 1 when any click gave a JS error.
 const PWP=[process.env.PW,__dirname+"/e2e/node_modules/playwright","playwright","/home/claude/.npm-global/lib/node_modules/playwright",require("child_process").execSync("npm root -g").toString().trim()+"/playwright"].filter(Boolean);let PWM;for(const p of PWP){try{PWM=require(p);break}catch{}}const {chromium}=PWM;const fs=require("fs");
 const launch=async(file,lang)=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});
- await ctx.route("https://million-tracker.github.io/**",r=>r.fulfill({contentType:"text/html",body:r.request().url().endsWith("/__blank")?"<!doctype html><title>blank</title>":fs.readFileSync(file)}));
+ await ctx.route("https://million-tracker.github.io/**",r=>/\/biomech\.txt\?/.test(r.request().url())?r.fulfill({contentType:"text/plain; charset=utf-8",body:fs.readFileSync(require("path").join(__dirname,"..","biomech.txt"))}):r.fulfill({contentType:"text/html",body:r.request().url().endsWith("/__blank")?"<!doctype html><title>blank</title>":fs.readFileSync(file)}));
  await ctx.route(/^(?!https:\/\/million-tracker\.github\.io).*/,r=>r.abort());
  const pg=await ctx.newPage();pg.errs=[];pg.on("pageerror",e=>pg.errs.push(e.message));pg.dialogs=[];pg.on("dialog",d=>{pg.dialogs.push(d.type()+":"+d.message().slice(0,60));d.accept().catch(()=>{})});
  if(lang) await ctx.addInitScript(l=>{try{if(!localStorage.getItem("tb_lang"))localStorage.setItem("tb_lang",l)}catch{}},lang);

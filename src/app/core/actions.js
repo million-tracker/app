@@ -2876,6 +2876,10 @@ const G = {
           t && Ja(t);
         }, 60));
     },
+    biotry() {
+      const r = w("#bioov");
+      r && r.__ld && r.__ld();
+    },
     bioclose() {
       mo();
     },

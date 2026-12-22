@@ -1,3 +1,17 @@
+/* the page as a string, one request at a time; a failure is not kept: the next call asks again. The marker: a site that answers with another page (login of a Wi-Fi network) is a failure */
+function BioLd() {
+  if (BioLd.p) return BioLd.p;
+  const c = new AbortController(),
+    t = setTimeout(() => c.abort(), 3e4);
+  return (BioLd.p = fetch(new URL(BioF, location.href).href, { signal: c.signal })
+    .then(r => (r.ok ? r.text() : Promise.reject(new Error("api " + r.status))))
+    .then(s => (s.includes('id="simv"') ? s : Promise.reject(new Error("api page"))))
+    .catch(e => {
+      BioLd.p = null;
+      throw e;
+    })
+    .finally(() => clearTimeout(t)));
+}
 function li(t, e, n, s, i, l) {
   mo();
   try {
@@ -10,16 +24,36 @@ function li(t, e, n, s, i, l) {
       a("Закрыть") +
       '">×</button><iframe title="' +
       a("Million · биомеханика") +
-      '" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>'),
+      '" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe><div class="biold" role="status"></div>'),
     document.body.appendChild(r));
-  const c = r.querySelector("iframe");
+  const c = r.querySelector("iframe"),
+    b = r.querySelector(".biold");
   ((c.onload = () => {
     fi(c);
     try {
       c.contentWindow.postMessage({ type: "bio-init", mode: t, who: e, view: n, lock: !!s, ex: i || null, exn: l || "" }, "*");
     } catch {}
   }),
-    (c.srcdoc = F0.replace('<html lang="uk">', '<html lang="' + Q + '">')));
+    (r.__ld = () => {
+      b.innerHTML = '<span class="muted">' + a("Загружаю…") + "</span>";
+      BioLd().then(
+        h => {
+          r.isConnected && (b.remove(), (c.srcdoc = h.replace('<html lang="uk">', '<html lang="' + Q + '">')));
+        },
+        () => {
+          r.isConnected &&
+            (b.innerHTML =
+              "<p>" +
+              a("Нет связи с сервером. Попробуйте ещё раз.") +
+              '</p><button class="btn pri wide" data-a="biotry">' +
+              a("Попробовать ещё раз") +
+              '</button><button class="btn wide" data-a="bioclose">' +
+              a("Закрыть") +
+              "</button>");
+        },
+      );
+    }),
+    r.__ld());
   try {
     B.BackButton && (B.BackButton.show(), B.BackButton.onClick(mo));
   } catch {}
