@@ -206,6 +206,9 @@ try {
         setTimeout(() => {
           (IbG().catch(() => {}), PGt().catch(() => {}), ChgR().catch(() => {}), JPr());
         }, 3e3),
+        /* the biomechanics page comes after the start, so it opens at once and also without a network later */ setTimeout(() => {
+          BioLd().catch(() => {});
+        }, 4e3),
         setTimeout(() => {
           SrvC().catch(() => {});
         }, 5e3),
@@ -224,6 +227,7 @@ try {
             setTimeout(() => CqL(1), 15e3) /* a write whose last try failed just before the network came back */,
             (ChgR._n = {}),
             ChgR().catch(() => {}),
+            BioLd().catch(() => {}),
             JPr(1));
         }),
         setInterval(() => {

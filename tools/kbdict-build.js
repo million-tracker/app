@@ -44,7 +44,7 @@ const load = l => {
   return { m, tot, order };
 };
 const D = { uk: load('uk'), ru: load('ru'), en: load('en') };
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8') + '`' + fs.readFileSync(path.join(root, 'biomech.txt'), 'utf8');
 // app texts: split into string-like chunks; a chunk with uk-only letters is Ukrainian, with ru-only letters Russian
 // (regex chunks with | ( \\ are skipped: they hold word stems, not words)
 const appW = { uk: new Map(), ru: new Map(), en: new Map() };

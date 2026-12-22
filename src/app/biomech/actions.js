@@ -32,4 +32,5 @@ const P0 = {
     ht && B.openLink ? B.openLink(t) : window.open(t);
   },
 };
-const F0 = __TEXT__("biomech/page.html");
+/* 22.12: the biomechanics page with the 3D scenes (600 KB, a fifth of the download) is a file next to index.html, not a part of it: BioLd() takes it quietly 4 s after the start (start.js) or when the screen is opened */
+const BioF = __FILE__("biomech/page.html", "biomech.txt");

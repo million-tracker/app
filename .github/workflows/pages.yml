@@ -27,6 +27,7 @@ jobs:
           touch _site/.nojekyll
           echo "Published files:"; find _site -type f | sort
           test -f _site/index.html
+          test -f _site/biomech.txt
           test ! -e _site/CLAUDE.md
           test ! -e _site/PROJECT.md
           test ! -e _site/tools

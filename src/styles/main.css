@@ -6601,6 +6601,17 @@ textarea.nmf {
   background: var(--bg);
   animation: fadein .15s;
 }
+#bioov .biold {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+}
 #bioov iframe {
   position: absolute;
   inset: 0;

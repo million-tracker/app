@@ -1,14 +1,15 @@
-// Builds index.html from src/.   node tools/build/build.js [--stamp | --check] [--out file]
+// Builds index.html and biomech.txt (biomechanics + 3D, loaded after the start) from src/.   node tools/build/build.js [--stamp | --check] [--out file]
 //   --stamp  first sets the version stamp to the current Kyiv time (src/app/home/footer.js and CLAUDE.md)
 //   --check  writes nothing; exit code 1 when index.html differs from what src/ gives (GitHub Actions runs it on every PR)
 // Only whitespace and comments are removed: no names are changed, no code is reordered or dropped, so what is in src/ is what runs.
 // Placeholders:
 //   src/page.html            {{file}}                     a style or a script, minified
 //   src/app/main.js          /* @include app/x.js * /      the files of the app in the order they run (one common scope)
-//   any .js                  __TEXT__("biomech/x.html")   the file as a string
+//   any .js                  __FILE__("biomech/page.html", "biomech.txt")   the page goes to its own file next to index.html, here stays its address with ?v=<hash of the content>
 //   src/biomech/page.html…   {{raw:file}} / {{json:file}} the file as is / as a "string" inside a script
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const acorn = require('acorn');
 const postcss = require('postcss');
 const terser = require('terser');
@@ -16,6 +17,7 @@ const terser = require('terser');
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'src');
 const used = new Set();
+const extra = {}; // files next to index.html: name → content
 const die = m => {
   console.error('build: ' + m);
   process.exit(1);
@@ -29,14 +31,13 @@ function read(f) {
   return fs.readFileSync(p, 'utf8');
 }
 
-// biomechanics page: a separate document in an iframe, goes into the app as a string, byte for byte
+// biomechanics page: a separate document in an iframe, goes into its own file, byte for byte
 function text(f) {
   return read(f).replace(/\{\{(raw|json):([\w./-]+)\}\}/g, (_, how, x) => {
     const s = text(x);
     return how === 'raw' ? s : JSON.stringify(s).replace(/<\/script/g, '<\\/script');
   });
 }
-const template = s => '`' + s.replace(/[\\`]|\$\{/g, '\\$&').replace(/<\/script/g, '<\\/script') + '`';
 
 // compress and mangle are off on purpose: the same code, only without spaces and comments
 async function js(code, name) {
@@ -105,7 +106,10 @@ async function script(f) {
   } catch (e) {
     die('src/' + f + ' with its files: ' + e.message);
   }
-  return code.replace(/__TEXT__\("([\w./-]+)"\)/g, (_, x) => template(text(x)));
+  return code.replace(/__FILE__\("([\w./-]+)","([\w-]+\.txt)"\)/g, (_, x, out) => {
+    extra[out] = text(x);
+    return JSON.stringify(out + '?v=' + crypto.createHash('sha256').update(extra[out]).digest('hex').slice(0, 10));
+  });
 }
 
 async function build() {
@@ -139,11 +143,17 @@ async function build() {
   }
   const html = await build();
   const out = arg.includes('--out') ? arg[arg.indexOf('--out') + 1] : path.join(ROOT, 'index.html');
+  const files = Object.entries(extra).map(([f, s]) => [path.join(path.dirname(out), f), s]);
   if (arg.includes('--check')) {
-    if (fs.readFileSync(out, 'utf8') !== html) die('index.html does not match src/. Edit src/, run "node tools/build/build.js" and commit both.');
-    console.log('index.html matches src/');
+    for (const [f, s] of [[out, html], ...files])
+      if (!fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== s) die(path.basename(f) + ' does not match src/. Edit src/, run "node tools/build/build.js" and commit both.');
+    console.log('index.html and ' + Object.keys(extra).join(', ') + ' match src/');
   } else {
     fs.writeFileSync(out, html);
+    for (const [f, s] of files) {
+      fs.writeFileSync(f, s);
+      console.log(path.relative(process.cwd(), f) + ': ' + Buffer.byteLength(s) + ' bytes');
+    }
     console.log(path.relative(process.cwd(), out) + ': ' + Buffer.byteLength(html) + ' bytes, ' + html.match(/const Hi="([^"]*)"/)[1]);
   }
 })();
