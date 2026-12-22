@@ -1,0 +1,895 @@
+/* Rebuild step 3, part 2 (19.12, api docs/sync-design.md): the coach's client program goes ALSO to the server journal /api/pg/* — next to the old way
+   (mp: link + inbox + /api/mplan/upd), which stays as it was, waits for it at most 1.5 s (JPw) and never sees its errors. Clients do not read it yet (part 3).
+   Plan field pg = {i: program id, k: claim key, w: plan id it was made for (a copy with another id is not linked), c: cid of the client ("" = none),
+   v: version of this workout on the server (base of an edit; 0 = not on the server yet → add), h: hash of date + body last written (JPh)}.
+   Wi puts pg "<i>.<k>" into every sent item (older clients drop it in Ro; part 3: claim). Deleted workouts wait in localStorage.tb_pgd [[i, w, v, ms]] ≤100, 30 days.
+   404 (old server) / 503 (D1 off) → off for the session; no network / timeout → off for 5 min; 429 → 1 min. Nothing is shown to the person, nothing goes to ErR. */
+let JPoff = 0;
+function JPok(g) {
+  return (
+    !!g &&
+    typeof g == "object" &&
+    !Array.isArray(g) &&
+    /^[A-Za-z0-9]{12}$/.test(String(g.i)) &&
+    /^[A-Za-z0-9]{4,24}$/.test(String(g.k)) &&
+    typeof g.w == "string" &&
+    (g.c == null || typeof g.c == "string") &&
+    (g.h == null || typeof g.h == "string") &&
+    Number.isInteger(g.v) &&
+    g.v >= 0
+  );
+}
+const JPl = p =>
+    !!(p && p.who != null && String(p.who).trim() && JPok(p.pg) && p.pg.w === p.id && (!p.pg.c || !CiPf(p) || p.pg.c === CiPf(p))),
+  JPb = p => {
+    const w = Wi0(p),
+      b = { n: w.n, i: w.i };
+    w.lb && (b.lb = w.lb);
+    return b;
+  },
+  JPh = p => Js(JSON.stringify([p.date, JPb(p)])),
+  JPfit = p =>
+    !!p &&
+    /^[A-Za-z0-9_-]{1,24}$/.test(String(p.id || "")) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(String(p.date)) &&
+    Array.isArray(p.items) &&
+    p.items.length <= 20 &&
+    JSON.stringify(JPb(p)).length <= 6e3,
+  JPqi = () => "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+  JPw = (who, L) => Promise.race([JPsend(who, L).catch(() => {}), new Promise(f => setTimeout(f, 1500))]);
+async function JPq(path, body, ms) {
+  if (!Ot || !ht || JPoff > Date.now()) return null;
+  try {
+    const n = await Promise.race([
+      fetch(Ot.replace(/\/$/, "") + path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(Object.assign({ initData: B.initData }, body || {})),
+      }),
+      new Promise((s, j) => setTimeout(() => j(new Error("timeout")), ms || 8e3)),
+    ]);
+    if (n.ok) return await n.json();
+    const c = n.status;
+    let e = "";
+    try {
+      e = String((await n.json()).error || "");
+    } catch {}
+    /* 20.12: 503 busy (D1 write race) = 1 min, 503 off / 404 = the whole session */ c === 404 || (c === 503 && e !== "busy")
+      ? (JPoff = 1 / 0)
+      : (c === 503 || c === 429) && (JPoff = Date.now() + 6e4);
+    return c === 400 || c === 403 ? { err: c, e } : null;
+  } catch {
+    JPoff = Date.now() + 3e5;
+    return null;
+  }
+}
+/* a send (GSP / wksend / psend): workouts already linked → their program (changes go as edits, a new workout of the same send is added to it); none linked → a new program */
+async function JPsend(who, L) {
+  if (!Ot || !ht || JPoff > Date.now() || !String(who || "").trim()) return;
+  L = L.filter(p => p && I(p.who, who) && !p.done && JPfit(p));
+  if (!L.length) return;
+  const own = L.filter(JPl);
+  if (!own.length) return JPput(who, L);
+  const n = {};
+  own.forEach(p => (n[p.pg.i] = (n[p.pg.i] || 0) + 1));
+  const t = own.find(p => p.pg.i === Object.keys(n).sort((x, y) => n[y] - n[x])[0]).pg;
+  L.forEach(p => {
+    JPl(p) || (p.pg = { i: t.i, k: t.k, w: p.id, c: CiPf(p) || "", v: 0, h: "" });
+  });
+  JPsy(L).catch(() => {});
+}
+async function JPput(who, L) {
+  const PF = JPput._p || (JPput._p = new Set());
+  L = L.filter(p => !PF.has(p.id));
+  if (!L.length) return;
+  L.forEach(p => PF.add(p.id));
+  try {
+    return await JPput0(who, L);
+  } finally {
+    L.forEach(p => PF.delete(p.id));
+  }
+}
+async function JPput0(who, L) {
+  const c = (o.cl || []).find(x => I(x.n, who)),
+    tok = c && /^[A-Za-z0-9]{8,24}$/.test(String(c.sh || "")) ? c.sh : "",
+    un = ga(Ve(who) || (c && c.u) || ""),
+    ci = CiPf(L[0]),
+    L0 = L.slice(0, 60),
+    Hs0 = L0.map(JPh),
+    nm = L.length === 1 ? String(L[0].name || "") : L[0].date + " – " + L[L.length - 1].date,
+    r = await JPq(
+      "/api/pg/put",
+      Object.assign(
+        { nm: nm.slice(0, 60), c: we(), w: L0.map((p, i) => ({ w: p.id, d: p.date, b: JPb(p), o: i })) },
+        CiV0(ci) ? { ci } : {},
+        tok ? { tok } : {},
+        un ? { un } : {},
+      ),
+      15e3,
+    );
+  if (!r || !r.id || !/^[A-Za-z0-9]{12}$/.test(String(r.id)) || !/^[A-Za-z0-9]{4,24}$/.test(String(r.ck || ""))) return;
+  L.forEach((p, j) => {
+    p.pg = { i: r.id, k: r.ck, w: p.id, c: CiPf(p) || "", v: j < 60 ? 1 : 0, h: j < 60 ? Hs0[j] : "" };
+  });
+  jt();
+  L.length > 60 && JPsy(L).catch(() => {});
+}
+/* coach changes of linked workouts → /api/pg/edit set/add (base = known version, q = op id); stale (another phone of the coach wrote first) → get, once more; a program the server no longer has → link dropped (the next send makes a new one) */
+async function JPsy(P) {
+  if (JPsy._b) {
+    JPsy._a = 1;
+    return;
+  }
+  JPsy._b = 1;
+  let ch = 0;
+  try {
+    const D = (P || o.plans).filter(p => JPl(p) && !p.done && (!p.pg.v || p.pg.h !== JPh(p))),
+      G0 = {};
+    D.forEach(p => (G0[p.pg.i] = G0[p.pg.i] || []).push(p));
+    for (const [id, A0] of Object.entries(G0))
+      for (let s = 0; s < A0.length; s += 30) {
+        const g = A0.slice(s, s + 30);
+        for (let t = 0; t < 2 && g.length; t++) {
+          const Hh = g.map(JPh),
+            r = await JPq("/api/pg/edit", {
+              id,
+              ops: g.map(p =>
+                p.pg.v
+                  ? { op: "set", w: p.id, d: p.date, b: JPb(p), base: p.pg.v, q: JPqi() }
+                  : { op: "add", w: p.id, d: p.date, b: JPb(p), o: o.plans.indexOf(p), q: JPqi() },
+              ),
+            });
+          if (!r) return;
+          if (r.err) {
+            o.plans.forEach(p => {
+              p.pg && p.pg.i === id && (delete p.pg, (ch = 1));
+            });
+            break;
+          }
+          if (!Array.isArray(r.r)) break;
+          const again = [];
+          let st = 0;
+          g.forEach((p, j) => {
+            const x = r.r[j] || {};
+            if (x.ok) {
+              ((p.pg.v = +x.n || p.pg.v || 1), (p.pg.h = Hh[j]), (ch = 1));
+              return;
+            }
+            if (x.err === "exists" && x.cur) {
+              ((p.pg.v = +x.cur.v || 1), (ch = 1), again.push(p));
+              return;
+            }
+            if (x.err === "none") {
+              ((p.pg.v = 0), (ch = 1), again.push(p));
+              return;
+            }
+            if (x.err === "stale") {
+              ((st = 1), again.push(p));
+              return;
+            }
+            (p.pg.v ? (p.pg.h = Hh[j]) : delete p.pg, (ch = 1));
+          });
+          if (st && !t) {
+            const q = await JPq("/api/pg/get", { id });
+            const V = {};
+            q && Array.isArray(q.w) && q.w.forEach(x => (V[x.w] = +x.v || 0));
+            again.forEach(p => {
+              V[p.id] && ((p.pg.v = V[p.id]), (ch = 1));
+            });
+          }
+          g.length = 0;
+          g.push(...again);
+        }
+      }
+  } finally {
+    JPsy._b = 0;
+    ch && jt();
+    JPsy._a && ((JPsy._a = 0), setTimeout(() => JPsy().catch(() => {}), 500));
+  }
+}
+/* the coach deleted sent workouts (PDel): del in their programs, kept until the server answered */
+function JPdel(PL) {
+  try {
+    const L = PL.filter(JPl);
+    if (!L.length) return;
+    let Q = [];
+    try {
+      Q = JSON.parse(localStorage.getItem("tb_pgd") || "[]");
+    } catch {}
+    Array.isArray(Q) || (Q = []);
+    L.forEach(p => {
+      Q.some(x => x[0] === p.pg.i && x[1] === p.id) || Q.push([p.pg.i, p.id, p.pg.v, Date.now()]);
+    });
+    localStorage.setItem("tb_pgd", JSON.stringify(Q.slice(-100)));
+    JPdq().catch(() => {});
+  } catch {}
+}
+async function JPdq() {
+  if (JPdq._b || !Ot || !ht || JPoff > Date.now()) return;
+  let Q;
+  try {
+    Q = JSON.parse(localStorage.getItem("tb_pgd") || "[]");
+  } catch {
+    Q = [];
+  }
+  if (!Array.isArray(Q)) Q = [];
+  Q = Q.filter(
+    x =>
+      Array.isArray(x) &&
+      /^[A-Za-z0-9]{12}$/.test(String(x[0])) &&
+      /^[A-Za-z0-9_-]{1,24}$/.test(String(x[1])) &&
+      Date.now() - (+x[3] || 0) < 2592e6,
+  );
+  if (!Q.length) {
+    try {
+      localStorage.removeItem("tb_pgd");
+    } catch {}
+    return;
+  }
+  JPdq._b = 1;
+  const done = new Set(),
+    K = x => x[0] + "|" + x[1];
+  try {
+    for (const id of [...new Set(Q.map(x => x[0]))]) {
+      let g = Q.filter(x => x[0] === id).slice(0, 30);
+      for (let t = 0; t < 2 && g.length; t++) {
+        const r = await JPq("/api/pg/edit", { id, ops: g.map(x => ({ op: "del", w: x[1], base: +x[2] || 0, q: JPqi() })) });
+        if (!r) return;
+        if (r.err || !Array.isArray(r.r)) {
+          Q.filter(x => x[0] === id).forEach(x => done.add(K(x)));
+          break;
+        }
+        const again = [];
+        g.forEach((x, j) => {
+          const e = (r.r[j] || {}).err;
+          e === "stale" && !t ? again.push(x) : done.add(K(x));
+        });
+        if (again.length) {
+          const q = await JPq("/api/pg/get", { id });
+          const V = {};
+          q && Array.isArray(q.w) && q.w.forEach(w => (V[w.w] = +w.v || 0));
+          again.forEach(x => (x[2] = V[x[1]] || x[2]));
+        }
+        g = again;
+      }
+    }
+  } finally {
+    JPdq._b = 0;
+    try {
+      const R = Q.filter(x => !done.has(K(x)));
+      R.length ? localStorage.setItem("tb_pgd", JSON.stringify(R)) : localStorage.removeItem("tb_pgd");
+    } catch {}
+  }
+}
+/* quiet retry next to ChgR: start, return to the app, network back, every 2 min */
+function JPr(on) {
+  on && JPoff !== 1 / 0 && (JPoff = 0);
+  if (!Ot || !ht || JPoff > Date.now()) return;
+  JPdq().catch(() => {});
+  o.plans && o.plans.some(JPl) && (JPsy().catch(() => {}), JCsy().catch(() => {}));
+  JKsy().catch(() => {});
+}
+/* Rebuild step 3, part 4 (20.12, api docs/sync-design.md): the COACH reads the journal of his programs (/api/pg/list → /api/pg/get since, from JPr).
+   The client's moves (mv), finished workouts (done) and hidden copies (hide) come from the journal; the coach's calendar takes them like the snapshot moves (PMc: cmf / cmv, toast «{c} перенёс тренировку»),
+   also for workouts that only the journal knows (no sid / wsid). A move is taken only while it is the date the client sees (her change is later than the coach's on the server: k.n[0] > c.n[0])
+   and later than the coach's own change on this phone (cmv / chg / auto); done → st "done" (as the coach's own ✓) when the coach marked nothing; hide → nothing (as a delete by the client today).
+   One rule with the snapshot: a workout whose client moves the journal holds (JCk) takes no pm; while the journal's first answer of the session is on its way, pm waits for linked plans (JCpm) and is applied again after it.
+   SrvC skips a linked plan whose date the journal leads (JCk); the coach's own lost dates still come back by its card. Done → also the label «Выполнено» (PRw). State in memory only (JCs {id: {n, r: {w: row}}}); off / old server / no network → JPq, everything as before through pm. Nothing new on screen. */
+const JCs = {},
+  JCr = p => {
+    if (!JPl(p) || JPoff === 1 / 0 || !JCsy._ok || Date.now() - JCsy._ok > 6e5) return null;
+    const g = JCs[p.pg.i];
+    return (g && g.r[p.id]) || null;
+  },
+  JCk = p => {
+    const r = JCr(p);
+    return !!(r && r.k && Array.isArray(r.k.n) && +r.k.n[0] > 0);
+  },
+  JCpm = p => JPl(p) && JPoff !== 1 / 0 && (!!JCsy._b || (!!Ot && !!ht && JPoff === 0 && !JCsy._t) || JCk(p));
+function JCap(id, R, EV) {
+  const L = {},
+    M = [];
+  let ch = 0;
+  EV.forEach(e => {
+    e && e.by === "k" && e.op === "mv" && e.w && e.d && (L[e.w] = e);
+  });
+  for (const p of o.plans) {
+    if (!JPl(p) || p.pg.i !== id || p.done || p.st === "done" || (o.act && o.act.pid === p.id)) continue;
+    const x = R[p.id];
+    if (!x || !x.k) continue;
+    if (x.k.dn && !p.st) {
+      ((p.st = "done"), (ch = 1));
+      continue;
+    }
+    const e = L[p.id];
+    if (!e || x.k.x) continue;
+    const d = String(e.d.d || ""),
+      ms = (+e.at || 0) * 1e3,
+      cn = x.c && Array.isArray(x.c.n) ? +x.c.n[0] || 0 : 0;
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(d) ||
+      x.d !== d ||
+      !(+x.k.n[0] > cn) ||
+      p.date === d ||
+      ms <= Math.max(p.cmv || 0, p.chg || 0, p.auto || 0)
+    )
+      continue;
+    const sy = p.pg.h === JPh(p);
+    ((p.cmf = p.date),
+      (p.date = d),
+      (p.cmv = ms),
+      (p.cmfa = 0),
+      sy && ((p.pg.h = JPh(p)), (p.pg.v = Math.max(+p.pg.v || 0, +x.v || 0))),
+      M.push(p),
+      (ch = 1));
+  }
+  return { ch, M };
+}
+function JCui(who) {
+  w("#sheet").hidden
+    ? A()
+    : Jt === "clcard" &&
+      o._cln &&
+      (!who || I(o._cln, who)) &&
+      (() => {
+        const pn = w(".panel"),
+          sc = pn ? pn.scrollTop : 0;
+        w("#sheetBody").innerHTML = sn(o._cln);
+        pn && (pn.scrollTop = sc);
+      })();
+}
+async function JCsy() {
+  if (JCsy._b) return JCsy._p;
+  const P = (o.plans || []).filter(JPl);
+  if (!P.length || !Ot || !ht || JPoff > Date.now()) {
+    JCsy._t = 1;
+    return;
+  }
+  JCsy._b = 1;
+  return (JCsy._p = (async () => {
+    let ok = 0;
+    const MV = [];
+    let ch = 0;
+    try {
+      const r = await JPq("/api/pg/list", {});
+      if (!r || !Array.isArray(r.list)) return;
+      ok = 1;
+      const ids = new Set(P.map(p => p.pg.i));
+      for (const h of r.list) {
+        if (!h || h.me !== "c" || !ids.has(h.id)) continue;
+        const g = JCs[h.id];
+        if (g && g.n >= +h.n) continue;
+        let since = g ? g.n : 0,
+          n1 = since,
+          W = null;
+        const EV = [];
+        for (let t = 0; t < 5; t++) {
+          const q = await JPq("/api/pg/get", g || t ? { id: h.id, since } : { id: h.id });
+          if (!q) {
+            ok = 0;
+            break;
+          }
+          if (q.err || q.same || !Array.isArray(q.w)) break;
+          W = q.w;
+          const ev = Array.isArray(q.ev) ? q.ev : [];
+          EV.push(...ev);
+          ev.forEach(e => (since = Math.max(since, +e.n || 0)));
+          n1 = q.more ? since : Math.max(since, +(q.pg && q.pg.n) || 0);
+          if (!q.more) break;
+        }
+        if (!W) continue;
+        const R = {};
+        W.forEach(x => {
+          x && typeof x.w == "string" && (R[x.w] = x);
+        });
+        JCs[h.id] = { n: n1, r: R };
+        const a0 = JCap(h.id, R, EV);
+        a0.ch && (ch = 1);
+        MV.push(...a0.M);
+      }
+    } finally {
+      ((JCsy._b = 0), (JCsy._t = 1), ok && (JCsy._ok = Date.now()));
+      let pm = 0;
+      for (const who of [...new Set(P.map(p => String(p.who)))]) {
+        const s = me(who);
+        s && (pm += PMc(who, s));
+      }
+      if (ch) {
+        (o.plans.sort((p, u) => (p.date < u.date ? -1 : 1)), jt());
+        const lm = MV[MV.length - 1];
+        lm &&
+          tt(
+            a("{c} перенёс тренировку").replace("{c}", lm.who) +
+              (MV.length > 1 ? " ×" + MV.length : " «" + (lm.name || a("Тренировка")) + "» → " + E(lm.date)),
+          );
+      }
+      (ch || pm) && JCui(MV.length ? MV[MV.length - 1].who : "");
+    }
+  })());
+}
+/* Rebuild step 3, part 3 (20.12, api docs/sync-design.md): the CLIENT reads the coach's program from the server journal and writes her actions to it.
+   The plan still arrives the old way (link / inbox / nc); a pack item with pg "<i>.<k>" gives the copy pgk = {i: program id, k: claim key ("" = linked without a claim),
+   s: 1 claimed / 0 not yet, v: server version of the workout (base of an edit), dv / bv: change numbers of the date / the coach's sets last taken, d: server date last taken,
+   t: ms of that (a client move = mv after t)}. JKsy (next to JPr: start +3 s, return to the app, online, every 2 min; only when a copy has pgk or a hide waits):
+   claim → /api/pg/list → /api/pg/get for programs whose n grew → the server's result goes to the copies linked by the coach's workout id (cpid);
+   then her moves (mv), finished workouts (done, id of the history workout) and deleted copies (hide, queue localStorage.tb_pgq [[i, w, "hide", base, q, ms]] ≤100, 30 days) → /api/pg/edit.
+   One rule for the copies: while the journal answers, the DATE comes only from the server (nc leaves it); the coach's sets are taken by each path only when its own version grows.
+   Program state localStorage.tb_pgs {id: {n, ws (workouts), dn (done on the server), gx (hidden by the server), nw {w: first seen missing}}} ≤60.
+   Two programs with one workout (a put that timed out): the one with more changes wins. Off / old server / no network: silent, the old way goes on (JPq). Nothing new on screen. */
+/* programs refused or gone for this phone (claim taken / key / own, 400, 403, not in the list): never linked again from a pack — localStorage.tb_pgn [[id, ms]] ≤60, 180 days */
+const JKng = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem("tb_pgn") || "[]");
+      return Array.isArray(v)
+        ? v.filter(x => Array.isArray(x) && /^[A-Za-z0-9]{12}$/.test(String(x[0])) && Date.now() - (+x[1] || 0) < 1552e7)
+        : [];
+    } catch {
+      return [];
+    }
+  },
+  JKnA = i => {
+    try {
+      const L = JKng().filter(x => x[0] !== i);
+      L.push([i, Date.now()]);
+      localStorage.setItem("tb_pgn", JSON.stringify(L.slice(-60)));
+    } catch {}
+  },
+  JKat = s => {
+    const m = /^([A-Za-z0-9]{12})\.([A-Za-z0-9]{4,24})$/.exec(String(s || ""));
+    return m && !JKng().some(x => x[0] === m[1]) ? { i: m[1], k: m[2], s: 0 } : void 0;
+  },
+  JKon = u => !!(u && u.who == null && u.pgk && u.pgk.s && u.pgk.dv != null && JKsy._ok && Date.now() - JKsy._ok < 6e5 && JPoff !== 1 / 0),
+  /* QA 20.12: nc waits for the journal's answer before it touches a linked copy (cold start / return after 10+ min: nc and JKsy start together, nc put the coach's date, JKsy put hers back — two toasts, the date jumped) */
+  JKwt = () =>
+    !o.plans ||
+    JPoff === 1 / 0 ||
+    (JKsy._ok && Date.now() - JKsy._ok < 6e5) ||
+    !o.plans.some(u => u.who == null && u.pgk && u.pgk.s && u.pgk.dv != null)
+      ? Promise.resolve()
+      : Promise.race([Promise.resolve(JKsy._b ? JKsy._p : JKsy()).catch(() => {}), new Promise(f => setTimeout(f, 15e3))]),
+  JKw = /^[A-Za-z0-9_-]{1,24}$/,
+  JKqg = () => {
+    try {
+      const Q = JSON.parse(localStorage.getItem("tb_pgq") || "[]");
+      return Array.isArray(Q)
+        ? Q.filter(
+            x =>
+              Array.isArray(x) &&
+              /^[A-Za-z0-9]{12}$/.test(String(x[0])) &&
+              JKw.test(String(x[1])) &&
+              x[2] === "hide" &&
+              Date.now() - (+x[5] || 0) < 2592e6,
+          )
+        : [];
+    } catch {
+      return [];
+    }
+  },
+  JKqs = Q => {
+    try {
+      Q.length ? localStorage.setItem("tb_pgq", JSON.stringify(Q.slice(-100))) : localStorage.removeItem("tb_pgq");
+    } catch {}
+  },
+  JKsg = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem("tb_pgs") || "{}");
+      if (!v || typeof v != "object" || Array.isArray(v)) return {};
+      for (const k of Object.keys(v)) {
+        const s = v[k];
+        if (!/^[A-Za-z0-9]{12}$/.test(k) || !s || typeof s != "object") {
+          delete v[k];
+          continue;
+        }
+        s.n = +s.n || 0;
+        ["ws", "dn", "gx"].forEach(f => Array.isArray(s[f]) || (s[f] = []));
+        (s.nw && typeof s.nw == "object" && !Array.isArray(s.nw)) || (s.nw = {});
+      }
+      return v;
+    } catch {
+      return {};
+    }
+  },
+  JKss = S => {
+    try {
+      const K = Object.keys(S);
+      K.length > 60 && K.slice(0, K.length - 60).forEach(k => delete S[k]);
+      K.length ? localStorage.setItem("tb_pgs", JSON.stringify(S)) : localStorage.removeItem("tb_pgs");
+    } catch {}
+  },
+  JKbs = d => (d ? JSON.stringify([d.n || "", d.i, d.lb || []]) : ""),
+  JKit = (x, c, d, b) =>
+    b && typeof b == "object" && Array.isArray(b.i) ? Ro({ c: c || "", id: String(x.w), d, n: b.n, i: b.i, lb: b.lb }) : null;
+/* the saved link of a client copy (DvPl): the copy has no who (own section) */
+function JKok(p) {
+  const g = p && p.pgk;
+  return (
+    !!g &&
+    typeof g == "object" &&
+    !Array.isArray(g) &&
+    p.who == null &&
+    /^[A-Za-z0-9]{12}$/.test(String(g.i)) &&
+    (g.s === 0 || g.s === 1) &&
+    ((g.k === "" && g.s === 1) || /^[A-Za-z0-9]{4,24}$/.test(String(g.k))) &&
+    ["v", "dv", "bv", "t"].every(f => g[f] == null || (Number.isInteger(g[f]) && g[f] >= 0)) &&
+    (g.d == null || /^\d{4}-\d{2}-\d{2}$/.test(String(g.d)))
+  );
+}
+/* nc: a pack item with pg links the copy (none yet, or a newer coach version names another program) */
+function JKnc(u, h) {
+  if (!u || u.who != null || !h || !h.pg) return;
+  const g = JKat(h.pg);
+  g && (!u.pgk || (u.pgk.i !== g.i && h.rv > 0 && h.rv > (+u.crv || 0))) && (u.pgk = g);
+}
+/* the client deleted a copy linked to a program (RdAdd) → hide, kept until the server answered */
+function JKhide(p) {
+  try {
+    if (!p || p.who != null || !p.pgk || !p.cpid || p.done || !JKw.test(String(p.cpid))) return;
+    const w = String(p.cpid),
+      Q = JKqg().filter(x => !(x[0] === p.pgk.i && x[1] === w));
+    Q.push([p.pgk.i, w, "hide", +p.pgk.v || 0, JPqi(), Date.now()]);
+    JKqs(Q);
+    setTimeout(() => {
+      JKsy().catch(() => {});
+    }, 800);
+  } catch {}
+}
+const JKln = (i, ok) => {
+  let c = 0;
+  ok || JKnA(i);
+  o.plans.forEach(p => {
+    p.who == null && p.pgk && p.pgk.i === i && (ok ? p.pgk.s || ((p.pgk.s = 1), (c = 1)) : (delete p.pgk, (c = 1)));
+  });
+  return c;
+};
+/* the server's result for the copies of one program: date (dv), the coach's sets (bv), hidden (x); new workouts the client never had (T.add) */
+function JKap(id, R, st, BW, DM, T) {
+  const E = Array.isArray(R.ev) ? R.ev : [],
+    now = Date.now(),
+    first = !st.ws.length,
+    seen = new Set(st.ws),
+    cn0 = (R.pg && R.pg.c) || "";
+  ((st.ws = []), (st.dn = []));
+  for (const x of R.w) {
+    const w = String((x && x.w) || "");
+    if (!JKw.test(w)) continue;
+    st.ws.push(w);
+    const c = x.c || {},
+      k = x.k || {},
+      cn = Array.isArray(c.n) ? c.n : [],
+      kn = Array.isArray(k.n) ? k.n : [],
+      sdv = Math.max(+cn[0] || 0, +kn[0] || 0),
+      sbv = +cn[1] || 0,
+      fc = (+cn[0] || 0) >= (+kn[0] || 0),
+      ok = /^\d{4}-\d{2}-\d{2}$/.test(String(x.d));
+    k.dn && st.dn.push(w);
+    if (BW[w] !== id || !ok) continue;
+    const P = o.plans.filter(p => p.who == null && String(p.cpid || "") === w && (!p.pgk || (p.pgk.i === id && p.pgk.s)));
+    if (!P.length) {
+      if (
+        x.x ||
+        k.dn ||
+        first ||
+        o.hist.some(h => h.cpid === w) ||
+        RDL.some(z => z[1] === w) ||
+        (seen.has(w) && !st.gx.includes(w) && !st.nw[w])
+      )
+        continue;
+      const t0 = +st.nw[w] || 0;
+      if (!t0) {
+        st.nw[w] = now;
+        continue;
+      }
+      if (now - t0 < 18e4) continue;
+      const it = JKit(x, cn0, x.d, x.b);
+      it && T.add.push([id, it, { i: id, k: "", s: 1, v: +x.v || 0, dv: sdv, bv: sbv, d: x.d, t: now }]);
+      continue;
+    }
+    delete st.nw[w];
+    x.x || (st.gx = st.gx.filter(z => z !== w));
+    for (const p of P) {
+      if (p.done || p.st === "done" || (o.act && o.act.pid === p.id)) continue;
+      p.pgk || ((p.pgk = { i: id, k: "", s: 1 }), (T.ch = 1));
+      const g = p.pgk;
+      g.v = +x.v || g.v || 0;
+      T.ch = 1;
+      if (x.x) {
+        T.rm.push([p, !!c.x]);
+        st.gx.includes(w) || st.gx.push(w);
+        continue;
+      }
+      if (g.dv == null) {
+        const mine = p.date !== x.d && p.mv && !(p.upd > p.mv);
+        /* a move the client made before the link: hers goes to the server (mv); a copy received before 08.12 (no rcv, moves not tracked) keeps its date */ mine ||
+          p.date === x.d ||
+          !p.rcv ||
+          DM.push([p, x.d, fc]);
+        ((g.dv = sdv), (g.d = x.d), (g.t = mine ? 0 : now));
+      } else if (sdv > g.dv) {
+        if (p.date !== g.d && (+p.mv || 0) > (g.t || 0)) {
+          /* both moved it: the later change wins */ const ce = E.filter(e => e && e.w === w && e.by === "c" && e.d && e.d.d).pop();
+          ce && +ce.at * 1e3 > +p.mv && DM.push([p, x.d, 1]);
+        } else p.date !== x.d && DM.push([p, x.d, fc]);
+        ((g.dv = sdv), (g.d = x.d));
+      }
+      const it = JKit(x, cn0, c.d || x.d, c.b || x.b);
+      if (it) {
+        if (g.bv == null) {
+          RcH(it) === p.rh || JKbs(it) === JKbs(Ro(Wi0(p))) || JKbd(p, it, T);
+          g.bv = sbv;
+        } else sbv > g.bv && (JKbd(p, it, T), (g.bv = sbv));
+      }
+    }
+  }
+}
+/* the coach's sets replace the copy's (as a coach update in nc); the client's own edits stay until the coach changes the sets again */
+function JKbd(p, it, T) {
+  const b0 = JSON.stringify([p.name || "", p.items]),
+    n = tc(it);
+  ((p.items = n),
+    (p.co = PcS(n)),
+    it.n && (p.name = it.n),
+    (p.rh = RcH(it)),
+    JSON.stringify([p.name || "", p.items]) !== b0 && ((p.upd = Date.now()), T.up++),
+    (T.ch = 1));
+}
+/* dates and removals: a coach move onto a day with another plan of the client waits (cfd, as in nc); a day freed by a workout of the same answer is free */
+function JKfx(DM, T) {
+  const NW = new Map(DM.map(([p, d]) => [p, d]));
+  for (let ch = 1, g = 0; ch && g < 9; g++) {
+    ch = 0;
+    for (const [p, d, fc] of DM)
+      fc &&
+        NW.has(p) &&
+        o.plans.some(
+          c =>
+            c !== p &&
+            c.who == null &&
+            !c.done &&
+            c.st !== "done" &&
+            !/^pdemo/.test(String(c.id)) &&
+            !T.rm.some(r => r[0] === c) &&
+            (NW.has(c) ? NW.get(c) : c.date) === d,
+        ) &&
+        (NW.delete(p), (ch = 1));
+  }
+  const now = Date.now();
+  for (const [p, d, fc] of DM) {
+    p.pgk && (p.pgk.t = now);
+    if (NW.has(p)) {
+      (delete p.cfd, (p.date = d), (p.upd = now), fc && T.mv.push(d));
+    } else p.cfd !== d && ((p.cfd = d), T.cf.push([d, p.date]));
+  }
+  DM.length = 0;
+  if (T.rm.length) {
+    const X = new Set(T.rm.map(r => r[0]));
+    o.plans = o.plans.filter(p => !X.has(p));
+    T.rx.push(...T.rm.filter(r => r[1]).map(r => r[0]));
+    T.rm.length = 0;
+  }
+}
+async function JKsy() {
+  if (JKsy._b) {
+    JKsy._a = 1;
+    return;
+  }
+  if (!Ot || !ht || JPoff > Date.now() || !Array.isArray(o.plans)) return;
+  const own = () => o.plans.filter(p => p.who == null && p.pgk);
+  if (!own().length && !JKqg().length) return;
+  JKsy._b = 1;
+  JKsy._p = new Promise(f => (JKsy._f = f));
+  const S = JKsg(),
+    T = { ch: 0, up: 0, mv: [], cf: [], rm: [], rx: [], add: [] };
+  let Q = JKqg(),
+    M = null;
+  try {
+    /* 1. claim: the first person who opened the link becomes the recipient; a forwarded link (taken), wrong key, own program → no link, silently */
+    for (const [i, k] of [
+      ...new Map(
+        own()
+          .filter(p => !p.pgk.s)
+          .map(p => [p.pgk.i, p.pgk.k]),
+      ).entries(),
+    ].slice(0, 10)) {
+      const r = await JPq("/api/pg/claim", { id: i, k });
+      if (!r) return;
+      JKln(i, r.ok && !r.err ? 1 : 0) && (T.ch = 1);
+    }
+    /* 2. my programs as the client */
+    const L = await JPq("/api/pg/list", {});
+    if (!L || !Array.isArray(L.list)) return;
+    JKsy._ok = Date.now();
+    M = {};
+    L.list.forEach(x => {
+      x && x.me === "k" && /^[A-Za-z0-9]{12}$/.test(String(x.id)) && (M[x.id] = x);
+    });
+    own().forEach(p => {
+      p.pgk.s && !M[p.pgk.i] && (JKnA(p.pgk.i), delete p.pgk, (T.ch = 1));
+    });
+    Object.keys(S).forEach(id => M[id] || delete S[id]);
+    Q = Q.filter(x => M[x[0]]);
+    /* every program of mine as the client: a program the coach made twice (put timed out) also holds copies of mine */ const IDS =
+        Object.keys(M)
+          .sort((a, b) => (+M[b].n || 0) - (+M[a].n || 0))
+          .slice(0, 10),
+      R = {};
+    for (const id of IDS) {
+      const st = S[id] || (S[id] = { n: 0, ws: [], dn: [], gx: [], nw: {} });
+      const nw = Object.keys(st.nw).length;
+      /* a new workout waits for the old way: read the program again until it is decided */ if ((+M[id].n || 0) <= st.n && !nw) continue;
+      const r = await JPq("/api/pg/get", st.n && !nw ? { id, since: st.n } : { id });
+      if (!r) return;
+      if (r.err) {
+        (JKln(id, 0), delete S[id], (T.ch = 1));
+        continue;
+      }
+      Array.isArray(r.w) ? (R[id] = r) : r.same && (st.n = +M[id].n || st.n);
+    }
+    /* 3. one workout in two programs: the one with more changes */
+    const BW = {},
+      bt = (a, b) => (+M[a].n || 0) - (+M[b].n || 0) || (+M[a].at || 0) - (+M[b].at || 0);
+    for (const id of IDS)
+      (R[id] ? R[id].w.map(x => String(x && x.w)) : S[id] ? S[id].ws : []).forEach(w => {
+        (!BW[w] || bt(id, BW[w]) > 0) && (BW[w] = id);
+      });
+    own().forEach(p => {
+      const b = BW[String(p.cpid || "")];
+      p.pgk.s && b && b !== p.pgk.i && ((p.pgk = { i: b, k: "", s: 1 }), S[b] && !R[b] && (S[b].n = 0), (T.ch = 1));
+    });
+    const DM = [];
+    for (const id of IDS) R[id] && S[id] && (JKap(id, R[id], S[id], BW, DM, T), (S[id].n = +(R[id].pg && R[id].pg.n) || +M[id].n || 0));
+    /* a copy whose date differs from the server's without a move of hers (a lost save, a date set by the old way): the server's date */ own().forEach(
+      p => {
+        const g = p.pgk;
+        g.s &&
+          M[g.i] &&
+          g.dv != null &&
+          g.d &&
+          p.rcv > 0 &&
+          p.date !== g.d &&
+          !((+p.mv || 0) > (g.t || 0)) &&
+          !p.done &&
+          p.st !== "done" &&
+          !(o.act && o.act.pid === p.id) &&
+          !DM.some(x => x[0] === p) &&
+          DM.push([p, g.d, 1]);
+      },
+    );
+    JKfx(DM, T);
+    /* 4. the client's actions: moves, finished workouts, deleted copies */
+    for (const id of IDS) {
+      const st = S[id];
+      if (!st || st.end) continue;
+      for (let t = 0; t < 2; t++) {
+        const ops = [],
+          ref = [];
+        own().forEach(p => {
+          const g = p.pgk;
+          g.i === id &&
+            g.s &&
+            !p.done &&
+            p.st !== "done" &&
+            JKw.test(String(p.cpid || "")) &&
+            g.d &&
+            g.dv != null &&
+            p.date !== g.d &&
+            (+p.mv || 0) > (g.t || 0) &&
+            (ops.push({ op: "mv", w: String(p.cpid), d: p.date, base: +g.v || 0, q: JPqi() }), ref.push(["mv", p]));
+        });
+        const WS = new Set(st.ws),
+          DN = new Set(st.dn),
+          HD = new Set();
+        o.hist.forEach(h => {
+          const w = String((h && h.cpid) || "");
+          w &&
+            WS.has(w) &&
+            !DN.has(w) &&
+            !HD.has(w) &&
+            JKw.test(String(h.id)) &&
+            (HD.add(w), ops.push({ op: "done", w, r: String(h.id), q: JPqi() }), ref.push(["done", w]));
+        });
+        Q.filter(x => x[0] === id).forEach(x => {
+          (ops.push({ op: "hide", w: x[1], base: +x[3] || 0, q: x[4] }), ref.push(["hide", x]));
+        });
+        if (!ops.length) break;
+        const O = ops.slice(0, 30),
+          r = await JPq("/api/pg/edit", { id, ops: O });
+        if (!r) return;
+        if (r.err) {
+          Q = Q.filter(x => x[0] !== id);
+          r.e === "ended" ? (st.end = 1) : (JKln(id, 0), delete S[id]);
+          T.ch = 1;
+          break;
+        }
+        if (!Array.isArray(r.r)) break;
+        const SH = [];
+        let sb = 1 / 0;
+        O.forEach((op, j) => {
+          const x = r.r[j] || {},
+            f = ref[j];
+          if (x.err === "stale" && !t) {
+            sb = Math.min(sb, +op.base || 0);
+            f[0] === "hide" && SH.push(f[1]);
+            return;
+          }
+          if (f[0] === "mv") {
+            const g = f[1].pgk;
+            g && (x.ok ? ((g.d = op.d), x.n && ((g.v = +x.n), (g.dv = Math.max(+x.n, g.dv || 0)))) : 0, (g.t = Date.now()), (T.ch = 1));
+          } else if (f[0] === "done") st.dn.push(f[1]);
+          else Q = Q.filter(y => y !== f[1]);
+        });
+        if (sb === 1 / 0) break;
+        /* stale: read again, take the server's result, once more (a coach change made later than the client's wins) */ const r2 =
+          await JPq("/api/pg/get", { id, since: Math.max(0, sb) });
+        if (!r2) return;
+        if (r2.err || !Array.isArray(r2.w)) break;
+        (JKap(id, r2, st, BW, DM, T), (st.n = +(r2.pg && r2.pg.n) || st.n), JKfx(DM, T));
+        const E2 = Array.isArray(r2.ev) ? r2.ev : [];
+        SH.forEach(x => {
+          const row = r2.w.find(y => y && String(y.w) === x[1]),
+            ce = E2.filter(e => e && e.w === x[1] && e.by === "c" && +e.n > (+x[3] || 0)).pop();
+          if (!row || row.x || (ce && +ce.at * 1e3 > +x[5])) {
+            Q = Q.filter(y => y !== x);
+            row && !row.x && !st.gx.includes(x[1]) && st.gx.push(x[1]);
+          } else x[3] = +row.v || x[3];
+        });
+      }
+    }
+    /* 5. a workout the coach added to the program and the old way did not bring within 3 min: like a plan from the inbox */
+    const AG = {};
+    T.add.forEach(([id, it, g]) => {
+      o.plans.some(p => p.who == null && String(p.cpid || "") === it.id) || (AG[id] = AG[id] || new Map()).set(it.id, [it, g]);
+    });
+    for (const [id, L1] of Object.entries(AG)) {
+      const L0 = [...L1.values()];
+      const n = RcAuto("w", {
+        list: L0.map(x => x[0]).sort((a, b) => (a.d < b.d ? -1 : 1)),
+        c: L0[0][0].c,
+        h: "g" + id + "." + ((M[id] && M[id].n) || 0),
+        at: 0,
+      });
+      L0.forEach(([it, g]) => {
+        const p = o.plans.find(p => p.who == null && !p.pgk && String(p.cpid || "") === it.id);
+        p && (p.pgk = g);
+      });
+      n && (T.nt = 1);
+      T.ch = 1;
+    }
+  } catch {
+  } finally {
+    JKsy._b = 0;
+    JKsy._f && (JKsy._f(), (JKsy._f = null));
+    M && JKss(S);
+    JKqs(Q);
+    if (T.ch) {
+      (T.up && He(), o.plans.sort((a, b) => (a.date < b.date ? -1 : 1)), jt());
+      if (T.rx.length || T.cf.length || T.mv.length || T.up || T.nt || T.rm.length) {
+        A();
+        T.rx.length
+          ? tt(
+              T.rx.length === 1
+                ? a("Тренер удалил тренировку") + " «" + (T.rx[0].name || a("Тренировка")) + "» · " + E(T.rx[0].date)
+                : a("Тренер удалил тренировки: ") + T.rx.length,
+            )
+          : T.cf.length
+            ? tt(
+                a("Тренер перенёс тренировку на ") +
+                  E(T.cf[0][0]) +
+                  a(", но на этот день у вас уже есть свой план — тренировка осталась на ") +
+                  E(T.cf[0][1]) +
+                  a(". Перенесите её сами или удалите лишний план."),
+              )
+            : (T.mv.length || T.up) &&
+              tt(
+                T.mv.length === 1 && !T.up
+                  ? a("Тренер перенёс тренировку на ") + E(T.mv[0])
+                  : a("Тренер обновил план") + (T.mv.length + T.up > 1 ? ": " + TrN(T.mv.length + T.up) : ""),
+              );
+      }
+    }
+    JKsy._a &&
+      ((JKsy._a = 0),
+      setTimeout(() => {
+        JKsy().catch(() => {});
+      }, 500));
+  }
+}

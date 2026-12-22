@@ -21,7 +21,7 @@ How to keep them: a new rule or changed behaviour of a zone goes into its zone f
 | Workout plan on the lock screen (owner 02.12) | `workout.md` «Workout plan on the lock screen» |
 | Workout reminders and the short version (owner 04.12, behaviour research: implementation intentions, Milkman 2021 megastudy) | `workout.md` «Reminders and the short version» |
 | Tip of the day / praise (Telegram) | `workout.md` «Tip of the day» |
-| Splash (intro animation, first IIFE in `index.html`, rewritten 29.11) | `design-i18n.md` «Splash» |
+| Splash (intro animation, `src/app/home/splash.js`, rewritten 29.11) | `design-i18n.md` «Splash» |
 | Technique review (main feature, owner 30.11) | `design-i18n.md` «Technique review» |
 | Camera angle in the technique review (owner 30.11) | `design-i18n.md` «Technique review» |
 | Languages | CLAUDE.md «Languages» + `design-i18n.md` «Languages» |
@@ -92,3 +92,5 @@ How to keep them: a new rule or changed behaviour of a zone goes into its zone f
 ## Источник и шаги воронки (владелец 16.12, api `/stats`)
 - `?startapp=<метка канала>` (`ig_…`, `collab_…`, `olx`, `seo`, `tt_…`, `tg_…`) — не ссылка приложения: обработчик `start_param` выходит сразу (иначе `seo` открывался как план `s…`, `collab_…` как ссылка тренера `c…`). Метку сохраняет сервер из `initData` при `/api/status` (первая метка, не перезаписывается). Новые префиксы ссылок приложения не должны совпадать с этими метками.
 - `FnS()` (через 5 с после запуска и раз в минуту): шаги карточек «Ваш старт» `X0()` (биты 1–16) и «Первые 14 дней тренера» `rg()` (биты 32–1024) одним числом `fn` в `/api/status`, только когда появился новый шаг (`localStorage.tb_fn`). Только «да/нет», без содержимого; не в демо и не у владельца. Меняешь шаги `X0`/`rg` — порядок битов не трогать, новые шаги только в конец (сервер `FN_MAX`, тексты `/stats`).
+
+Code: since 22.12 the code is in `src/` by department (file map in `tools/build/README.md`); «`index.html`» in older text of these files = the built file, search in `src/`.

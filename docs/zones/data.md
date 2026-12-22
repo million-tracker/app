@@ -4,7 +4,7 @@ Why: a phone error 17.12 (`TypeError: undefined is not an object (evaluating 't.
 Any broken record of any list could stop the start or a screen. Now every list is checked before the first render, broken records are repaired when
 the repair is unambiguous, otherwise moved to the quarantine. Correct records are never changed (rule 1 of `CLAUDE.md`).
 
-Code: the block «Data check on load» in `index.html` (search `DvPl`), right after the write journal `PjL`. All names start with `Dv`.
+Code: the block «Data check on load» in `src/app` (search `DvPl`), right after the write journal `PjL`. All names start with `Dv`.
 
 ## Rules (for every department)
 - **Repair only when there is one right answer** (a number stored as a string, a date with a time, a missing id that is the storage key). Anything else → quarantine.
@@ -74,7 +74,7 @@ A profile that is not an object → quarantine.
 
 Why: until 18.12 a client was known only by the name (`who` of plans, `c`/`cw` of reports, keys of the measurement / lab / wellbeing stores …).
 Renaming a client lost data (there was no rename; «Об’єднати» moved only plans, reports, measurements and menus), two clients with one name became one.
-Code: the block «Permanent client ids» in `index.html` (search `CiMig`), right before `Qt`. All names start with `Ci` (+ `ClMv`, `ClR`).
+Code: the block «Permanent client ids» in `src/app` (search `CiMig`), right before `Qt`. All names start with `Ci` (+ `ClMv`, `ClR`).
 
 ## Inventory: where a client is linked by the name (18.12)
 | Data | Store | Key / field | Step 2 (this PR) | Later (PR б / step 3) |
@@ -135,7 +135,7 @@ Plans and workouts: every plan has `id` (`DvPl` repairs a missing one; `Wi` give
 # cid in the exchange («cid в обміні», rebuild step 2б, 18.12)
 
 Goal: data that comes back from a client finds the client by the permanent number, not by the name (rename, two «Олег»). Code: block «step 2б» right after `CiMg`
-in `index.html` (search `CiV0`). Only fields are added: an older app on either side drops `ci` (its parsers whitelist fields) and works by the name as before.
+in `src/app` (search `CiV0`). Only fields are added: an older app on either side drops `ci` (its parsers whitelist fields) and works by the name as before.
 
 | What | Field | Value |
 |---|---|---|
@@ -175,7 +175,7 @@ older app on either side; unknown sender → «Це хтось із них?» / 
 
 Goal: who owns a key of a client store is decided by the cid, not by the name — a client renamed on another phone (or while a store could not be loaded),
 whose old name then went to a NEW client, keeps his data; with the name rule of 2а alone the key «олег» went to the new «Олег».
-Code: block «step 2б (б)» right after `CcE` in `index.html` (search `CkLs`).
+Code: block «step 2б (б)» right after `CcE` in `src/app` (search `CkLs`).
 
 **Why the keys stay names.** Older apps on the same account (a second phone, a cached WebView; main before 2б included) read these stores by name, and the keys of
 `cmeas` are client names for `We()` (client list, measurement chips): a cid key would show a client «k…» there. Writing a second copy under the cid would double
@@ -222,7 +222,7 @@ no `cl[].id` from step 2), so each start loaded the old cloud copy. Probable rea
 
 # Phone first («сначала на телефон», 22.12, code review item 4)
 
-Every `nt.set` / `nt.del` is written on the phone before CloudStorage and stays there until the cloud confirms it. Block `Cq…` in `index.html`, test `phone-first.spec.js`.
+Every `nt.set` / `nt.del` is written on the phone before CloudStorage and stays there until the cloud confirms it. Block `Cq…` in `src/app/core/phone-first.js`, test `phone-first.spec.js`.
 - Copy: `localStorage["tb_q_<Telegram id>_<key>"] = {at, h, n, v}` — `v` the value (`null` = deleted), `n` its hash (`PlH`), `h` hashes of what the cloud may still hold: the value before the first unfinished write (always the first element) + every value really handed to CloudStorage since (`CqSn`, called by `ss`; ≤60, `CqN`). One localStorage key per record; nothing extra goes to CloudStorage.
 - Write: `CqS` (phone) → `CqW` (cloud: `ss` / pack `qe` / removal) → `CqC` clears the copy only after a confirmed answer.
 - Read: `nt.get` → `CqO`: written in this session → the phone's value; copy from an earlier session → the phone wins while the cloud holds one of `h` or a broken value (a chunk missing, `CqX`), ≤30 days; any other value = a newer write of another device → the cloud wins and the copy goes away (whole value, lists are not merged).

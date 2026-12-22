@@ -4,6 +4,11 @@
 
 This file = what every agent needs. **Zone details: `docs/zones/<department>.md` — read the file of your zone and of every zone whose shared nodes you touch** (table «Общие узлы»). Old section → new place: `docs/zones/README.md`.
 
+## Sources and build (22.12, owner «по очереди», review item 5)
+**Never edit `index.html` by hand: it is built from `src/`.** Edit `src/`, run `node tools/build/build.js --stamp` (sets the version stamp and builds, 2 s; once before: `cd tools/build && npm ci`), commit `src/` and `index.html` together.
+The files of `src/app/` share one scope and run in the order of `src/app/main.js`; names are the same as in `index.html`. File map, rules, merge conflicts: `tools/build/README.md`. The job «build» on every PR fails when `index.html` differs from `src/`.
+Where this file, a zone file or an agent file says «search in `index.html`», search in `src/` (`grep -rn "function X" src/app`). Run `node tools/build/format.js` before the commit. `src/` is public on GitHub: no personal data, no secrets.
+
 ## Departments («Отделы», owner 09.12)
 The project is split into 10 departments, each with its own agent in `.claude/agents/<name>.md` (server: `million-tracker/api/.claude/agents/server.md`).
 Agent file = owner's rules of the zone, past bugs («Прошлые ошибки»), checks; code map and details = `docs/zones/<name>.md`.
@@ -32,7 +37,7 @@ How to work with departments:
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcoded in `index.html`, currently `const Hi="22.12 · 04:39"` (name may change after a rebuild — search for `a("версия")`).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="22.12 · 12:53"` (`node tools/build/build.js --stamp` updates it here and there).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)
@@ -57,7 +62,7 @@ Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcode
 1. **Перед кодом** агент читает `docs/zones/<своя>.md`, таблицу «Общие узлы» ниже и файлы зон, чьи узлы задевает.
 2. **В каждом PR (app и api) — блок «Что может сломаться»:**
    - какие общие узлы меняются (функции, ключи хранения, поля ссылок/снимка/API, CSS-классы, наблюдатели);
-   - какие экраны и отделы ими пользуются (по таблице + `grep` вызовов в `index.html`);
+   - какие экраны и отделы ими пользуются (по таблице + `grep` вызовов в `src/app`);
    - старые данные: какие ключи/формы читаются, что будет со старым сохранённым;
    - старая версия приложения у другой стороны (тренер ↔ клиент, приложение ↔ сервер): что увидит телефон без обновления;
    - побочные эффекты: перерисовка, прокрутка, фокус, клавиатура, наблюдатели DOM, таймеры. «Ничего» — явно, с причиной.
@@ -89,7 +94,7 @@ Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Hardcode
 ## General code rules
 - **Saved data is checked on load** (owner 17.12, `docs/zones/data.md`): plans, history, reports, clients, active workout, menus, measurements, labs and generator profiles go through `Dv…` before the first render and plans / reports / clients again on every save (`jt`, `An`, `an`). Repaired only when unambiguous, otherwise moved to the quarantine `tb_quar` (30 days, in the export, «Відкладено записів: N» in Settings) — never dropped silently; correct records untouched. A new stored shape → its `Dv…` check + a broken example in `tools/e2e/fixtures/dirty-data.json`.
 - **Uncaught errors are reported to the server by themselves** (16.12): `ErR(m, s)` at the start of the main script (window `error` + `unhandledrejection`, boot failure) → `/api/err` after 3 s, text cleaned on the phone by `ErC` (links, non-Latin text, long numbers, e-mails, long quotes removed), plus `Hi`, screen `o.tab/Jt`, last button `__PD.a`, `Q`, platform; network errors (`cloud-read`, `api N`, fetch) are skipped; one error once a day per phone, ≤10 a day (`tb_errd`). Owner reads them with `/errors` in the bot. Want a caught error reported too → call `ErR(e.message, e.stack)` in its `catch`. Never put user data into an error message.
-- **Never reuse a top-level function name.** A second `function X` silently overrides the first (06.12: sheet `ShP` overrode the snapshot sender, now `ShPv`). Check with a duplicate scan.
+- **Never reuse a top-level function name.** A second `function X` silently overrides the first (06.12: sheet `ShP` overrode the snapshot sender, now `ShPv`). The build stops on a duplicate.
 - **No DOM mutation loops.** A MutationObserver ignores its own writes and writes only on change (06.12: the plan editor scrolled by itself on iOS; `workout.md`).
 - **The app never edits a coach's program for a client** (owner 06.12: «Приложение не должно само вносить никаких правок в программу клиента, которую написал тренер. Приложение не участвует в процессах между тренером и клиентом»):
   `AutoW` only for own programs, a 0 / «власна вага» stays 0 in the workout, client edits stay on the client (`generator.md`, `workout.md`, `coach-client.md`).

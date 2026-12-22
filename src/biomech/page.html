@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Біомеханіка вправи</title>
+<style>{{raw:biomech/page.css}}</style></head><body>
+<div class="wrap">
+  <div class="modes" id="modes"><button data-m="sim" aria-pressed="true">🧬 Симулятор</button><button data-m="an" aria-pressed="false">📹 Розбір техніки</button></div>
+  <div id="simv">
+  <div class="exbar"><button class="exarr" id="exprev" aria-label="Попередня вправа">‹</button><button class="expick" id="expick"><span class="exg" id="exg"></span><span class="exn"><b id="title"></b><small id="mv"></small></span><span class="chev">▾</span></button><button class="exarr" id="exnext" aria-label="Наступна вправа">›</button></div>
+  <div class="mgrow" id="mgrow"></div>
+  <div id="st3d" hidden></div><div class="stage" id="stage"><svg id="svg" viewBox="0 0 400 290"></svg><button class="sexb" id="sexb" aria-label="Тип фігури"></button><span class="hint">↔ тягніть</span></div>
+  <div class="sl"><div class="slh"><span id="l0"></span><b id="lv"></b><span id="l1"></span></div>
+    <input type="range" id="rng" min="0" max="1000" value="500" aria-label="Параметр техніки"></div>
+  <div class="tip good" id="tip"></div>
+  <div class="tech" id="tech"></div>
+  <div class="bars" id="bars"></div><details class="more"><summary>Плечі сил і пояснення</summary><div class="bars vecp" id="vecp"></div><p class="note">Спрощена модель: плечі сил відносно суглобів і кути. Показує тенденцію, а не точні відсотки.</p></details>
+  </div>
+  <div id="anv" hidden>
+    <div class="eyebrow">📹 Розбір техніки за відео</div>
+    <h2>Аналіз техніки</h2>
+    <p class="sub">Розбір техніки за відео: кути, амплітуда й темп.</p><ol class="rvsteps"><li>Зніміть 2–3 повтори збоку</li><li>Поставте точки на суглоби — або «Авто»</li><li>Отримайте розбір: що поправити й чому</li></ol>
+    <div class="disc" id="andisc" style="margin:0 0 12px">🩺 Це лише рекомендації. Для точнішої перевірки техніки надішліть відео тренеру. <button class="btn" id="anfind0">🔎 Знайти тренера</button></div><div class="who" id="anwho"><button data-w="self" aria-pressed="true">🙋 Перевіряю себе</button><button data-w="coach" aria-pressed="false">🧑‍🏫 Розбираю клієнта</button></div>
+    <span class="flabel">Вправа</span>
+    <div class="grp" id="angrp"></div><div class="pills" id="anpills"></div>
+    <div id="anstage"></div>
+    <div id="anres"></div>
+  </div>
+  <div class="pick" id="pick" hidden><div class="pickh"><input id="pq" type="search" placeholder="Пошук вправи…" autocomplete="off"><button id="pclose" aria-label="Закрити">×</button></div><div class="pgrp" id="pgrp"></div><div class="plist" id="plist"></div></div>
+</div>
+<script>{{raw:biomech/page.js}}</script></body></html>

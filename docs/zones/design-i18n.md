@@ -25,7 +25,7 @@ and `xr()` — capsule switch «Я / Тренер» (`.hsw`, knob `.hswk`, dragg
 Notice tiles «×» (owner 08.12): «Незавершений план» (`ug`, draft `tb_pedraft`) and «Програма тренувань закінчилась» (`ig`): `KbX(action, x)` (`.kbx`, tile `.kbnote.kbc`) only hides: `localStorage.tb_pedx` = draft `at`, `tb_genx` = date of the last generator plan (`KbH`/`KbS`).
 Subscription notices (`dg`: «Час починати тренування!», «Пробний період закінчується завтра») hide for the day: `tb_subx` = today (`mt()`, `subh`).
 
-## Splash (first IIFE in `index.html`, rewritten 29.11)
+## Splash (`src/app/home/splash.js`, rewritten 29.11)
 Vector realtime canvas (`#splash` > `canvas`, `draw(t)` on rAF, 1080×1920 scaled by `Lt`), theme colours `__tc`/`__tr` (10 styles, `IVS` ivory). Order (owner 29.11): laser traces «M» (`MP`) with sparks → flash → barbell (`DIAG`/`SLEEVE`) → plates pair by pair (`PL`, `plate()`)
 → MILLION letter by letter → SET TRACKER → FITNESS ASSISTANT → «AI» behind (`AIL`, then thin outline). No `ctx.filter` (WebKit). «AI» from Inter Display Black glyph paths (`AGA`/`AGI`, not `fillText`).
 Timeline `MD0 TE C0 P0 M0 S0 F0 A0 D0 END` (s), `SP=1`; tap skips; reduced motion = final frame.

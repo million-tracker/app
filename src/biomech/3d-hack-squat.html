@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Гак-машина 3D</title>
+<style>
+:root{--bg:#0A0A0A;--card:#161512;--line:#2a2720;--fg:#F2F2F2;--mu:#A8A29A;--ac:#E6C463}:root[data-theme=light]{--card:#FFFFFF;--line:#E2DCCD;--fg:#1F1A10;--mu:#6E6250}:root[data-theme=light] .stage{background:radial-gradient(ellipse at 50% 40%,#FFFFFF,#E9E5DC 75%)}:root[data-theme=light] .hint,:root[data-theme=light] .ang{color:#3D3526;background:#ffffffc0}:root[data-theme=light] .seg button[aria-pressed=true]{color:#141006}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,"SF Pro Text",Inter,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:520px;margin:0 auto;padding:14px 16px 30px}
+h1{font-size:20px;margin:0 0 2px}.sub{color:var(--mu);font-size:13px;margin:0 0 12px}
+.stage{position:relative;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#232a36,#12151b 70%);border:1px solid var(--line);touch-action:none;user-select:none}
+canvas{display:block;width:100%;height:380px;cursor:grab}canvas:active{cursor:grabbing}
+.hint{position:absolute;left:12px;top:10px;font-size:12px;color:#c9d2e2;background:#0b0d11b0;border-radius:999px;padding:5px 10px;pointer-events:none}
+.ang{position:absolute;right:12px;top:10px;font-size:12px;color:#c9d2e2;background:#0b0d11b0;border-radius:999px;padding:5px 10px;pointer-events:none}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.seg button,.play{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:12px;padding:10px 4px;font:700 13.5px inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ac);color:#141006;border-color:var(--ac);box-shadow:0 0 14px rgba(230,196,99,.5)}
+.row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mu);margin-top:12px}.row b{color:var(--fg)}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#FF6A2B;height:28px}
+.play{width:100%;margin-top:12px}.play[aria-pressed=true]{border-color:var(--ac);color:var(--ac)}
+.tip{margin-top:12px;padding:12px 14px;border-radius:14px;background:#12251a;border:1px solid #2c6a43;font-size:14px}.tip.warn{background:#2a1f0e;border-color:#8a6420}
+.bars{margin-top:12px;display:flex;flex-direction:column;gap:8px}.bar{display:grid;grid-template-columns:1fr 1.1fr 44px;align-items:center;gap:10px;font-size:14px}
+.bar b{font-weight:700}.bar i{height:8px;border-radius:9px;background:#22252c;overflow:hidden}.bar u{display:block;height:100%;border-radius:9px}.bar span{text-align:right;font-weight:800}
+.note{color:var(--mu);font-size:12px;margin-top:14px;line-height:1.45}
+html,body{background:transparent}.wrap{padding:0!important;max-width:none}h1,.sub,.row,input[type=range],.play,.tip,.bars,.note{display:none!important}
+.stage{border-radius:16px}canvas{height:300px}.seg{margin:8px 0 0}
+</style></head><body><div class="wrap">
+<h1>Гакк-присідання · 3D</h1><p class="sub">Тягніть фігуру пальцем — вона повертається на будь-який кут</p>
+<div class="stage"><canvas id="cv"></canvas><span class="hint">↻ крутіть пальцем</span><span class="ang" id="ang"></span></div>
+<div class="seg" id="views"><button data-y="90">Збоку</button><button data-y="0">Спереду</button><button data-y="180">Ззаду</button><button data-y="40">3/4</button></div>
+<div class="row"><span>Стопи нижче</span><b id="dv">стопи</b><span>Стопи вище</span></div><input type="range" id="style" min="0" max="100" value="50"><input type="range" id="depth" min="0" max="100" value="70" hidden>
+<button class="play" id="play" aria-pressed="false">▶ Показати рух</button>
+<div class="tip" id="tip"></div>
+<div class="bars" id="bars"></div>
+<p class="note">Прототип: справжня 3D-фігура (WebGL), без зовнішніх бібліотек. Яскравість м'язів — їх навантаження в цій позиції.</p>
+</div>
+<script>const __LG=["ru","en"].includes(document.documentElement.lang)?document.documentElement.lang:"uk", __LD={"ru":{"Квадрицепс":"Квадрицепс","Сідниці":"Ягодицы","Біцепс стегна":"Бицепс бедра","стопи нижче":"стопы ниже","стопи вище":"стопы выше","стопи посередині":"стопы посередине","Стопи низько на платформі — коліна йдуть уперед, максимум квадрицепса ✓":"Стопы низко на платформе — колени идут вперёд, максимум квадрицепса ✓","Стопи високо — більше працюють сідниці й біцепс стегна ✓":"Стопы высоко — больше работают ягодицы и бицепс бедра ✓","Спина притиснута до спинки, коліна за носками — рівномірно квадрицепс і сідниці ✓":"Спина прижата к спинке, колени по линии носков — равномерно квадрицепс и ягодицы ✓","▶ Показати рух":"▶ Показать движение","⏸ Зупинити":"⏸ Остановить","Гак-машина 3D":"Гак-машина 3D","Гакк-присідання · 3D":"Гакк-приседания · 3D","Тягніть фігуру пальцем — вона повертається на будь-який кут":"Тяните фигуру пальцем — она поворачивается под любым углом","↻ крутіть пальцем":"↻ крутите пальцем","Збоку":"Сбоку","Спереду":"Спереди","Ззаду":"Сзади","Стопи нижче":"Стопы ниже","стопи":"стопы","Стопи вище":"Стопы выше","Прототип: справжня 3D-фігура (WebGL), без зовнішніх бібліотек. Яскравість м'язів — їх навантаження в цій позиції.":"Прототип: настоящая 3D-фигура (WebGL), без внешних библиотек. Яркость мышц — их нагрузка в этой позиции."},"en":{"Квадрицепс":"Quads","Сідниці":"Glutes","Біцепс стегна":"Hamstrings","стопи нижче":"feet lower","стопи вище":"feet higher","стопи посередині":"feet in the middle","Стопи низько на платформі — коліна йдуть уперед, максимум квадрицепса ✓":"Feet low on the platform — knees travel forward, maximum quads ✓","Стопи високо — більше працюють сідниці й біцепс стегна ✓":"Feet high — the glutes and hamstrings work more ✓","Спина притиснута до спинки, коліна за носками — рівномірно квадрицепс і сідниці ✓":"Back against the pad, knees over your toes — quads and glutes evenly ✓","▶ Показати рух":"▶ Show movement","⏸ Зупинити":"⏸ Stop","Гак-машина 3D":"Hack squat 3D","Гакк-присідання · 3D":"Hack squat · 3D","Тягніть фігуру пальцем — вона повертається на будь-який кут":"Drag the figure with your finger to rotate it to any angle","↻ крутіть пальцем":"↻ rotate with your finger","Збоку":"Side","Спереду":"Front","Ззаду":"Back","Стопи нижче":"Feet lower","стопи":"feet","Стопи вище":"Feet higher","Прототип: справжня 3D-фігура (WebGL), без зовнішніх бібліотек. Яскравість м'язів — їх навантаження в цій позиції.":"Prototype: a real 3D figure (WebGL), no external libraries. Muscle brightness shows their load in this position."}}, __DEC=__LG==="en"?".":",";
+function __T(t){ const d=__LD[__LG]; return d&&d[t]!=null?d[t]:t; }
+const __LR={}; if(__LD[__LG]) for(const k in __LD[__LG]) __LR[__LD[__LG][k]]=k;
+const __LV=x=>{ const u=__LR[x]!=null?__LR[x]:x; return [u,__LD.ru[u],__LD.en[u]].filter(Boolean); };
+(function(){ if(__LG==="uk") return; document.title=__T(document.title);
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); const ns=[]; while(w.nextNode()) ns.push(w.currentNode);
+  for(const n of ns){ const t=n.nodeValue, s=t.trim(); if(!s) continue; const r=__T(s); if(r!==s) n.nodeValue=t.replace(s,r); }
+  document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>["placeholder","aria-label","title"].forEach(a=>{ const v=el.getAttribute(a); if(v) el.setAttribute(a,__T(v)); }));
+})();
+
+const R=d=>d*Math.PI/180, D=r=>r*180/Math.PI, lerp=(a,b,t)=>a+(b-a)*t, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const MC={quad:[__T("Квадрицепс"),"#3DDC84"],glu:[__T("Сідниці"),"#FF4D9A"],ham:[__T("Біцепс стегна"),"#9B6BFF"]};
+const st={yaw:R(65),pitch:R(10),p:.7,t:.5,play:false,ph:0,tYaw:null};
+let W=0,H=0,DPR=1;
+const v3=(x,y,z)=>({x,y,z}), add=(a,b)=>v3(a.x+b.x,a.y+b.y,a.z+b.z), mul=(a,k)=>v3(a.x*k,a.y*k,a.z*k), sub=(a,b)=>v3(a.x-b.x,a.y-b.y,a.z-b.z), len=a=>Math.hypot(a.x,a.y,a.z), nrm=a=>mul(a,1/(len(a)||1));
+const cv=document.getElementById("cv");
+const RAIL=R(24), PLAT=R(32); // backrest 24° from vertical (top leans back); platform tilted 32°
+const dr=v3(0,-Math.cos(RAIL),Math.sin(RAIL)); // the sled slides down the rail toward the feet
+const ik3=(A,C,L,pole)=>{ const d=sub(C,A), dl=len(d)||1e-3, ud=mul(d,1/dl), m=add(A,mul(d,.5)), hh=Math.sqrt(Math.max(0,L*L-dl*dl/4)), pp=sub(pole,mul(ud,dot(pole,ud))); return add(m,mul(nrm(pp),hh)); }; /* elbow of a 2-bone arm, upper arm = forearm = L (0.186 of body height each) */
+function pose(p,t){ // p: 0 legs straight -> 1 bottom; t: feet low -> high on the platform
+  const o={}; o.rt=v3(1,0,0); o.u=v3(0,Math.cos(RAIL),-Math.sin(RAIL)); o.fw=v3(0,Math.sin(RAIL),Math.cos(RAIL)); o.pu=o.u; o.pf=o.fw; // back flat on the pad
+  o.pd=v3(0,Math.sin(PLAT),Math.cos(PLAT)); o.pn=v3(0,Math.cos(PLAT),-Math.sin(PLAT)); // platform surface direction / normal
+  const P0=v3(0,10,36), ft=lerp(-9,11,t), Ac=add(add(P0,mul(o.pd,ft)),mul(o.pn,7)); o.P0=P0; o.ft=ft;
+  const H0=add(add(Ac,mul(dr,-80.5)),mul(o.fw,-3)), travel=lerp(46,40,t)*(p*p*(3-2*p)*.4+p*.6); o.H=add(H0,mul(dr,travel)); o.travel=travel;
+  for(const [s,d] of [["l",-1],["r",1]]){ const A=add(Ac,v3(d*13,0,0)), Hs=add(o.H,v3(d*10,0,0));
+    const ax=sub(A,Hs), Dd=Math.min(len(ax),81.9), n=nrm(ax), x=(42*42-40*40+Dd*Dd)/(2*Dd), hh=Math.sqrt(Math.max(0,42*42-x*x));
+    let pr=v3(d*.12,.35,1); pr=sub(pr,mul(n,dot(pr,n))); pr=nrm(pr); const K=add(add(Hs,mul(n,x)),mul(pr,hh)); // knees forward, over the toes
+    o["A"+s]=A; o["K"+s]=K; o["H"+s]=Hs; o["E"+s]=add(A,add(mul(o.pd,-4),mul(o.pn,-4.5))); o["T"+s]=add(A,add(mul(o.pd,13),mul(o.pn,-5)));
+    const Sh=add(add(add(o.H,mul(o.u,50)),mul(o.rt,d*16)),mul(o.u,-4)); o["Sh"+s]=Sh;
+    o["W"+s]=add(add(Sh,mul(o.fw,7)),add(mul(o.u,5),mul(o.rt,d*7))); o["B"+s]=ik3(Sh,o["W"+s],32,add(mul(o.u,-1),add(mul(o.fw,.45),mul(o.rt,d*.35)))); /* full-length arm: elbow folds down under the handle */ } // hands on the handles beside the shoulder pads, elbows down
+  o.S=add(o.H,mul(o.u,50)); o.M=add(o.H,mul(o.u,22)); o.N=add(o.S,mul(o.u,7)); o.Hd=add(add(o.S,mul(o.u,18)),mul(o.fw,4)); o.t=t; o.p=p;
+  o.knee=Math.round(180-D(Math.acos(cl(dot(nrm(sub(o.Hr,o.Kr)),nrm(sub(o.Ar,o.Kr))),-1,1)))); return o; }
+function loads(o){ const t=o.t; return {quad:lerp(.66,.42,t),glu:lerp(.22,.42,t),ham:lerp(.08,.18,t)}; }
+function cuboid(M,c,ex,ey,ez,hx,hy,hz,col){ const F=[[ex,ey,ez,hx,hy,hz],[mul(ex,-1),ey,mul(ez,-1),hx,hy,hz],[ey,ez,ex,hy,hz,hx],[mul(ey,-1),ez,mul(ex,-1),hy,hz,hx],[ez,ex,ey,hz,hx,hy],[mul(ez,-1),ex,mul(ey,-1),hz,hx,hy]];
+  for(const [n,a,b,hn,ha,hb] of F){ const fc=add(c,mul(n,hn)), i0=M.v.length/10; for(const [sa,sb] of [[-1,-1],[1,-1],[1,1],[-1,1]]) M.vert(add(fc,add(mul(a,sa*ha),mul(b,sb*hb))),n,col,0); M.i.push(i0,i0+1,i0+2,i0,i0+2,i0+3); } }
+const lerp3=(a,b,t)=>v3(lerp(a.x,b.x,t),lerp(a.y,b.y,t),lerp(a.z,b.z,t));
+function cylMesh(M,a,b,r,col){ const ax=sub(b,a), u=nrm(ax), t0=Math.abs(u.y)<.9?v3(0,1,0):v3(1,0,0), v=nrm(cross(u,t0)), w=cross(u,v), N=24;
+  for(const [c,sg] of [[a,-1],[b,1]]){ const i0=M.v.length/10; M.vert(c,mul(u,sg),col,0); for(let k=0;k<N;k++){ const th=k/N*Math.PI*2; M.vert(add(c,add(mul(v,Math.cos(th)*r),mul(w,Math.sin(th)*r))),mul(u,sg),col,0); } for(let k=0;k<N;k++) M.i.push(i0,i0+1+k,i0+1+(k+1)%N); }
+  const i0=M.v.length/10; for(let k=0;k<N;k++){ const th=k/N*Math.PI*2, rd=add(mul(v,Math.cos(th)),mul(w,Math.sin(th))); M.vert(add(a,mul(rd,r)),rd,col,0); M.vert(add(b,mul(rd,r)),rd,col,0); }
+  for(let k=0;k<N;k++){ const a0=i0+k*2, a1=i0+((k+1)%N)*2; M.i.push(a0,a0+1,a1, a1,a0+1,a1+1); } }
+/* ---------- WebGL renderer: real depth buffer, so parts never swap places while moving ---------- */
+const gl=cv.getContext("webgl",{antialias:true,alpha:true,premultipliedAlpha:false,stencil:true,preserveDrawingBuffer:true})||cv.getContext("experimental-webgl");
+const VS=`attribute vec3 p;attribute vec3 n;attribute vec3 c;attribute float m;uniform mat4 VP;uniform mat3 VR;uniform vec3 push;varying vec3 vn;varying vec3 vc;varying float vm;
+void main(){ vn=VR*n; vc=c; vm=m; gl_Position=VP*vec4(p+push,1.0); }`;
+const FS=`precision mediump float;varying vec3 vn;varying vec3 vc;varying float vm;uniform float ghost;uniform float alpha;
+void main(){ vec3 N=normalize(vn); vec3 Ld=normalize(vec3(-0.45,0.65,0.62));
+  if(ghost>0.5) discard; /* no see-through blobs: a muscle only colours the visible body surface */
+  float d=max(dot(N,Ld),0.0), back=max(dot(N,normalize(vec3(0.5,0.2,-0.6))),0.0)*0.18, rim=pow(1.0-max(N.z,0.0),2.5)*0.22;
+  float sp=pow(max(dot(reflect(-Ld,N),vec3(0.0,0.0,1.0)),0.0),18.0)*0.08;
+  float sh=0.30+0.80*d+back; gl_FragColor=vec4(vc*(sh+0.55*vm)+vec3(sp)*0.9-vec3(rim*0.18),alpha); }`;
+function sh(t,src){ const s=gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(s); return s; }
+const PR=gl.createProgram(); gl.attachShader(PR,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(PR,sh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(PR); gl.useProgram(PR);
+const AT={p:gl.getAttribLocation(PR,"p"),n:gl.getAttribLocation(PR,"n"),c:gl.getAttribLocation(PR,"c"),m:gl.getAttribLocation(PR,"m")}, UN={VP:gl.getUniformLocation(PR,"VP"),VR:gl.getUniformLocation(PR,"VR"),ghost:gl.getUniformLocation(PR,"ghost"),push:gl.getUniformLocation(PR,"push"),alpha:gl.getUniformLocation(PR,"alpha")};
+const BUF=gl.createBuffer(), IBUF=gl.createBuffer(), EXT=gl.getExtension("OES_element_index_uint");
+function size(){ DPR=Math.min(2,window.devicePixelRatio||1); const r=cv.getBoundingClientRect(); W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); gl.viewport(0,0,cv.width,cv.height); }
+/* mesh builder: 10 floats per vertex (pos, normal, colour, muscle weight) */
+function Mesh(){ this.v=[]; this.i=[]; }
+Mesh.prototype.vert=function(P,N,C,m){ this.v.push(P.x,P.y,P.z,N.x,N.y,N.z,C[0],C[1],C[2],m); return this.v.length/10-1; };
+const cross=(a,b)=>v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x), dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+const SEG=20, CAP=5;
+/* capsule from a to b, radii r1 -> r2; tint(P) gives [colour, muscle weight] for every vertex */
+function capsuleMesh(M,a,b,r1,r2,tint){ const ax=sub(b,a), L=len(ax)||1e-3, u=mul(ax,1/L), t0=Math.abs(u.y)<.9?v3(0,1,0):v3(1,0,0), v=nrm(cross(u,t0)), w=cross(u,v);
+  const rings=[]; for(let i=0;i<=CAP;i++) rings.push([a,r1]); for(let i=0;i<=CAP;i++) rings.push([b,r2]);
+  // ring: centre, radius, axial factor, radial factor
+  const base=M.v.length/10;
+  rings.forEach(([c,r],ri)=>{ // cap A: pole -> equator, cap B: equator -> pole
+    const j=ri<=CAP?ri:ri-CAP-1, axial=ri<=CAP?-Math.cos(j/CAP*Math.PI/2):Math.sin(j/CAP*Math.PI/2), radial=ri<=CAP?Math.sin(j/CAP*Math.PI/2):Math.cos(j/CAP*Math.PI/2);
+    for(let k=0;k<SEG;k++){ const th=k/SEG*Math.PI*2, rd=add(mul(v,Math.cos(th)),mul(w,Math.sin(th))), N=nrm(add(mul(u,axial),mul(rd,radial))), P=add(c,add(mul(u,axial*r),mul(rd,radial*r)));
+      const [C,m]=tint(P); M.vert(P,N,C,m); } });
+  const NR=rings.length; for(let ri=0;ri<NR-1;ri++) for(let k=0;k<SEG;k++){ const a0=base+ri*SEG+k, a1=base+ri*SEG+(k+1)%SEG, b0=a0+SEG, b1=a1+SEG; M.i.push(a0,b0,a1, a1,b0,b1); } }
+function sphereMesh(M,c,r,tint){ capsuleMesh(M,add(c,v3(0,-.01,0)),add(c,v3(0,.01,0)),r,r,tint); }
+function boxMesh(M,c,s,col){ const hx=s[0]/2,hy=s[1]/2,hz=s[2]/2, F=[[v3(1,0,0),v3(0,1,0),v3(0,0,1)],[v3(-1,0,0),v3(0,1,0),v3(0,0,-1)],[v3(0,1,0),v3(0,0,1),v3(1,0,0)],[v3(0,-1,0),v3(0,0,1),v3(-1,0,0)],[v3(0,0,1),v3(1,0,0),v3(0,1,0)],[v3(0,0,-1),v3(-1,0,0),v3(0,1,0)]];
+  for(const [n,a,b] of F){ const ex=v3(Math.abs(n.x)*hx,Math.abs(n.y)*hy,Math.abs(n.z)*hz), ea=v3(Math.abs(a.x)*hx,Math.abs(a.y)*hy,Math.abs(a.z)*hz), eb=v3(Math.abs(b.x)*hx,Math.abs(b.y)*hy,Math.abs(b.z)*hz);
+    const fc=add(c,v3(n.x*ex.x,n.y*ex.y,n.z*ex.z)), ua=v3(a.x*ea.x,a.y*ea.y,a.z*ea.z), ub=v3(b.x*eb.x,b.y*eb.y,b.z*eb.z), i0=M.v.length/10;
+    for(const [sa,sb] of [[-1,-1],[1,-1],[1,1],[-1,1]]) M.vert(add(fc,add(mul(ua,sa),mul(ub,sb))),n,col,0);
+    M.i.push(i0,i0+1,i0+2,i0,i0+2,i0+3,i0,i0+2,i0+1,i0,i0+3,i0+2); } }
+function upload(M){ gl.bindBuffer(gl.ARRAY_BUFFER,BUF); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(M.v),gl.DYNAMIC_DRAW);
+  const big=M.v.length/10>65000; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,IBUF); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,big?new Uint32Array(M.i):new Uint16Array(M.i),gl.DYNAMIC_DRAW);
+  const F=40; [[AT.p,3,0],[AT.n,3,12],[AT.c,3,24],[AT.m,1,36]].forEach(([l,n,o])=>{ gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,n,gl.FLOAT,false,F,o); }); return big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT; }
+/* camera */
+function camera(){ const cy=Math.cos(st.yaw),sy=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch), T=v3(0,55,0), dist=430;
+  const eye=add(T,v3(-sy*cp*dist,sp*dist,cy*cp*dist)), f=nrm(sub(T,eye)), r=nrm(cross(f,v3(0,1,0))), up=cross(r,f);
+  const V=[r.x,up.x,-f.x,0, r.y,up.y,-f.y,0, r.z,up.z,-f.z,0, -dot(r,eye),-dot(up,eye),dot(f,eye),1];
+  const asp=W/H, fv=R(asp<0.8?40:32), q=1/Math.tan(fv/2), nr=20, fr=900, P=[q/asp,0,0,0, 0,q,0,0, 0,0,(fr+nr)/(nr-fr),-1, 0,0,2*fr*nr/(nr-fr),0];
+  const VP=new Array(16); for(let i=0;i<4;i++) for(let j=0;j<4;j++){ let s=0; for(let k=0;k<4;k++) s+=P[k*4+j]*V[i*4+k]; VP[i*4+j]=s; }
+  return {VP,f,VR:[r.x,up.x,-f.x, r.y,up.y,-f.y, r.z,up.z,-f.z]}; }
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255), mix3=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+const SKIN=[.76,.79,.85], ARM=[.73,.77,.84], MCH=[.20,.23,.29], PADC=[.27,.30,.38], METALC=[.62,.66,.73];const FEM3=document.documentElement.getAttribute("data-fem")!=="0", SK3=[1,.9,.83], SHOE3=[.86,.87,.90], LEG3=[.30,.28,.38], TOP3=[.38,.36,.48], SHIRT3=[.24,.28,.37], SHORTS3=[.19,.21,.28], HAIR3=[1,.9,.6]; /* clothes by body part and height on the torso: female sports top + leggings, male T-shirt + shorts; the muscle glow is mixed on top */function CLO(o,part,P){ if(part==="foot") return SHOE3; if(part==="head"||part.startsWith("arm")) return SK3; const hs=sub(o.S,o.H), f=dot(sub(P,o.H),hs)/(dot(hs,hs)||1); if(part==="torso"){ const ax=add(o.H,mul(hs,f)), lat=len(sub(P,ax)); return f>.95&&lat<6.6?SK3:FEM3?TOP3:SHIRT3; } /* one even colour for the top / T-shirt; only the neck is skin (vertex colours would blend skin and cloth into stripes) */ if(FEM3) return LEG3; return part==="shin"||part.startsWith("thighK")?SK3:SHORTS3; }
+const segDist=(P,a,b)=>{ const ab=sub(b,a), t=cl(dot(sub(P,a),ab)/(dot(ab,ab)||1),0,1); return len(sub(P,add(a,mul(ab,t)))); };
+function drawScene(o,vis){ const body=new Mesh(), mach=new Mesh();
+  const MUS=[];
+  for(const [s,d] of [["l",-1],["r",1]]){ const th=sub(o["K"+s],o["H"+s]), Hs=o["H"+s], fr=nrm(sub(o["K"+s],add(o["A"+s],mul(sub(Hs,o["A"+s]),.5)))), bk=mul(fr,-1);
+    MUS.push({k:"glu",parts:["butt"+s,"pelvis","thighH"+s],a:add(add(o.H,mul(o.rt,d*6)),add(mul(o.pf,-11),mul(o.pu,-1))),b:add(add(o.H,mul(o.rt,d*6)),add(mul(o.pf,-10),mul(o.pu,-7))),r:11});
+    MUS.push({k:"quad",parts:["thighH"+s,"thighK"+s],a:add(add(Hs,mul(th,.2)),mul(bk,-8)),b:add(add(Hs,mul(th,.88)),mul(bk,-7)),r:8.5});
+    MUS.push({k:"ham",parts:["thighH"+s,"thighK"+s],a:add(add(Hs,mul(th,.25)),mul(bk,8)),b:add(add(Hs,mul(th,.85)),mul(bk,6.5)),r:7}); }
+  const tint=part=>P=>{ let C=CLO(o,part,P), m=0; for(const q of MUS){ if(!q.parts.includes(part)||(window.__only!=null&&window.__only!==q.k)) continue; const dd=segDist(P,q.a,q.b), w=cl(1.2-dd/q.r,0,1); if(w<=0) continue;
+      const ww=w*w*(3-2*w)*vis(q.k); C=mix3(C,hex(MC[q.k][1]),Math.min(1,ww*2.6)); m=Math.max(m,Math.min(1,ww*1.4)); } return [C,m]; };
+  // hack machine: rails along the backrest, sled (back pad + shoulder pads + handles), angled foot platform, base frame
+  const RB=add(o.H,mul(o.fw,-15)); const R0=add(add(o.P0,mul(dr,0)),v3(0,0,0)), railTop=add(sub(RB,mul(dr,o.travel)),mul(dr,-78)), railBot=add(railTop,mul(dr,(railTop.y-5)/Math.cos(RAIL)));
+  for(const d of [-1,1]) capsuleMesh(mach,add(railTop,v3(d*20,0,0)),add(railBot,v3(d*20,0,0)),2.4,2.4,()=>[METALC,0]);
+  cuboid(mach,add(add(o.H,mul(o.u,24)),mul(o.fw,-15.5)),v3(1,0,0),o.u,o.fw,18,40,3,PADC); // back pad
+  for(const d of [-1,1]){ const sp=add(add(o.S,mul(o.rt,d*12)),add(mul(o.u,6),mul(o.fw,-2))); cuboid(mach,sp,v3(1,0,0),o.u,o.fw,6,4,8,PADC); // shoulder pads
+    const W=o[d<0?"Wl":"Wr"]; capsuleMesh(mach,add(W,mul(o.u,-6)),add(W,mul(o.u,6)),1.8,1.8,()=>[METALC,0]); capsuleMesh(mach,add(W,mul(o.u,-6)),add(add(W,mul(o.u,-6)),mul(o.fw,-12)),1.6,1.6,()=>[METALC,0]); }
+  cuboid(mach,add(add(o.P0,mul(o.pd,2)),mul(o.pn,1.5)),v3(1,0,0),o.pn,o.pd,30,2,24,PADC); // platform
+  cuboid(mach,v3(0,2,o.P0.z-40),v3(1,0,0),v3(0,1,0),v3(0,0,1),34,2,78,MCH); // base
+  capsuleMesh(mach,add(o.P0,v3(-26,-6,-8)),v3(-26,3,o.P0.z-8),2,2,()=>[MCH,0]); capsuleMesh(mach,add(o.P0,v3(26,-6,-8)),v3(26,3,o.P0.z-8),2,2,()=>[MCH,0]);
+  for(const d of [-1,1]) capsuleMesh(mach,add(railBot,v3(d*20,0,0)),v3(d*20,3,railBot.z),2.2,2.2,()=>[MCH,0]);
+  // body (male)
+  for(const s of ["l","r"]){ const K=o["K"+s], Hh=o["H"+s], mid=add(K,mul(sub(Hh,K),.5));
+    capsuleMesh(body,o["E"+s],o["T"+s],4.5,3.6,tint("foot")); capsuleMesh(body,o["A"+s],K,5,7,tint("shin")); capsuleMesh(body,K,mid,7.2,8.6,tint("thighK"+s)); capsuleMesh(body,mid,Hh,8.6,9.6,tint("thighH"+s)); }
+  for(const [s,d] of [["l",-1],["r",1]]){ sphereMesh(body,add(add(o.H,mul(o.rt,d*6)),add(mul(o.pu,-3),mul(o.pf,-4))),8.6,tint("butt"+s));
+    capsuleMesh(body,add(o.S,mul(o.u,2)),o["Sh"+s],9,6.8,tint("torso")); capsuleMesh(body,o["Sh"+s],o["B"+s],6,4.8,tint("arm")); capsuleMesh(body,o["B"+s],o["W"+s],4.6,3.6,tint("arm")); sphereMesh(body,o["W"+s],3.8,tint("arm")); }
+  capsuleMesh(body,add(o.H,mul(o.rt,-6)),add(o.H,mul(o.rt,6)),11.5,11.5,tint("pelvis")); capsuleMesh(body,o.H,o.M,12,13,tint("torso")); capsuleMesh(body,o.M,add(o.S,mul(o.u,-7)),13,15.5,tint("torso")); capsuleMesh(body,o.S,o.N,5.8,5.2,tint("torso")); sphereMesh(body,o.Hd,10.5,tint("head"));{ const eu=o.u||v3(0,1,0), ef=o.fw||v3(0,0,1), es=nrm(cross(eu,ef)); for(const sd of [-1,1]) sphereMesh(body,add(o.Hd,add(add(mul(ef,9.7),mul(eu,1.2)),mul(es,sd*3.7))),1.5,()=>[[.09,.07,.06],0]); } /* eyes: two dark dots, as on the flat figures */if(FEM3){ sphereMesh(body,add(o.Hd,add(mul(o.u,2.2),mul(o.fw,-2.6))),10.9,()=>[HAIR3,0]); { const bu=o.u||v3(0,1,0), bf=o.fw||v3(0,0,1), bs=nrm(cross(bu,bf)); for(const sd of [-1,1]){ const bc=add(o.Hd,add(add(mul(bs,sd*7.4),mul(bf,-2.4)),mul(bu,12.4))), el=0; sphereMesh(body,add(bc,mul(bu,-1.1)),2.9,()=>[HAIR3,0]); sphereMesh(body,add(bc,mul(bu,1.1)),2.9,()=>[HAIR3,0]); sphereMesh(body,bc,3.1,()=>[HAIR3,0]); } } /* two buns with elastics */ } else { sphereMesh(body,add(o.Hd,add(mul(o.u,6.2),mul(o.fw,-.6))),8.4,()=>[[.92,.78,.47],0]); } /* undercut: clipped sides, volume on top */
+  
+  const cam=camera(); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
+  gl.uniformMatrix4fv(UN.VP,false,cam.VP); gl.uniformMatrix3fv(UN.VR,false,cam.VR); gl.uniform1f(UN.ghost,0); gl.uniform1f(UN.alpha,1); gl.uniform3f(UN.push,0,0,0);
+  { const G=new Mesh(); for(let i=-5;i<=5;i++){ G.vert(v3(i*20,0,-100),v3(0,1,0),[.17,.2,.26],0); G.vert(v3(i*20,0,100),v3(0,1,0),[.17,.2,.26],0); G.vert(v3(-100,0,i*20),v3(0,1,0),[.17,.2,.26],0); G.vert(v3(100,0,i*20),v3(0,1,0),[.17,.2,.26],0); }
+    for(let i=0;i<G.v.length/10;i++) G.i.push(i); const t=upload(G); gl.drawElements(gl.LINES,G.i.length,t,0); }
+  let t=upload(mach); gl.drawElements(gl.TRIANGLES,mach.i.length,t,0);
+  t=upload(body); gl.drawElements(gl.TRIANGLES,body.i.length,t,0);
+  gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false,false,false,false); gl.uniform3f(UN.push,cam.f.x*12,cam.f.y*12,cam.f.z*12); gl.drawElements(gl.TRIANGLES,body.i.length,t,0); gl.uniform3f(UN.push,0,0,0); gl.colorMask(true,true,true,true);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.GREATER); gl.depthMask(false); gl.uniform1f(UN.ghost,1);
+  gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL,0,255); gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR); gl.drawElements(gl.TRIANGLES,body.i.length,t,0); gl.disable(gl.STENCIL_TEST);
+  gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.uniform1f(UN.ghost,0); gl.disable(gl.BLEND); }
+
+/* ---------- render ---------- */
+function render(){ const o=pose(st.p,st.t), L=loads(o), mxL=Math.max(...Object.values(L)), top=Object.keys(L).sort((a,b)=>L[b]-L[a])[0], vis=k=>k===top?1:.6+.4*L[k]/mxL; // the muscle doing most of the work stands out
+  drawScene(o,vis);
+  let yd=((D(st.yaw)%360)+360)%360; document.getElementById("ang").textContent=Math.round(yd)+"°";
+  document.querySelectorAll("#views button").forEach(b=>{ const t=+b.dataset.y, df=Math.abs(((yd-t+540)%360)-180); b.setAttribute("aria-pressed",df<8); });
+  document.getElementById("dv").textContent=o.t<.35?__T("стопи нижче"):o.t>.65?__T("стопи вище"):__T("стопи посередині");
+  const sum=Object.values(L).reduce((a,b)=>a+b,0);
+  document.getElementById("bars").innerHTML=Object.keys(L).sort((a,b)=>L[b]-L[a]).map(k=>`<div class="bar"><b style="color:${MC[k][1]}">${MC[k][0]}</b><i><u style="width:${Math.round(L[k]/sum*160)}%;background:${MC[k][1]}"></u></i><span style="color:${MC[k][1]}">${Math.round(L[k]/sum*100)}%</span></div>`).join("");
+  document.getElementById("tip").textContent=o.t<.35?__T("Стопи низько на платформі — коліна йдуть уперед, максимум квадрицепса ✓"):o.t>.65?__T("Стопи високо — більше працюють сідниці й біцепс стегна ✓"):__T("Спина притиснута до спинки, коліна за носками — рівномірно квадрицепс і сідниці ✓"); }
+/* ---------- interaction ---------- */
+let raf=0, last=0; const need=()=>{ if(!raf) raf=requestAnimationFrame(loop); };
+function loop(ts){ raf=0; const dt=Math.min(.05,(ts-(last||ts))/1000); last=ts;
+  if(st.play){ st.ph+=dt*.9; st.p=.5-.5*Math.cos(st.ph*Math.PI); document.getElementById("depth").value=Math.round(st.p*100); }
+  if(st.tYaw!=null){ let d=((st.tYaw-st.yaw+Math.PI*3)%(Math.PI*2))-Math.PI; if(Math.abs(d)<.01){ st.yaw=st.tYaw; st.tYaw=null; } else st.yaw+=d*Math.min(1,dt*9); }
+  render(); if(st.play||st.tYaw!=null||drag) need(); else last=0; }
+let drag=null;
+cv.addEventListener("pointerdown",e=>{ drag={x:e.clientX,y:e.clientY,yaw:st.yaw,pitch:st.pitch}; st.tYaw=null; cv.setPointerCapture(e.pointerId); need(); });
+cv.addEventListener("pointermove",e=>{ if(!drag) return; st.yaw=drag.yaw-(e.clientX-drag.x)*.012; st.pitch=cl(drag.pitch+(e.clientY-drag.y)*.006,R(-4),R(40)); need(); });
+const up=()=>{ drag=null; }; cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
+document.getElementById("views").onclick=e=>{ const b=e.target.closest("[data-y]"); if(!b) return; st.tYaw=R(+b.dataset.y); need(); };
+document.getElementById("depth").oninput=e=>{ st.p=e.target.value/100; st.play=false; document.getElementById("play").setAttribute("aria-pressed","false"); document.getElementById("play").textContent=__T("▶ Показати рух"); need(); };
+document.getElementById("style").oninput=e=>{ st.t=e.target.value/100; need(); };
+document.getElementById("play").onclick=e=>{ st.play=!st.play; if(st.play) st.ph=Math.acos(1-2*st.p)/Math.PI; e.target.setAttribute("aria-pressed",st.play); e.target.textContent=st.play?__T("⏸ Зупинити"):__T("▶ Показати рух"); need(); };
+addEventListener("resize",()=>{ size(); need(); });
+size(); st.play=true; st.ph=0; need(); // the movement always plays by itself
+addEventListener("message",e=>{ const d=e.data||{}; if(d.type!=="a3d-set") return; if(d.t!=null&&Math.abs(d.t-st.t)>.001){ st.t=d.t; need(); } });
+</script></body></html>
