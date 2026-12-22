@@ -1,0 +1,28 @@
+.ei {
+  width: 1.08em;
+  height: 1.08em;
+  vertical-align: -.17em;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+  display: inline-block;
+  margin-right: .18em;
+}
+.ei-sp {
+  margin-right: .3em;
+}
+.ei-h {
+  fill: color-mix(in srgb,var(--accent) 22%,transparent);
+}
+.ei-e {
+  width: .95em;
+  height: .95em;
+  opacity: .75;
+  margin: 0 0 0 .1em;
+}
+.seg button .ei,.addex .ei,.cdchips .ei {
+  margin-right: .3em;
+}

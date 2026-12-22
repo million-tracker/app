@@ -1,0 +1,761 @@
+const ia = Q === "uk" ? "uk-UA" : Q === "en" ? "en-GB" : "ru-RU",
+  Ha = [
+    ["uk", "Українська"],
+    ["ru", "Русский"],
+    ["en", "English"],
+  ];
+document.documentElement.lang = Q;
+const se = ht && B.isVersionAtLeast && B.isVersionAtLeast("6.9") ? B.CloudStorage : null,
+  Wn = {},
+  Ta = 2e3,
+  Lt = "@@ch:",
+  Ce = {},
+  Ie = {},
+  xn = (t, e, n) => (e ? t + "__" + e + "_" + n : t + "__" + n),
+  es = t => {
+    const e = t.slice(Lt.length),
+      n = e.indexOf(":");
+    return n < 0 ? { n: +e || 0, g: "" } : { n: +e.slice(0, n) || 0, g: e.slice(n + 1) };
+  },
+  $s = t =>
+    new Promise(e => {
+      let n = 0;
+      const s = i => {
+        n || ((n = 1), e(i));
+      };
+      try {
+        se.getItems(t, (i, l) => s(i ? null : l || {}));
+      } catch {
+        s(null);
+      }
+      setTimeout(() => s(null), 12e3);
+    }),
+  Ut = async t => {
+    if (!t.length) return {};
+    for (let e = 0; e < 4; e++) {
+      const n = await $s(t);
+      if (n) return n;
+      await new Promise(s => setTimeout(s, 600 * (e + 1)));
+    }
+    throw new Error("cloud-read");
+  },
+  xe = {};
+let kt = 0;
+const ns = (t, e) =>
+    new Promise(n => {
+      let s = 0;
+      const i = l => {
+        s || ((s = 1), n(l));
+      };
+      try {
+        se.setItem(t, e, (l, r) => {
+          l ? ((CsWE = String(l).slice(0, 60)), (CsWK = t)) : r === !1 && ((CsWE = "false"), (CsWK = t));
+          i(!l && r !== !1);
+        });
+      } catch (x) {
+        ((CsWE = "throw " + String((x && x.message) || x).slice(0, 40)), (CsWK = t), i(!1));
+      }
+      setTimeout(() => {
+        (s || ((CsWE = "timeout"), (CsWK = t)), i(!1));
+      }, 12e3);
+    }),
+  kn = async (t, e) => {
+    for (let n = 0; n < 3; n++) {
+      if (await ns(t, e)) return !0;
+      await new Promise(s => setTimeout(s, 700 * (n + 1)));
+    }
+    return !1;
+  };
+async function as(t, e, n) {
+  const s = Ce[t] || 0,
+    i = Ie[t] || "",
+    l = () => {
+      for (let r = 0; r < s; r++) se.removeItem(xn(t, i, r), () => {});
+    };
+  if (e.length > Ta) {
+    const r = Math.ceil(e.length / Ta),
+      c = [];
+    for (let h = 0; h < r; h++) c.push(e.slice(h * Ta, (h + 1) * Ta));
+    n.g || (n.g = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 4));
+    const p = n.g,
+      d = [];
+    for (let h = 0; h < r; h++) n.has(h) || d.push(h);
+    let u = !1;
+    for (let h = 0; h < d.length; h += 6) {
+      const m = d.slice(h, h + 6);
+      if (
+        ((await Promise.all(m.map(b => kn(xn(t, p, b), c[b])))).forEach((b, v) => {
+          b ? n.add(m[v]) : (u = !0);
+        }),
+        u)
+      )
+        break;
+    }
+    return u || !(await kn(t, Lt + r + ":" + p)) ? !1 : (l(), (Ce[t] = r), (Ie[t] = p), !0);
+  }
+  return (await kn(t, e)) ? (l(), (Ce[t] = 0), (Ie[t] = ""), !0) : !1;
+}
+function ss(t, e) {
+  const n = xe[t];
+  if (n) return ((n.next = e), (n.dead = 0), n.wait);
+  const s = (xe[t] = { next: null, dead: 0 });
+  return (s.wait = (async () => {
+    let i = e,
+      l = 0,
+      r = (s.r = new Set()),
+      c = !1;
+    for (;;) {
+      CqSn(t, i);
+      const p = await as(t, i, r);
+      if (s.dead) {
+        if (p) {
+          se.removeItem(t, () => {});
+          for (let d = 0; d < (Ce[t] || 0); d++) se.removeItem(xn(t, Ie[t] || "", d), () => {});
+          ((Ce[t] = 0), (Ie[t] = ""));
+        }
+        break;
+      }
+      if (s.next != null) {
+        ((i = s.next), (s.next = null), (l = 0), (r = s.r = new Set()));
+        continue;
+      }
+      if (p) {
+        c = !0;
+        break;
+      }
+      if (++l > 5) {
+        zs(t);
+        break;
+      }
+      await new Promise(d => setTimeout(d, 4e3 * l));
+    }
+    return (delete xe[t], c);
+  })());
+}
+const _a = t => {
+    (xe[t] && ((xe[t].next = null), (xe[t].dead = 1)), se.removeItem(t, () => {}));
+    const e = Ce[t] || 0;
+    for (let n = 0; n < e; n++) se.removeItem(xn(t, Ie[t] || "", n), () => {});
+    ((Ce[t] = 0), (Ie[t] = ""));
+  },
+  he = {},
+  De = {};
+let Vn = null,
+  ee = null;
+const la = () => {
+    const t = {};
+    for (const e in he) (t[he[e]] = t[he[e]] || []).push(e);
+    return ss("pk", JSON.stringify(t));
+  },
+  qe = t => ss("pk_" + t, JSON.stringify(De[t] || {}));
+async function wi(F) {
+  if (!se || ee || o.demo) return;
+  const t = F ? 40 : 250,
+    e = 30,
+    n = {};
+  (o.hist.slice(t).forEach(i => {
+    n["w_" + i.id] = i;
+  }),
+    o.reps.slice(t).forEach(i => {
+      n["r_" + i.id] = i;
+    }));
+  const s = Object.keys(n).filter(i => !(i in he) && !xe[i] && !CqT.has(i));
+  if (!(s.length < (F ? 30 : 60))) {
+    ee = new Set();
+    try {
+      for (let i = 0; i + e <= s.length || (i < s.length && i === 0); i += e) {
+        const l = s.slice(i, i + e),
+          r = Date.now().toString(36) + (i / e).toString(36),
+          c = {};
+        for (const d of l) c[d] = JSON.stringify(n[d]);
+        if (((De[r] = c), !(await qe(r)))) {
+          (delete De[r], _a("pk_" + r));
+          break;
+        }
+        for (const d of l) he[d] = r;
+        if (!(await la())) {
+          for (const d of l) delete he[d];
+          (delete De[r], _a("pk_" + r));
+          break;
+        }
+        let p = !1;
+        for (const d of l) ee.has(d) && ((p = !0), d in Wn ? (c[d] = String(Wn[d])) : (delete c[d], delete he[d]));
+        p && (qe(r), la());
+        for (const d of l) (d in c && (CqB[d] = PlH(c[d])), _a(d));
+        ee.clear();
+      }
+    } catch {}
+    ee = null;
+  }
+} /* 20.12 (coach «Ілонка» vanished): CloudStorage refused every write for days (Telegram keeps ≤1024 keys; orphan chunks of plans/cl were never removed),
+   so each restart loaded the old cloud copy. Now a write that gives up: the reason goes to /errors, orphan chunks are removed (os(1)) and the key is written again. */
+let CsWE = "",
+  CsWT = 0,
+  CsWK = "";
+const CsWF = new Set();
+const CsWB = () => {
+  try {
+    return Date.now() - (+localStorage.getItem("tb_csf") || 0) < 12096e5;
+  } catch {
+    return !1;
+  }
+};
+function zs(k) {
+  k && CsWF.add(k);
+  try {
+    localStorage.setItem("tb_csf", String(Date.now()));
+  } catch {}
+  Date.now() - CsWT > 6e5 && ((CsWT = Date.now()), setTimeout(() => os(1), 500));
+  zs0(CqH(k));
+}
+function zs0(J) {
+  const t = Date.now();
+  if (!(t - kt < 6e4)) {
+    kt = t;
+    try {
+      tt(
+        a(
+          J === !0
+            ? "Сохранено на телефоне. В облако Telegram отправим чуть позже."
+            : "Не удалось сохранить данные. Проверьте интернет и повторите действие.",
+        ),
+      );
+    } catch {}
+  }
+}
+const xo = () => Object.keys(xe).length;
+async function DxC() {
+  const D = {};
+  if (se && se.getKeys) {
+    const ks = await new Promise(r => {
+      try {
+        se.getKeys((e, u) => r(e || !Array.isArray(u) ? [] : u));
+      } catch {
+        r([]);
+      }
+    });
+    await nt.get(["cfg"]);
+    const L = new Set(ks.filter(k => !k.includes("__") && !/^pk(_|$)/.test(k)));
+    for (const k in he) L.add(k);
+    for (const k of CqK()) L.add(k);
+    const A = [...L];
+    for (let i = 0; i < A.length; i += 40) Object.assign(D, await nt.get(A.slice(i, i + 40)));
+  } else
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      k && k.startsWith("tb_") && (D[k.slice(3)] = localStorage.getItem(k));
+    }
+  const O = {};
+  for (const k of Object.keys(D).sort()) {
+    let v = D[k];
+    if (v == null || v === "") continue;
+    try {
+      v = JSON.parse(v);
+    } catch {}
+    O[k] = v;
+  }
+  Array.isArray(O.cl) && (O.cl = O.cl.map(c => (c && typeof c == "object" && c.sh ? { ...c, sh: "•" } : c)));
+  return { app: "Million", v: Hi, at: new Date().toISOString(), lang: Q, coach: !!(typeof Se == "function" && Se()), data: O };
+}
+async function Us(t) {
+  if (!se || !se.getKeys || o.demo) return 0;
+  const n = (
+      await new Promise(p => {
+        try {
+          se.getKeys((d, u) => p(d || !Array.isArray(u) ? [] : u));
+        } catch {
+          p([]);
+        }
+      })
+    ).filter(p => /^plans__/.test(p)),
+    s = {};
+  for (const p of n) {
+    const d = p.slice(7),
+      u = /^(?:([A-Za-z0-9]+)_)?(\d+)$/.exec(d);
+    u && ((s[u[1] || ""] = s[u[1] || ""] || {})[+u[2]] = p);
+  }
+  const i = p => p && typeof p.date == "string" && Array.isArray(p.items) && p.id,
+    l = new Map();
+  for (const p of Object.keys(s)) {
+    const d = Object.keys(s[p])
+        .map(Number)
+        .sort((m, f) => m - f),
+      u = await Ut(d.map(m => s[p][m]));
+    let h = "";
+    for (const m of d) h += u[s[p][m]] || "";
+    for (const m of Ca(h.startsWith("[") ? h : "[" + h, i) || []) l.has(m.id) || l.set(m.id, m);
+  }
+  try {
+    for (const p of Ca(localStorage.getItem("tb_bk_plans"), i) || []) l.has(p.id) || l.set(p.id, p);
+  } catch {}
+  const r = new Set(o.plans.map(p => p.id));
+  let c = 0;
+  for (const p of l.values()) !r.has(p.id) && !(p.done && p.who) && (p.items.forEach(Co), o.plans.push(p), c++);
+  c ? (jt(), A(), tt(a("Восстановлено планов: ") + c)) : t && tt(a("Сохранённых частей списка планов не найдено"));
+  try {
+    localStorage.setItem("tb_prec", "1");
+  } catch {}
+  return c;
+}
+function os(F) {
+  if (!(!se || !se.getKeys || o.demo)) {
+    try {
+      if (!F) {
+        if ((localStorage.getItem("tb_house") || "") >= mt()) F = 3;
+        else localStorage.setItem("tb_house", mt());
+      }
+    } catch {
+      return;
+    }
+    try {
+      se.getKeys(async (t, e) => {
+        if (!(t || !Array.isArray(e)))
+          try {
+            const PC = F === 1 || e.length > 600;
+            const KG = {};
+            for (const c of e) {
+              const d = c.indexOf("__"),
+                g = d > 0 ? c.slice(0, d).replace(/_[A-Za-z0-9-]+$/, "_*") + "~" : c.replace(/_.*$/, "_*");
+              KG[g] = (KG[g] || 0) + 1;
+            }
+            const KS = Object.entries(KG)
+              .sort((x, y) => y[1] - x[1])
+              .slice(0, 5)
+              .map(x => x[0] + x[1])
+              .join(" ");
+            const HH = (await $s(["plans", "cl"])) || {},
+              HG = u => {
+                const t = HH[u];
+                return typeof t !== "string" ? null : t.startsWith(Lt) ? es(t) : { n: 0, g: "" };
+              };
+            const n = q(dt(new Date(), -21)),
+              s = e.filter(c => {
+                const p = /^eatt?_(\d{4}-\d{2}-\d{2})(?:__[A-Za-z0-9_]+)?$/.exec(c);
+                if (p && p[1] < n) return !0;
+                const d = c.indexOf("__");
+                if (d > 0) {
+                  const u = c.slice(0, d),
+                    h = c.slice(d + 2);
+                  if (u in Ce && (!xe[u] || PC)) {
+                    const P2 = u === "plans" || u === "cl",
+                      hg = P2 ? HG(u) : null;
+                    if (P2 && !hg) return !1;
+                    const m = P2 ? hg.g || "" : Ie[u] || "",
+                      f = /^(?:([A-Za-z0-9]+)_)?(\d+)$/.exec(h);
+                    if (
+                      f &&
+                      ((f[1] || "") !== m || +f[2] >= (P2 ? +hg.n || 0 : Ce[u] || 0)) &&
+                      (!P2 || (f[1] || "") !== (Ie[u] || "") || +f[2] >= (Ce[u] || 0)) &&
+                      !(xe[u] && xe[u].r && (f[1] || "") === xe[u].r.g)
+                    )
+                      return !0;
+                  }
+                }
+                return /^[wr]_/.test(c) && c.split("__")[0] in he && !xe[c.split("__")[0]];
+              });
+            /* 21.12 (owner's phone: 1050 keys stayed after the cleanup): chunks whose base key is gone or was not read this session (old days, deleted keys) — base missing → orphan; base present → its meta says which generation is live */ if (
+              PC
+            ) {
+              const B = new Set(e),
+                N = {};
+              for (const c of e) {
+                const d = c.indexOf("__");
+                if (d <= 0) continue;
+                const u = c.slice(0, d);
+                if (u in Ce || xe[u]) continue;
+                if (!B.has(u)) {
+                  s.push(c);
+                  continue;
+                }
+                (N[u] = N[u] || []).push(c);
+              }
+              const U = Object.keys(N);
+              for (let i = 0; i < U.length; i += 40) {
+                const v = await $s(U.slice(i, i + 40));
+                if (!v) break;
+                for (const u of U.slice(i, i + 40)) {
+                  const t = v[u];
+                  if (typeof t !== "string" || xe[u]) continue;
+                  const m = t.startsWith(Lt) ? es(t) : null;
+                  for (const c of N[u]) {
+                    const f = /^(?:([A-Za-z0-9]+)_)?(\d+)$/.exec(c.slice(u.length + 2));
+                    f && (!m || (f[1] || "") !== m.g || +f[2] >= m.n) && !s.includes(c) && s.push(c);
+                  }
+                }
+              }
+            }
+            /* 21.12 (owner: 1050 → 1000 keys, 771 of them plans chunks): removal was fired as dozens of parallel calls and not checked — now in turn, 20 keys a call, each answer awaited (≤15 s), then the keys are counted again for the report */ let RmN = 0;
+            for (let c = 0; c < s.length; c += 20) {
+              const b = s.slice(c, c + 20);
+              await new Promise(w => {
+                let d = 0;
+                const f = v => {
+                    d || ((d = 1), clearTimeout(T), v && (RmN += b.length), w());
+                  },
+                  T = setTimeout(() => f(!1), 15e3);
+                try {
+                  se.removeItems ? se.removeItems(b, x => f(!x)) : (b.forEach(q => se.removeItem(q, () => {})), f(!0));
+                } catch {
+                  f(!1);
+                }
+              });
+            }
+            if (F !== 3 && (F === 1 || e.length > 300)) {
+              const e2 = await new Promise(w => {
+                let d = 0;
+                const T = setTimeout(() => {
+                  d || ((d = 1), w(null));
+                }, 15e3);
+                try {
+                  se.getKeys((x, y) => {
+                    d || ((d = 1), clearTimeout(T), w(x ? null : y));
+                  });
+                } catch {
+                  w(null);
+                }
+              });
+              ErR(
+                (F === 2 ? "cloud-keys" : "cloud-save " + ErC(CsWE || "?", 60)) +
+                  " keys " +
+                  Math.round(e.length / 50) * 50 +
+                  " rm " +
+                  RmN +
+                  "/" +
+                  s.length +
+                  " now " +
+                  (e2 ? e2.length : "?") +
+                  " " +
+                  KS +
+                  " pl " +
+                  o.plans.length +
+                  "/" +
+                  Math.round(String(Wn.plans || "").length / 1e3) +
+                  "k" +
+                  (F === 1 && CsWK ? " k:" + CsWK.replace(/__.*$/, "~").replace(/_[A-Za-z0-9-]+$/, "_*") : ""),
+                "",
+              );
+            }
+            /* 21.12 night (owner: plans~364 after a day of use): a write cut by closing the app leaves its chunks; the daily check skipped plans/cl and ran once a day — now every start sweeps them (F=3: sweep only) */ if (
+              F === 3
+            )
+              return;
+            const i = new Set(o.hist.map(c => "w_" + c.id)),
+              l = new Set(o.reps.map(c => "r_" + c.id)),
+              Pjd = PjR().d,
+              r = e
+                .filter(
+                  c =>
+                    /^[wr]_[A-Za-z0-9_-]+$/.test(c) &&
+                    !c.includes("__") &&
+                    !(c in he) &&
+                    !xe[c] &&
+                    !Pjd[c] &&
+                    !(c[0] === "w" ? i : l).has(c),
+                )
+                .slice(0, 200);
+            if (r.length) {
+              let c = 0,
+                p = 0;
+              for (let d = 0; d < r.length; d += 40) {
+                const u = await nt.get(r.slice(d, d + 40));
+                for (const h of r.slice(d, d + 40)) {
+                  const m = zt(u[h], null);
+                  !m ||
+                    m.id !== h.slice(2) ||
+                    (h[0] === "w"
+                      ? Array.isArray(m.sets) &&
+                        m.s > 0 &&
+                        !o.hist.some(f => f.id === m.id) &&
+                        !(o.act && o.act.id === m.id) &&
+                        (o.hist.push(m), c++)
+                      : Array.isArray(m.e) && !o.reps.some(f => f.id === m.id) && (o.reps.push(m), p++));
+                }
+              }
+              (c && (o.hist.sort((d, u) => u.s - d.s), Ao()), p && (o.reps.sort((d, u) => u.at - d.at), Gs()), (c || p) && A());
+            }
+            wi(e.length > 900);
+            if (F && CsWF.size) {
+              const K = [...CsWF];
+              CsWF.clear();
+              setTimeout(
+                () => {
+                  K.includes("plans") && "plans" in Wn && !CqH("plans") && CqW("plans");
+                  CqL(1);
+                },
+                s.length ? 3e3 : 0,
+              );
+            }
+          } catch {}
+      });
+    } catch {}
+  }
+}
+const nt = {
+    async get(t) {
+      if (!t.length) return {};
+      if (se) {
+        Vn ||
+          (Vn = (async () => {
+            const i = zt((await nt.raw(["pk"])).pk, null);
+            if (i && typeof i == "object") {
+              for (const l in i) if (Array.isArray(i[l])) for (const r of i[l]) he[r] = l;
+            }
+          })());
+        try {
+          await Vn;
+        } catch (i) {
+          throw ((Vn = null), i);
+        }
+        const n = t.filter(i => !(i in he)),
+          s = n.length ? await nt.raw(n) : {};
+        if (n.length !== t.length) {
+          const i = [...new Set(t.filter(l => l in he).map(l => he[l]))].filter(l => !De[l]);
+          for (let l = 0; l < i.length; l += 10) {
+            const r = i.slice(l, l + 10),
+              c = await nt.raw(r.map(p => "pk_" + p));
+            for (const p of r) {
+              const d = zt(c["pk_" + p], null);
+              De[p] = d && typeof d == "object" ? d : {};
+            }
+          }
+          for (const l of t) l in he && (s[l] = (De[he[l]] || {})[l] || "");
+        }
+        for (const l of t) s[l] = CqO(l, s[l]);
+        return s;
+      }
+      const e = {};
+      for (const n of t) {
+        let s = null;
+        try {
+          s = localStorage.getItem("tb_" + n);
+        } catch {}
+        e[n] = s ?? (Wn[n] || "");
+      }
+      return e;
+    },
+    async raw(t) {
+      {
+        const e = await Ut(t),
+          n = [];
+        for (const s of t) {
+          delete CqX[s];
+          const i = e[s];
+          if (typeof i == "string" && i.startsWith(Lt)) {
+            const l = es(i);
+            ((Ce[s] = l.n), (Ie[s] = l.g));
+            for (let r = 0; r < l.n; r++) n.push(xn(s, l.g, r));
+          } else ((Ce[s] = 0), (Ie[s] = ""));
+        }
+        if (n.length) {
+          const s = {};
+          for (let i = 0; i < n.length; i += 50) Object.assign(s, await Ut(n.slice(i, i + 50)));
+          for (const i of t) {
+            const l = Ce[i];
+            if (l && typeof e[i] == "string" && e[i].startsWith(Lt)) {
+              let r = "";
+              for (let c = 0; c < l; c++) {
+                const x = s[xn(i, Ie[i], c)];
+                (x || (CqX[i] = 1), (r += x || ""));
+              }
+              e[i] = r;
+            }
+          }
+        }
+        return e;
+      }
+    },
+    set(t, e) {
+      CkQ(t);
+      if (((Wn[t] = e), (e = String(e)), t === "plans" || t === "cl" || t === "labs"))
+        try {
+          localStorage.setItem("tb_bk_" + t, e);
+        } catch {}
+      if (se) (PjS(t, e), CqS(t, e), CqW(t));
+      else
+        try {
+          localStorage.setItem("tb_" + t, e);
+        } catch {}
+    },
+    del(t) {
+      if ((delete Wn[t], se)) (PjD(t), CqS(t, null), CqW(t));
+      else
+        try {
+          localStorage.removeItem("tb_" + t);
+        } catch {}
+    },
+  },
+  zt = (t, e) => {
+    try {
+      return t ? JSON.parse(t) : e;
+    } catch {
+      return e;
+    }
+  };
+function Ca(t, e) {
+  if (typeof t != "string" || !t) return null;
+  try {
+    const c = JSON.parse(t);
+    return Array.isArray(c) ? c : null;
+  } catch {}
+  const n = [];
+  let s = 0,
+    i = -1,
+    l = !1,
+    r = !1;
+  for (let c = 0; c < t.length; c++) {
+    const p = t[c];
+    if (l) {
+      r ? (r = !1) : p === "\\" ? (r = !0) : p === '"' && (l = !1);
+      continue;
+    }
+    if (p === '"') {
+      l = !0;
+      continue;
+    }
+    if (p === "{") (s === 0 && (i = c), s++);
+    else if (p === "}" && s > 0 && (s--, s === 0 && i >= 0)) {
+      try {
+        const d = JSON.parse(t.slice(i, c + 1));
+        (!e || e(d)) && n.push(d);
+      } catch {}
+      i = -1;
+    }
+  }
+  return n;
+}
+const o = {
+    home: (() => {
+      try {
+        return localStorage.getItem("tb_home") === "coach" ? "coach" : "me";
+      } catch {
+        return "me";
+      }
+    })(),
+    tpHide: (() => {
+      try {
+        return localStorage.getItem("tb_tphide") !== "0";
+      } catch {
+        return !0;
+      }
+    })(),
+    eatT: {},
+    calM: (() => {
+      try {
+        return localStorage.getItem("tb_calm") === "1";
+      } catch {
+        return !1;
+      }
+    })(),
+    mOff: 0,
+    mSel: null,
+    hf: "me",
+    hlim: 30,
+    repHide: (() => {
+      try {
+        return localStorage.getItem("tb_rephide") === "1";
+      } catch {
+        return !1;
+      }
+    })(),
+    lastHide: (() => {
+      try {
+        return localStorage.getItem("tb_lasthide") === "1";
+      } catch {
+        return !1;
+      }
+    })(),
+    pOpen: new Set(),
+    clHide: (() => {
+      try {
+        return localStorage.getItem("tb_clhide") === "1";
+      } catch {
+        return !1;
+      }
+    })(),
+    mp: { me: null, list: [] },
+    msel: "me",
+    mday: 0,
+    eat: [],
+    foods: [],
+    _cp: [],
+    ex: [],
+    hist: [],
+    act: null,
+    demo: !1,
+    tab: "train",
+    openEx: null,
+    sel: null,
+    weekOff: 0,
+    day: null,
+    bw: 0,
+    met: 5,
+    unit: "kg",
+    plans: [],
+    pe: null,
+    seen: [],
+    reps: [],
+    draft: {},
+    restSec: 90,
+    rest: { hidden: 0, buzz: 0 },
+    confirm: null,
+  },
+  w = t => document.querySelector(t),
+  y = t => String(t).replace(/[&<>"']/g, e => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[e]);
+function at(t) {
+  t = Math.round(t * 100) / 100;
+  const e = t < 0,
+    [n, s] = String(Math.abs(t)).split(".");
+  return (e ? "−" : "") + n.replace(/\B(?=(\d{3})+(?!\d))/g, Q === "en" ? "," : " ") + (s ? (Q === "en" ? "." : ",") + s : "");
+}
+const tn = (t, e) => (e <= 1 ? t : t * (1 + e / 30)),
+  Gt = 2.20462262,
+  Yn = "set_tracker_bot",
+  is = "train",
+  Ot = "https://million-api.n82g5g7rzd.workers.dev";
+let Yt = null;
+const Kt = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("tb_exu") || "{}");
+    } catch {
+      return {};
+    }
+  })(),
+  Kx = t => null,
+  Xt = t => null,
+  IuP = t => null,
+  HU = (w, t) => null,
+  dn = (t, e) => {
+    const n = Yt;
+    Yt = Xt(t);
+    try {
+      return e();
+    } finally {
+      Yt = n;
+    }
+  },
+  qt = () => !1;
+function ko(t) {
+  try {
+    const e = new Set();
+    for (const n of o.plans) {
+      if (n.done || !n.who || !(n.sid || n.wsid) || !n.items.some(i => i.x === t)) continue;
+      const s = n.sid || "w" + n.wsid;
+      e.has(s) || (e.add(s), typeof Qs == "function" && Qs(n, 1));
+    }
+  } catch {}
+}
+function Mo(t, e) {
+  const n = o.ex && o.ex[t];
+  if (n) {
+    if (e === "lb") {
+      if (Kt[n] === "lb") return;
+      Kt[n] = "lb";
+    } else {
+      if (!Kt[n] || (o.unit || "kg") !== "kg") return;
+      delete Kt[n];
+    }
+    try {
+      localStorage.setItem("tb_exu", JSON.stringify(Kt));
+    } catch {}
+  }
+}

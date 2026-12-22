@@ -1,6 +1,7 @@
 # Автотесты Million (Playwright)
 
 Запускаются на каждый PR (`.github/workflows/e2e.yml`, Actions → Tests) и вручную: Actions → Tests → Run workflow.
+Тесты работают с собранным `index.html`: после правки в `src/` сначала `node tools/build/build.js` (`tools/build/README.md`).
 Не публикуются на сайт: папка `tools/` исключена в `pages.yml`.
 
 ## Что проверяется

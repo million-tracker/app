@@ -1,0 +1,16 @@
+{
+  "name": "million-build",
+  "private": true,
+  "description": "Builds index.html from src/ (see README.md)",
+  "scripts": {
+    "build": "node build.js",
+    "check": "node build.js --check",
+    "format": "node format.js"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "postcss": "8.5.35",
+    "prettier": "3.10.3",
+    "terser": "5.51.4"
+  }
+}

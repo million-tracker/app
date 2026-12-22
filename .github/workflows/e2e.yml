@@ -1,6 +1,7 @@
 name: Tests
 
 # Playwright tests on every pull request (and by hand from Actions → Tests → Run workflow).
+#  - build: index.html is exactly what src/ gives (tools/build/README.md); no function is declared twice, no file of src/ is forgotten
 #  - e2e: scenarios in tools/e2e/specs (program generator in every variant, own workout, coach → client, «Аналізи»)
 #  - audit: tools/button-audit.js clicks every button of every tab in uk / ru / en, own and coach mode (+ uk on the dirty data fixture); fails on any JS error
 # Everything runs against the index.html of the pull request; the app's server is replaced by an in-memory stand-in,
@@ -17,6 +18,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: tools/build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/build/package-lock.json
+      - run: npm ci
+      - run: node build.js --check
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 35
