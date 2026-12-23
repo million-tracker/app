@@ -139,7 +139,7 @@ async function JPsy(P) {
       N0 = () => (P || o.plans).filter(p => JPl(p) && !p.done && (!p.pg.v || p.pg.h !== JPh(p) || JPdd(p)));
     N0().some(FDt) && (await JCsy());
     const fr = (JCsy._ok || 0) >= t0,
-      D = N0().filter(p => fr || !FDt(p)),
+      D = N0().filter(p => (fr && !JCur.has(p.pg.i)) || !FDt(p)),
       G0 = {};
     D.forEach(p => (G0[p.pg.i] = G0[p.pg.i] || []).push(p));
     for (const [id, A0] of Object.entries(G0))
@@ -323,8 +323,10 @@ function JPr(on) {
    also for workouts that only the journal knows (no sid / wsid). A move is taken only while it is the date the client sees (her change is later than the coach's on the server: k.n[0] > c.n[0],
       or a later coach version this phone has lost) and, when the coach's own date is still unsent (JPdd), later than his change (cmv / chg / auto); done → st "done" (as the coach's own ✓) when the coach marked nothing; hide → nothing (as a delete by the client today).
    One rule with the snapshot: a workout whose client moves the journal holds (JCk) takes no pm; while the journal's first answer of the session is on its way, pm waits for linked plans (JCpm) and is applied again after it.
-   SrvC skips a linked plan whose date on the server is the client's (JCkd); the coach's own lost dates still come back by its card. Done → also the label «Выполнено» (PRw). State in memory only (JCs {id: {n, r: {w: row}}}); off / old server / no network → JPq, everything as before through pm. Nothing new on screen. */
+   SrvC skips a linked plan whose date on the server is the client's (JCkd); the coach's own lost dates still come back by its card. Done → also the label «Выполнено» (PRw). State in memory only (JCs {id: {n, r: {w: row}}}); read in portions (JCsy, 23.12); off / old server / no network → JPq, everything as before through pm. Nothing new on screen. */
 const JCs = {},
+  /* programs that changed (or were never read) and still wait for their turn (JCsy reads in portions): no forced date (JPsy), no older pm (JCpm) until they are read */
+  JCur = new Set(),
   JCr = p => {
     if (!JPl(p) || JPoff === 1 / 0 || !JCsy._ok || Date.now() - JCsy._ok > 6e5) return null;
     const g = JCs[p.pg.i];
@@ -339,7 +341,8 @@ const JCs = {},
     const r = JCr(p);
     return JCk(p) && r.d === r.k.d;
   },
-  JCpm = p => JPl(p) && JPoff !== 1 / 0 && (!!JCsy._b || (!!Ot && !!ht && JPoff === 0 && !JCsy._t) || JCk(p));
+  JCpm = p =>
+    JPl(p) && JPoff !== 1 / 0 && (!!JCsy._b || (!!Ot && !!ht && JPoff === 0 && (!JCsy._t || (JCur.has(p.pg.i) && !JCs[p.pg.i]))) || JCk(p));
 /* the coach's own move lost by this phone (an older copy of the plans was opened) after a comment from that copy went to the server (pg.v ≥ c.n): the link in /api/mplan has the old date again, so the card «Newer dates on the server» (SrvC) cannot help.
    The journal still has his date and the client sees it → it comes back and goes to the link too (chg → ChgR). Before such a comment (c.n > pg.v) nothing is done here: the card asks him */
 function JCown(p, x) {
@@ -439,21 +442,54 @@ async function JCsy() {
       const r = await JPq("/api/pg/list", {});
       if (!r || !Array.isArray(r.list)) return;
       ok = 1;
-      const ids = new Set(P.map(p => p.pg.i));
-      for (const h of r.list) {
-        if (!h || h.me !== "c" || !ids.has(h.id)) continue;
-        const g = JCs[h.id];
-        if (g && g.n >= +h.n) continue;
+      /* 23.12: in portions, ≤30 get in any 62 s (server: 60 requests a minute for everything this person does), the rest by a timer. First: his own move waits for the answer (JPsy, force), then programs with workouts ahead, then the newest */
+      const ids = new Set(P.map(p => p.pg.i)),
+        now = Date.now(),
+        dy = q(new Date()),
+        rk = {},
+        N = new Map(),
+        X = JCsy._x || (JCsy._x = new Set()),
+        LA = JCsy._u || (JCsy._u = {});
+      P.forEach(p => {
+        const u = !p.done && p.st !== "done",
+          k = u && p.pg.v && p.pg.d && p.cmv && JPdd(p) ? 3 : u && p.date >= dy ? 2 : u ? 1 : 0;
+        rk[p.pg.i] = Math.max(rk[p.pg.i] || 0, k);
+      });
+      r.list.forEach(h => h && h.me === "c" && ids.has(h.id) && N.set(h.id, +h.n || 0));
+      /* read before, not in the cut list, nothing of his waits for it: asked last, in turn */
+      const old = i => !!JCs[i] && !N.has(i) && rk[i] < 3,
+        L = [...N.keys()].filter(i => !(JCs[i] && JCs[i].n >= N.get(i)));
+      /* the server cut the list (≤100 as the coach; an old server: 100 together): a program with unfinished workouts that is missing there is asked for by its id: once, then ≤10 at a sync in turn; 400 / 403 = gone, not asked again */
+      if (r.more ? r.more.c : r.list.length >= 100) {
+        const Z = [...ids].filter(i => !N.has(i) && !X.has(i) && rk[i]);
+        L.push(
+          ...Z.filter(i => !old(i)),
+          ...Z.filter(old)
+            .sort((a, b) => (LA[a] || 0) - (LA[b] || 0))
+            .slice(0, 10),
+        );
+      }
+      const ix = new Map(L.map((i, j) => [i, j]));
+      L.sort((a, b) => old(a) - old(b) || rk[b] - rk[a] || ix.get(a) - ix.get(b));
+      JCur.clear();
+      L.forEach(i => old(i) || JCur.add(i));
+      const GT = (JCsy._g = (JCsy._g || []).filter(t => now - t < 62e3));
+      for (const id of L) {
+        if (!ok || GT.length >= 30) break;
+        const g = JCs[id];
         let since = g ? g.n : 0,
           n1 = since,
           W = null;
         const EV = [];
+        LA[id] = Date.now();
         for (let t = 0; t < 5; t++) {
-          const q = await JPq("/api/pg/get", g || t ? { id: h.id, since } : { id: h.id });
+          GT.push(Date.now());
+          const q = await JPq("/api/pg/get", g || t ? { id, since } : { id });
           if (!q) {
             ok = 0;
             break;
           }
+          q.err && X.add(id);
           if (q.err || q.same || !Array.isArray(q.w)) break;
           W = q.w;
           const ev = Array.isArray(q.ev) ? q.ev : [];
@@ -462,18 +498,25 @@ async function JCsy() {
           n1 = q.more ? since : Math.max(since, +(q.pg && q.pg.n) || 0);
           if (!q.more) break;
         }
+        ok && JCur.delete(id);
         if (!W) continue;
         const R = {};
         W.forEach(x => {
           x && typeof x.w == "string" && (R[x.w] = x);
         });
-        JCs[h.id] = { n: n1, r: R };
-        const a0 = JCap(h.id, R, EV);
+        JCs[id] = { n: n1, r: R };
+        const a0 = JCap(id, R, EV);
         a0.ch && (ch = 1);
         MV.push(...a0.M);
       }
     } finally {
       ((JCsy._b = 0), (JCsy._t = 1), ok && (JCsy._ok = Date.now()));
+      JCur.size &&
+        !JCsy._c &&
+        (JCsy._c = setTimeout(() => {
+          JCsy._c = 0;
+          JCsy().catch(ErB);
+        }, 63e3));
       let pm = 0;
       for (const who of [...new Set(P.map(p => String(p.who)))]) {
         const s = me(who);
@@ -520,6 +563,19 @@ const JKng = () => {
       L.push([i, Date.now()]);
       localStorage.setItem("tb_pgn", JSON.stringify(L.slice(-60)));
     } catch {}
+  },
+  /* 23.12: before app #375 a program missing in the server's cut list was taken for «gone» (link dropped, tb_pgn). A copy of a coach's workout without a link and a program in tb_pgn → the list is asked once (tb_pgh);
+     the programs of the list are mine: out of tb_pgn, read again, JKap links their copies */
+  JKhl = () => {
+    try {
+      return (
+        !localStorage.getItem("tb_pgh") &&
+        !!JKng().length &&
+        o.plans.some(p => p.who == null && p.cpid && !p.pgk && !p.done && p.st !== "done")
+      );
+    } catch {
+      return !1;
+    }
   },
   JKat = s => {
     const m = /^([A-Za-z0-9]{12})\.([A-Za-z0-9]{4,24})$/.exec(String(s || ""));
@@ -786,7 +842,7 @@ async function JKsy() {
   }
   if (!Ot || !ht || JPoff > Date.now() || !Array.isArray(o.plans)) return;
   const own = () => o.plans.filter(p => p.who == null && p.pgk);
-  if (!own().length && !JKqg().length) return;
+  if (!own().length && !JKqg().length && !JKhl()) return;
   JKsy._b = 1;
   JKsy._p = new Promise(f => (JKsy._f = f));
   const S = JKsg(),
@@ -824,6 +880,8 @@ async function JKsy() {
     L.list.forEach(x => {
       x && x.me === "k" && /^[A-Za-z0-9]{12}$/.test(String(x.id)) && (M[x.id] = x);
     });
+    const NB = JKng().filter(x => M[x[0]]);
+    NB.forEach(x => S[x[0]] && (S[x[0]].n = 0));
     const R = {},
       U = new Set(),
       LV = new Set([
@@ -831,6 +889,7 @@ async function JKsy() {
           .filter(p => p.pgk.s && !p.done && p.st !== "done")
           .map(p => p.pgk.i),
         ...q0.map(x => x[0]),
+        ...NB.map(x => x[0]),
       ]);
     let gn = 25,
       cut = 0;
@@ -917,6 +976,10 @@ async function JKsy() {
     const DM = [];
     T.ur = new Set([...U, ...CW, ...IDS.filter(id => !R[id] && (+M[id].n || 0) > ((S[id] && S[id].n) || 0))]);
     for (const id of IDS) R[id] && S[id] && (JKap(id, R[id], S[id], BW, DM, T), (S[id].n = +(R[id].pg && R[id].pg.n) || +M[id].n || 0));
+    try {
+      NB.some(x => R[x[0]]) && localStorage.setItem("tb_pgn", JSON.stringify(JKng().filter(x => !(M[x[0]] && R[x[0]]))));
+      more || cut || U.size || (JKhl() && localStorage.setItem("tb_pgh", "1"));
+    } catch {}
     /* a copy whose date differs from the server's without a move of hers (a lost save, a date set by the old way): the server's date */ own().forEach(
       p => {
         const g = p.pgk;
