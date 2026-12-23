@@ -764,7 +764,9 @@ function JKfx(DM, T) {
   }
   const now = Date.now();
   for (const [p, d, fc] of DM) {
-    p.pgk && (p.pgk.t = now);
+    p.pgk &&
+      ((p.pgk.t = now),
+      /* w = the coach's date waits (also after a restart, also for a copy without rcv) */ WT.has(p) ? (p.pgk.w = 1) : delete p.pgk.w);
     if (NW.has(p)) {
       (delete p.cfd, (p.date = d), (p.upd = now), fc && T.mv.push(d));
     } else WT.has(p) || (p.cfd !== d && ((p.cfd = d), T.cf.push([d, p.date])));
@@ -913,7 +915,7 @@ async function JKsy() {
     Q1.some(x => x[2] === "show" && BW[x[1]] && BW[x[1]] !== x[0]) &&
       JKqs(Q1.map(x => (x[2] === "show" && BW[x[1]] ? [BW[x[1]], x[1], x[2], BW[x[1]] === x[0] ? x[3] : 0, x[4], x[5]] : x)));
     const DM = [];
-    T.ur = new Set([...U, ...IDS.filter(id => !R[id] && (+M[id].n || 0) > ((S[id] && S[id].n) || 0))]);
+    T.ur = new Set([...U, ...CW, ...IDS.filter(id => !R[id] && (+M[id].n || 0) > ((S[id] && S[id].n) || 0))]);
     for (const id of IDS) R[id] && S[id] && (JKap(id, R[id], S[id], BW, DM, T), (S[id].n = +(R[id].pg && R[id].pg.n) || +M[id].n || 0));
     /* a copy whose date differs from the server's without a move of hers (a lost save, a date set by the old way): the server's date */ own().forEach(
       p => {
@@ -922,7 +924,7 @@ async function JKsy() {
           M[g.i] &&
           g.dv != null &&
           g.d &&
-          p.rcv > 0 &&
+          (p.rcv > 0 || g.w) &&
           p.date !== g.d &&
           !((+p.mv || 0) > (g.t || 0)) &&
           !p.done &&

@@ -116,9 +116,9 @@ for (const old of [1, 0]) T('a list cut by the server (' + (old ? 'old: 100 toge
   await expect.poll(async () => (await cop(m)).length, { timeout: 20000 }).toBe(0);
 });
 // a client's phone with n programs of one workout each (day i from Monday), without a coach phone
-async function many(phone, api, n, s = 1, two = 0) {
+async function many(phone, api, n, s = 1, two = 0, rcv = 1) {
   const day = i => add(MON, i), id = i => 'N' + String(i).padStart(11, '0'), now = Date.now();
-  const P = Array.from({ length: n }, (_, i) => ({ id: 'k' + i, date: day(i), name: 'T' + i, items: [{ x: 0, s: [[20, 10]] }], cpid: 'w' + i, rcv: now - 9e5, pgk: { i: id(i), k: 'Kkkkkkkk', s, ...(s ? { v: 1, dv: 1, bv: 1, d: day(i), t: now - 9e5 } : {}) } }));
+  const P = Array.from({ length: n }, (_, i) => ({ id: 'k' + i, date: day(i), name: 'T' + i, items: [{ x: 0, s: [[20, 10]] }], cpid: 'w' + i, ...(rcv ? { rcv: now - 9e5 } : {}), pgk: { i: id(i), k: 'Kkkkkkkk', s, ...(s ? { v: 1, dv: 1, bv: 1, d: day(i), t: now - 9e5 } : {}) } }));
   two && P.push({ ...P[n - 1], id: 'k' + n, cpid: 'w' + n, date: day(n), name: 'T' + n }); // a second workout of the last program
   const m = await phone({ first: 'Максим', ls: { 'cs:plans': JSON.stringify(P), tb_pgs: JSON.stringify(s ? Object.fromEntries(P.map((p, i) => [id(i), { n: 1, ws: ['w' + i], dn: [], gx: [], nw: {} }])) : {}) } });
   const at = Math.floor(now / 1000) - 5000, b = JSON.stringify({ n: 'T', i: [['Присідання', [[20, 10]]]] });
@@ -127,15 +127,23 @@ async function many(phone, api, n, s = 1, two = 0) {
   two && g(n - 1).w.set('w' + n, { w: 'w' + n, d: day(n), b, x: 0, v: 1, o: 1 });
   return { m, day, id, g, set: (i, d) => { const G = g(i), r = G.w.get('w' + i), t = G.at, n = (G.n++, G.n); r.cbn ??= r.v; r.d = d; r.v = r.cdn = n; G.ev.push({ n, w: 'w' + i, by: 'c', op: 'set', d: { d }, at: t }); }, date: async i => ((await plans(m)).find(p => p.cpid === 'w' + i) || {}).date };
 }
-test('two workouts of two programs change places, only the first program was read: no false message, both dates at the next sync', async ({ phone, api }) => {
-  const { m, day, set, date, id } = await many(phone, api, 2);
+for (const rcv of [1, 0]) test('two workouts of two programs change places, only the first program was read: no false message, both dates at the next sync' + (rcv ? '' : ' (copies from before 08.12, app restarted)'), async ({ phone, api }) => {
+  const { m, day, set, date, id } = await many(phone, api, 2, 1, 0, rcv);
   set(0, day(1)); set(1, day(0));
   const h0 = api.handle; let bad = 0; api.handle = (p, b, u) => p === '/api/pg/get' && b.id === id(1) ? (bad++, [503, { error: 'busy' }]) : h0(p, b, u);
   await m.open(); await expect.poll(() => bad, { timeout: 20000 }).toBe(1); await m.waitForTimeout(1000);
   expect(await m.txt('body')).not.toMatch(/уже є свій план/);
   expect((await plans(m)).some(p => p.cfd), 'no conflict mark').toBe(false);
-  api.handle = h0; await sync(m);
+  api.handle = h0; if (rcv) await sync(m); else await m.open();
   await expect.poll(async () => [await date(0), await date(1)], { timeout: 15000 }).toEqual([day(1), day(0)]);
+  expect(m.errs).toEqual([]);
+});
+test('12 new programs: a coach move onto the day of a program not claimed yet gives no false message', async ({ phone, api }) => {
+  const { m, day, set, date } = await many(phone, api, 12, 0);
+  set(0, day(11)); set(11, day(30));
+  await m.open(); await expect.poll(async () => (await cop(m)).filter(p => p.pgk.s).length, { timeout: 20000 }).toBe(10); await m.waitForTimeout(1000);
+  expect(await m.txt('body')).not.toMatch(/уже є свій план/); expect((await plans(m)).some(p => p.cfd)).toBe(false);
+  await expect.poll(async () => { await sync(m); return [await date(0), await date(11)]; }, { timeout: 20000, intervals: [2500] }).toEqual([day(11), day(30)]);
   expect(m.errs).toEqual([]);
 });
 test('125 programs, the server lists 100: a change inside and outside the list arrives', async ({ phone, api }) => {
