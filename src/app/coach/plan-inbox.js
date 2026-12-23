@@ -402,7 +402,7 @@ function RcOwn(code) {
   return !!code && o.plans.some(p => p.who && LkA(p).includes(code));
 }
 /* accept a coach plan/week without a screen: the same rules as «Додати» (RcD replaces the coach's earlier program, ec, isolation); ui = it came from a link the user just opened */
-function RcAuto(k, t, ui) {
+function RcAuto(k, t, ui, bk) {
   const L0 = k === "w" ? t.list : [t.o];
   if (!L0 || !L0.length) return null;
   t.sid && RlkA(t.sid, t.at);
@@ -456,6 +456,8 @@ function RcAuto(k, t, ui) {
     setTimeout(() => {
       nc(!0).catch(ErB);
     }, 1500));
+  /* deleted before and in the calendar again (bk = «Put them back») → the journal must not hide them any more */
+  JKshow(P.filter(p => bk || (p.cpid && RDL.some(z => z[1] === String(p.cpid)))));
   P.some(p => p.pgk && !p.pgk.s) &&
     setTimeout(() => {
       JKsy().catch(ErB);
