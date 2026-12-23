@@ -469,7 +469,7 @@ const G = {
     if (!R) return;
     const rc = R.t.sid ? (R.k === "w" ? "w" : "s") + R.t.sid : "",
       ids = (R.k === "w" ? R.t.list : [R.t.o]).map(d => String(d.id || ""));
-    ((RDL = RDL.filter(x => !(x[0] === rc && ids.includes(x[1])))), RdSv(), (o._rdR = null), W(), RcAuto(R.k, R.t, 1));
+    ((RDL = RDL.filter(x => !(x[0] === rc && ids.includes(x[1])))), RdSv(), (o._rdR = null), W(), RcAuto(R.k, R.t, 1, 1));
   },
   racc() {
     const t = o._recv;
