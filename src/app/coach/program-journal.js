@@ -741,30 +741,33 @@ function JKbd(p, it, T) {
 }
 /* dates and removals: a coach move onto a day with another plan of the client waits (cfd, as in nc); a day freed by a workout of the same answer is free */
 function JKfx(DM, T) {
-  const NW = new Map(DM.map(([p, d]) => [p, d]));
+  const NW = new Map(DM.map(([p, d]) => [p, d])),
+    /* 23.12: the day is taken only by a copy of a program that changed and is not read yet (T.ur): that copy may move away too → no cfd and no message, the date is taken at a later sync (JKsy: p.date ≠ g.d) */ WT =
+      new Set(),
+    ur = c => !!(WT.has(c) || (T.ur && c.pgk && T.ur.has(c.pgk.i)));
   for (let ch = 1, g = 0; ch && g < 9; g++) {
     ch = 0;
-    for (const [p, d, fc] of DM)
-      fc &&
-        NW.has(p) &&
-        o.plans.some(
-          c =>
-            c !== p &&
-            c.who == null &&
-            !c.done &&
-            c.st !== "done" &&
-            !/^pdemo/.test(String(c.id)) &&
-            !T.rm.some(r => r[0] === c) &&
-            (NW.has(c) ? NW.get(c) : c.date) === d,
-        ) &&
-        (NW.delete(p), (ch = 1));
+    for (const [p, d, fc] of DM) {
+      if (!fc || !NW.has(p)) continue;
+      const B = o.plans.filter(
+        c =>
+          c !== p &&
+          c.who == null &&
+          !c.done &&
+          c.st !== "done" &&
+          !/^pdemo/.test(String(c.id)) &&
+          !T.rm.some(r => r[0] === c) &&
+          (NW.has(c) ? NW.get(c) : c.date) === d,
+      );
+      B.length && (NW.delete(p), B.every(ur) && WT.add(p), (ch = 1));
+    }
   }
   const now = Date.now();
   for (const [p, d, fc] of DM) {
     p.pgk && (p.pgk.t = now);
     if (NW.has(p)) {
       (delete p.cfd, (p.date = d), (p.upd = now), fc && T.mv.push(d));
-    } else p.cfd !== d && ((p.cfd = d), T.cf.push([d, p.date]));
+    } else WT.has(p) || (p.cfd !== d && ((p.cfd = d), T.cf.push([d, p.date])));
   }
   DM.length = 0;
   if (T.rm.length) {
@@ -833,12 +836,11 @@ async function JKsy() {
     if (L.more ? L.more.k : L.list.length >= 100) {
       own().forEach(p => p.pgk.s && !M[p.pgk.i] && U.add(p.pgk.i));
       q0.forEach(x => M[x[0]] || U.add(x[0]));
-      for (const id of [...U].sort((a, b) => LV.has(b) - LV.has(a))) {
-        if (gn < 1) {
-          more = 1;
-          break;
-        }
+      /* ≤10 at a sync, the longest not asked first: the programs of the list keep their share of the requests */
+      const LA = JKsy._u || (JKsy._u = {});
+      for (const id of [...U].sort((a, b) => (LA[a] || 0) - (LA[b] || 0)).slice(0, 10)) {
         gn--;
+        LA[id] = Date.now();
         const n = S[id] && !Object.keys(S[id].nw).length ? S[id].n : 0,
           r = await JPq("/api/pg/get", n ? { id, since: n } : { id });
         if (!r) {
@@ -853,7 +855,13 @@ async function JKsy() {
       p.pgk.s && !M[p.pgk.i] && !U.has(p.pgk.i) && (JKnA(p.pgk.i), delete p.pgk, (T.ch = 1));
     });
     Object.keys(S).forEach(id => M[id] || U.has(id) || delete S[id]);
-    q0.forEach(x => M[x[0]] || U.has(x[0]) || qd.add(x[4]));
+    /* a delete in a program whose claim still waits (more than 10 new programs) waits too */
+    const CW = new Set(
+      own()
+        .filter(p => !p.pgk.s)
+        .map(p => p.pgk.i),
+    );
+    q0.forEach(x => M[x[0]] || U.has(x[0]) || CW.has(x[0]) || qd.add(x[4]));
     /* every program of mine as the client: a program the coach made twice (put timed out) also holds copies of mine */
     const IDS = Object.keys(M).sort((a, b) => LV.has(b) - LV.has(a) || (+M[b].at || 0) - (+M[a].at || 0));
     for (const id of IDS) {
@@ -905,6 +913,7 @@ async function JKsy() {
     Q1.some(x => x[2] === "show" && BW[x[1]] && BW[x[1]] !== x[0]) &&
       JKqs(Q1.map(x => (x[2] === "show" && BW[x[1]] ? [BW[x[1]], x[1], x[2], BW[x[1]] === x[0] ? x[3] : 0, x[4], x[5]] : x)));
     const DM = [];
+    T.ur = new Set([...U, ...IDS.filter(id => !R[id] && (+M[id].n || 0) > ((S[id] && S[id].n) || 0))]);
     for (const id of IDS) R[id] && S[id] && (JKap(id, R[id], S[id], BW, DM, T), (S[id].n = +(R[id].pg && R[id].pg.n) || +M[id].n || 0));
     /* a copy whose date differs from the server's without a move of hers (a lost save, a date set by the old way): the server's date */ own().forEach(
       p => {

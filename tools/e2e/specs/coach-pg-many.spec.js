@@ -1,6 +1,7 @@
 // 23.12 (owner: «Обмеження синхронізації десятьма програмами»): the client's phone reads every changed program, not only the 10 with the most changes (JKsy in program-journal.js).
 // Checks: 11 programs, the newest has the fewest changes: coach move → client, client move / delete / finished workout → server; 71 programs under the server limit of 60 requests a minute:
-// the calendar's program first, no 429, the rest in the next passes, a break in the middle keeps what was read; a list cut by the server (old and new) is not «the program is gone». No page errors.
+// the calendar's program first, no 429, the rest in the next passes, a break in the middle keeps what was read; a list cut by the server (old and new) is not «the program is gone».
+// QA: two swapped dates when only one program was read: no «you already have your own plan» message; more missing programs than one sync asks for; a delete in a program that is not claimed yet. No page errors.
 const { test, expect } = require('../fixtures');
 const H = require('../helpers');
 const plans = p => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('tb_bk_plans') || '[]'); } catch { return []; } });
@@ -113,4 +114,46 @@ for (const old of [1, 0]) T('a list cut by the server (' + (old ? 'old: 100 toge
   // really taken away → the link goes, as before
   g.client = 'other'; await sync(m);
   await expect.poll(async () => (await cop(m)).length, { timeout: 20000 }).toBe(0);
+});
+// a client's phone with n programs of one workout each (day i from Monday), without a coach phone
+async function many(phone, api, n, s = 1, two = 0) {
+  const day = i => add(MON, i), id = i => 'N' + String(i).padStart(11, '0'), now = Date.now();
+  const P = Array.from({ length: n }, (_, i) => ({ id: 'k' + i, date: day(i), name: 'T' + i, items: [{ x: 0, s: [[20, 10]] }], cpid: 'w' + i, rcv: now - 9e5, pgk: { i: id(i), k: 'Kkkkkkkk', s, ...(s ? { v: 1, dv: 1, bv: 1, d: day(i), t: now - 9e5 } : {}) } }));
+  two && P.push({ ...P[n - 1], id: 'k' + n, cpid: 'w' + n, date: day(n), name: 'T' + n }); // a second workout of the last program
+  const m = await phone({ first: 'Максим', ls: { 'cs:plans': JSON.stringify(P), tb_pgs: JSON.stringify(s ? Object.fromEntries(P.map((p, i) => [id(i), { n: 1, ws: ['w' + i], dn: [], gx: [], nw: {} }])) : {}) } });
+  const at = Math.floor(now / 1000) - 5000, b = JSON.stringify({ n: 'T', i: [['Присідання', [[20, 10]]]] });
+  for (let i = 0; i < n; i++) api.pg.set(id(i), { id: id(i), coach: 'c1', client: s ? m.uid : null, nm: 'p', cn: 'Андрій', ck: 'Kkkkkkkk', n: 1, at: at - i, w: new Map([['w' + i, { w: 'w' + i, d: day(i), b, x: 0, v: 1, o: 0 }]]), ev: [], q: new Map() });
+  const g = i => api.pg.get(id(i));
+  two && g(n - 1).w.set('w' + n, { w: 'w' + n, d: day(n), b, x: 0, v: 1, o: 1 });
+  return { m, day, id, g, set: (i, d) => { const G = g(i), r = G.w.get('w' + i), t = G.at, n = (G.n++, G.n); r.cbn ??= r.v; r.d = d; r.v = r.cdn = n; G.ev.push({ n, w: 'w' + i, by: 'c', op: 'set', d: { d }, at: t }); }, date: async i => ((await plans(m)).find(p => p.cpid === 'w' + i) || {}).date };
+}
+test('two workouts of two programs change places, only the first program was read: no false message, both dates at the next sync', async ({ phone, api }) => {
+  const { m, day, set, date, id } = await many(phone, api, 2);
+  set(0, day(1)); set(1, day(0));
+  const h0 = api.handle; let bad = 0; api.handle = (p, b, u) => p === '/api/pg/get' && b.id === id(1) ? (bad++, [503, { error: 'busy' }]) : h0(p, b, u);
+  await m.open(); await expect.poll(() => bad, { timeout: 20000 }).toBe(1); await m.waitForTimeout(1000);
+  expect(await m.txt('body')).not.toMatch(/уже є свій план/);
+  expect((await plans(m)).some(p => p.cfd), 'no conflict mark').toBe(false);
+  api.handle = h0; await sync(m);
+  await expect.poll(async () => [await date(0), await date(1)], { timeout: 15000 }).toEqual([day(1), day(0)]);
+  expect(m.errs).toEqual([]);
+});
+test('125 programs, the server lists 100: a change inside and outside the list arrives', async ({ phone, api }) => {
+  test.setTimeout(200000);
+  const { m, day, set, date } = await many(phone, api, 125);
+  set(3, day(200)); set(124, day(201));
+  const lim = limit(api, m.uid);
+  await m.open(); await expect.poll(() => date(3), { timeout: 20000 }).toBe(day(200));
+  for (let i = 0; i < 2; i++) { await m.waitForTimeout(3000); await sync(m); }
+  await expect.poll(() => date(124), { timeout: 15000 }).toBe(day(201));
+  expect((await cop(m)).length, 'no link lost').toBe(125);
+  expect(lim.bad).toBe(0); expect(m.errs).toEqual([]);
+});
+test('22 new programs: a delete in one that is not claimed yet reaches the server', async ({ phone, api }) => {
+  const { m, g } = await many(phone, api, 22, 0, 1), cl = async () => (await cop(m)).filter(p => p.pgk.s).length;
+  await m.open(); await expect.poll(cl, { timeout: 20000 }).toBe(10);
+  await del(m, 'k22');
+  for (const n of [20, 22]) { await expect.poll(async () => { await sync(m); return cl(); }, { timeout: 20000, intervals: [2000] }).toBeGreaterThanOrEqual(n); }
+  await sync(m); await expect.poll(() => g(21).w.get('w22').kx || 0, { timeout: 15000 }).toBe(1);
+  expect(await queue(m)).toEqual([]); expect(m.errs).toEqual([]);
 });
