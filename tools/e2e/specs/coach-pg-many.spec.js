@@ -225,3 +225,33 @@ test('coach with 40 programs: his own move of a workout she moved goes first and
   expect((await plans(c)).find(p => p.id === w).date).toBe(D[2]);
   expect(c.errs).toEqual([]);
 });
+// QA of app #376: the link comes back after days, not minutes
+async function lost(phone, api, plan, row, evs, more = 0) {
+  const t = Date.now() - 9e5, b = JSON.stringify({ n: 'T', i: [['Присідання', [[20, 10]]]] }), id = 'N00000000000';
+  const m = await phone({ first: 'М', ls: { 'cs:plans': JSON.stringify([{ id: 'k', date: MON, name: 'T', items: [{ x: 0, s: [[20, 10]] }], cpid: 'w', rcv: t, ...plan }]), tb_pgn: JSON.stringify([[id, t]]) } });
+  const g = { id, coach: 'c1', client: m.uid, nm: 'p', cn: 'А', ck: 'Kkkkkkkk', n: 2, at: Math.floor(t / 1000), w: new Map([['w', { w: 'w', d: MON, b, x: 0, v: 1, o: 0, ...row }]]), ev: evs, q: new Map() }; api.pg.set(id, g);
+  if (more) fill(api, { ...g, n: 1 }, more, 9e5);
+  await m.open(); await expect.poll(async () => (await cop(m)).length, { timeout: 30000 }).toBe(1); await m.waitForTimeout(5000);
+  expect(m.errs).toEqual([]); return { m, g, r: g.w.get('w'), p: (await plans(m)).find(p => p.cpid === 'w') };
+}
+for (const rcv of [1, 0]) test('lost link: she moved, the coach moved later: his date' + (rcv ? '' : ' (a copy without rcv)'), async ({ phone, api }) => {
+  const t = Date.now() - 6e5, d = add(MON, 2), { r, p } = await lost(phone, api, { date: add(MON, 4), mv: t, ...(rcv ? {} : { rcv: undefined }) }, { d, v: 2, cdn: 2, cbn: 1 }, [{ n: 2, w: 'w', by: 'c', op: 'set', d: { d, f: MON }, at: Math.floor(t / 1000) + 200 }]);
+  expect(p.date).toBe(d); expect(r.kd).toBeUndefined();
+});
+test('lost link: the coach moved, she moved later: her date goes to the server', async ({ phone, api }) => {
+  const t = Date.now() - 6e5, d = add(MON, 4), { r, p } = await lost(phone, api, { date: d, mv: t }, { d: add(MON, 2), v: 2, cdn: 2, cbn: 1 }, [{ n: 2, w: 'w', by: 'c', op: 'set', d: { d: add(MON, 2), f: MON }, at: Math.floor(t / 1000) - 200 }]);
+  expect(p.date).toBe(d); expect(r.kd).toBe(d);
+});
+test('lost link: a workout put back meanwhile stays, the server learns it (show); a link outside the cut list comes back', async ({ phone, api }) => {
+  const { m, r, p } = await lost(phone, api, {}, { kx: 1, kxn: 2 }, [{ n: 2, w: 'w', by: 'k', op: 'hide', d: {}, at: 1 }], 101);
+  expect(p.date).toBe(MON); await expect.poll(() => r.kx, { timeout: 15000 }).toBe(0);
+  await sync(m); await m.waitForTimeout(2000); expect((await cop(m)).length).toBe(1);
+});
+test('coach with 130 programs: his move outside the list goes at once, though the portion is used up', async ({ phone, api }) => {
+  test.setTimeout(200000);
+  const { c, id, D, moved } = await manyC(phone, api, 130, i => i < 100 ? -9 : 1), r = api.pg.get(id(101)).w.get('w101'), lim = limit(api, c.uid);
+  await c.open(); await expect.poll(moved, { timeout: 20000 }).toBe(30); await c.waitForTimeout(1500);
+  const n = api.pgLog.length; await mv2(c, 'w101', D[2]); await sync(c); // no link in this plan: JPr sends it
+  await expect.poll(() => r.d, { timeout: 15000 }).toBe(D[2]);
+  expect(api.pgLog.slice(n).filter(x => x.p === '/api/pg/get').length).toBeLessThan(4); expect(lim.bad).toBe(0); expect(c.errs).toEqual([]);
+});

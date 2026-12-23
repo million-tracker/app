@@ -43,6 +43,8 @@ const JPl = p =>
   JPw = (who, L) => Promise.race([JPsend(who, L).catch(ErB), new Promise(f => setTimeout(f, 1500))]);
 async function JPq(path, body, ms) {
   if (!Ot || !ht || JPoff > Date.now()) return null;
+  /* reads of the last 62 s, as the coach and as the client together: JCsy keeps to them (server: 60 requests a minute) */
+  path === "/api/pg/get" && (JCsy._g = (JCsy._g || []).filter(t => Date.now() - t < 62e3)).push(Date.now());
   try {
     /* 23.12: the time limit covers the answer's body too, or a stalled body kept JPsy / JPdq busy until a restart */
     const [n, d] = await Promise.race([
@@ -123,6 +125,8 @@ async function JPput0(who, L) {
   jt();
   L.length > 60 && JPsy(L).catch(ErB);
 }
+/* the coach moves a workout the client has moved before: his date goes with force and alone, right after a fresh read of the journal (JPsy) */
+const JPfd = p => !!(p.pg.v && p.pg.d && p.cmv && JPdd(p));
 /* coach changes of linked workouts → /api/pg/edit set/add (base = known version, q = op id); stale (another phone of the coach wrote first) → get, once more; a program the server no longer has → link dropped (the next send makes a new one) */
 async function JPsy(P) {
   if (JPsy._b) {
@@ -132,14 +136,13 @@ async function JPsy(P) {
   JPsy._b = 1;
   let ch = 0;
   try {
-    /* FDt: the coach moves a workout the client has moved before. His date goes with force and alone: for the server the date he sent first is «same» and she would keep hers. Force skips the version check,
+    /* JPfd: his date goes with force and alone: for the server the date he sent first is «same» and she would keep hers. Force skips the version check,
        so the journal is read right before it (her later move wins in JCap); no fresh answer → it waits for the next retry */
-    const FDt = p => !!(p.pg.v && p.pg.d && p.cmv && JPdd(p)),
-      t0 = Date.now(),
+    const t0 = Date.now(),
       N0 = () => (P || o.plans).filter(p => JPl(p) && !p.done && (!p.pg.v || p.pg.h !== JPh(p) || JPdd(p)));
-    N0().some(FDt) && (await JCsy());
+    N0().some(JPfd) && (await JCsy());
     const fr = (JCsy._ok || 0) >= t0,
-      D = N0().filter(p => (fr && !JCur.has(p.pg.i)) || !FDt(p)),
+      D = N0().filter(p => (fr && !JCur.has(p.pg.i)) || !JPfd(p)),
       G0 = {};
     D.forEach(p => (G0[p.pg.i] = G0[p.pg.i] || []).push(p));
     for (const [id, A0] of Object.entries(G0))
@@ -152,7 +155,7 @@ async function JPsy(P) {
           const Hh = g.map(p => JPh(p)),
             Dt0 = g.map(p => p.date),
             DD = g.map(p => !p.pg.v || JPdd(p)),
-            FD = g.map(FDt),
+            FD = g.map(JPfd),
             BC = g.map(p => !!p.pg.d && p.pg.h === JPh(p, p.pg.d)),
             r = await JPq("/api/pg/edit", {
               id,
@@ -444,7 +447,6 @@ async function JCsy() {
       ok = 1;
       /* 23.12: in portions, ≤30 get in any 62 s (server: 60 requests a minute for everything this person does), the rest by a timer. First: his own move waits for the answer (JPsy, force), then programs with workouts ahead, then the newest */
       const ids = new Set(P.map(p => p.pg.i)),
-        now = Date.now(),
         dy = q(new Date()),
         rk = {},
         N = new Map(),
@@ -452,7 +454,7 @@ async function JCsy() {
         LA = JCsy._u || (JCsy._u = {});
       P.forEach(p => {
         const u = !p.done && p.st !== "done",
-          k = u && p.pg.v && p.pg.d && p.cmv && JPdd(p) ? 3 : u && p.date >= dy ? 2 : u ? 1 : 0;
+          k = u && JPfd(p) ? 3 : u && p.date >= dy ? 2 : u ? 1 : 0;
         rk[p.pg.i] = Math.max(rk[p.pg.i] || 0, k);
       });
       r.list.forEach(h => h && h.me === "c" && ids.has(h.id) && N.set(h.id, +h.n || 0));
@@ -471,11 +473,11 @@ async function JCsy() {
       }
       const ix = new Map(L.map((i, j) => [i, j]));
       L.sort((a, b) => old(a) - old(b) || rk[b] - rk[a] || ix.get(a) - ix.get(b));
+      JCsy._g = (JCsy._g || []).filter(t => Date.now() - t < 62e3);
       JCur.clear();
       L.forEach(i => old(i) || JCur.add(i));
-      const GT = (JCsy._g = (JCsy._g || []).filter(t => now - t < 62e3));
       for (const id of L) {
-        if (!ok || GT.length >= 30) break;
+        /* 40: his waiting move does not wait for the next portion */ if (!ok || JCsy._g.length >= (rk[id] > 2 ? 40 : 30)) break;
         const g = JCs[id];
         let since = g ? g.n : 0,
           n1 = since,
@@ -483,7 +485,6 @@ async function JCsy() {
         const EV = [];
         LA[id] = Date.now();
         for (let t = 0; t < 5; t++) {
-          GT.push(Date.now());
           const q = await JPq("/api/pg/get", g || t ? { id, since } : { id });
           if (!q) {
             ok = 0;
@@ -515,7 +516,9 @@ async function JCsy() {
         !JCsy._c &&
         (JCsy._c = setTimeout(() => {
           JCsy._c = 0;
-          JCsy().catch(ErB);
+          /* JPsy reads a portion itself when a move waits */ (o.plans.some(p => JPl(p) && !p.done && JPfd(p)) ? JPsy() : JCsy()).catch(
+            ErB,
+          );
         }, 63e3));
       let pm = 0;
       for (const who of [...new Set(P.map(p => String(p.who)))]) {
@@ -750,9 +753,12 @@ function JKap(id, R, st, BW, DM, T) {
     x.x || (st.gx = st.gx.filter(z => z !== w));
     for (const p of P) {
       if (p.done || p.st === "done" || (o.act && o.act.pid === p.id)) continue;
-      p.pgk || ((p.pgk = { i: id, k: "", s: 1 }), (T.ch = 1));
+      const lost = !p.pgk;
+      lost && ((p.pgk = { i: id, k: "", s: 1 }), (T.ch = 1));
       const g = p.pgk;
       g.v = +x.v || g.v || 0;
+      /* linked again and in the calendar, the server still has her old «hide» (put back while the link was lost) → show */
+      lost && x.x && !c.x && JKshow([p]);
       T.ch = 1;
       /* put back, the server does not know it yet (show waits): the copy stays, unless the coach deleted the workout */
       if (x.x && (c.x || !JKqg().some(z => z[1] === w && z[2] === "show"))) {
@@ -761,10 +767,13 @@ function JKap(id, R, st, BW, DM, T) {
         continue;
       }
       if (g.dv == null) {
-        const mine = p.date !== x.d && p.mv && !(p.upd > p.mv);
+        /* a coach date later than her move (the link was lost meanwhile, nc did not come first) wins, as below */
+        const ce = E.filter(e => e && e.w === w && e.by === "c" && e.d && e.d.d).pop(),
+          cl = !!ce && +ce.at * 1e3 > (+p.mv || 0),
+          mine = p.date !== x.d && p.mv && !(p.upd > p.mv) && !cl;
         /* a move the client made before the link: hers goes to the server (mv); a copy received before 08.12 (no rcv, moves not tracked) keeps its date */ mine ||
           p.date === x.d ||
-          !p.rcv ||
+          (!p.rcv && !(p.mv && cl)) ||
           DM.push([p, x.d, fc]);
         ((g.dv = sdv), (g.d = x.d), (g.t = mine ? 0 : now));
       } else if (sdv > g.dv) {
@@ -880,8 +889,6 @@ async function JKsy() {
     L.list.forEach(x => {
       x && x.me === "k" && /^[A-Za-z0-9]{12}$/.test(String(x.id)) && (M[x.id] = x);
     });
-    const NB = JKng().filter(x => M[x[0]]);
-    NB.forEach(x => S[x[0]] && (S[x[0]].n = 0));
     const R = {},
       U = new Set(),
       LV = new Set([
@@ -889,7 +896,6 @@ async function JKsy() {
           .filter(p => p.pgk.s && !p.done && p.st !== "done")
           .map(p => p.pgk.i),
         ...q0.map(x => x[0]),
-        ...NB.map(x => x[0]),
       ]);
     let gn = 25,
       cut = 0;
@@ -897,6 +903,8 @@ async function JKsy() {
     if (L.more ? L.more.k : L.list.length >= 100) {
       own().forEach(p => p.pgk.s && !M[p.pgk.i] && U.add(p.pgk.i));
       q0.forEach(x => M[x[0]] || U.add(x[0]));
+      /* a lost link may be outside the list too; refused = not hers, asked once */ const RF = JKsy._r || (JKsy._r = new Set());
+      JKhl() && JKng().forEach(x => M[x[0]] || RF.has(x[0]) || U.add(x[0]));
       /* ≤10 at a sync, the longest not asked first: the programs of the list keep their share of the requests */
       const LA = JKsy._u || (JKsy._u = {});
       for (const id of [...U].sort((a, b) => (LA[a] || 0) - (LA[b] || 0)).slice(0, 10)) {
@@ -909,9 +917,15 @@ async function JKsy() {
           break;
         }
         U.delete(id);
+        r.err && RF.add(id);
         !r.err && r.pg && r.pg.me === "k" && ((M[id] = r.pg), Array.isArray(r.w) && (R[id] = r));
       }
     }
+    /* programs of tb_pgn the server calls hers: read again, first */ const NB = JKng().filter(x => M[x[0]]);
+    NB.forEach(x => {
+      LV.add(x[0]);
+      S[x[0]] && !R[x[0]] && (S[x[0]].n = 0);
+    });
     own().forEach(p => {
       p.pgk.s && !M[p.pgk.i] && !U.has(p.pgk.i) && (JKnA(p.pgk.i), delete p.pgk, (T.ch = 1));
     });
