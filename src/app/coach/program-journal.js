@@ -499,7 +499,9 @@ async function JCsy() {
    claim → /api/pg/list → /api/pg/get for programs whose n grew → the server's result goes to the copies linked by the coach's workout id (cpid);
    then her moves (mv), finished workouts (done, id of the history workout) and deleted copies (hide), copies put back (show; queue localStorage.tb_pgq [[i, w, "hide" | "show", base, q, ms]] ≤500, 30 days) → /api/pg/edit.
    One rule for the copies: while the journal answers, the DATE comes only from the server (nc leaves it); the coach's sets are taken by each path only when its own version grows.
-   Program state localStorage.tb_pgs {id: {n, ws (workouts), dn (done on the server), gx (hidden by the server), nw {w: first seen missing}}} ≤60.
+   Program state localStorage.tb_pgs {id: {n, ws (workouts), dn (done on the server), gx (hidden by the server), nw {w: first seen missing}}} ≤150.
+   23.12: every changed program is read (before: only the 10 with the most changes, the newest one was left out for good). One pass = ≤10 claims, ≤25 gets, ≤10 programs written (server limits: 60 requests, 20 writes a minute),
+   programs of copies in the calendar first, then the newest; what was read is applied and saved even when the next request fails; the rest goes 40 s later.
    Two programs with one workout (a put that timed out): the one with more changes wins. Off / old server / no network: silent, the old way goes on (JPq). Nothing new on screen. */
 /* programs refused or gone for this phone (claim taken / key / own, 400, 403, not in the list): never linked again from a pack — localStorage.tb_pgn [[id, ms]] ≤60, 180 days */
 const JKng = () => {
@@ -562,6 +564,7 @@ const JKng = () => {
     }
   },
   JKsg = () => {
+    if (JKss._m) return JKss._m;
     try {
       const v = JSON.parse(localStorage.getItem("tb_pgs") || "{}");
       if (!v || typeof v != "object" || Array.isArray(v)) return {};
@@ -581,12 +584,17 @@ const JKng = () => {
     }
   },
   JKss = S => {
+    /* more than the server's list holds (100): a dropped state would be read again at every sync. Storage full → memory until the next successful write */
+    JKss._m = null;
+    const K = Object.keys(S);
+    K.length > 150 && K.slice(0, K.length - 150).forEach(k => delete S[k]);
     try {
-      const K = Object.keys(S);
-      K.length > 60 && K.slice(0, K.length - 60).forEach(k => delete S[k]);
       K.length ? localStorage.setItem("tb_pgs", JSON.stringify(S)) : localStorage.removeItem("tb_pgs");
-    } catch {}
+    } catch {
+      JKss._m = S;
+    }
   },
+  JKs0 = () => ({ n: 0, ws: [], dn: [], gx: [], nw: {} }),
   JKbs = d => (d ? JSON.stringify([d.n || "", d.i, d.lb || []]) : ""),
   JKit = (x, c, d, b) =>
     b && typeof b == "object" && Array.isArray(b.i) ? Ro({ c: c || "", id: String(x.w), d, n: b.n, i: b.i, lb: b.lb }) : null;
@@ -785,16 +793,19 @@ async function JKsy() {
       JKqg()
         .filter(x => !qd.has(x[4]))
         .map(x => (qb[x[4]] ? [x[0], x[1], x[2], qb[x[4]], x[4], x[5]] : x));
-  let M = null;
+  let M = null,
+    more = 0;
   try {
     /* 1. claim: the first person who opened the link becomes the recipient; a forwarded link (taken), wrong key, own program → no link, silently */
-    for (const [i, k] of [
+    const CL = [
       ...new Map(
         own()
           .filter(p => !p.pgk.s)
           .map(p => [p.pgk.i, p.pgk.k]),
       ).entries(),
-    ].slice(0, 10)) {
+    ];
+    CL.length > 10 && (more = 1);
+    for (const [i, k] of CL.slice(0, 10)) {
       const r = await JPq("/api/pg/claim", { id: i, k });
       if (!r) return;
       JKln(i, r.ok && !r.err ? 1 : 0) && (T.ch = 1);
@@ -808,33 +819,82 @@ async function JKsy() {
     L.list.forEach(x => {
       x && x.me === "k" && /^[A-Za-z0-9]{12}$/.test(String(x.id)) && (M[x.id] = x);
     });
+    const R = {},
+      U = new Set(),
+      LV = new Set([
+        ...own()
+          .filter(p => p.pgk.s && !p.done && p.st !== "done")
+          .map(p => p.pgk.i),
+        ...q0.map(x => x[0]),
+      ]);
+    let gn = 25,
+      cut = 0;
+    /* the server cut the list (≤100; an old server: coach and client programs together): a missing program is not «gone», it is asked for by its id; no answer (U) → nothing changes until the next sync */
+    if (L.more ? L.more.k : L.list.length >= 100) {
+      own().forEach(p => p.pgk.s && !M[p.pgk.i] && U.add(p.pgk.i));
+      q0.forEach(x => M[x[0]] || U.add(x[0]));
+      for (const id of [...U].sort((a, b) => LV.has(b) - LV.has(a))) {
+        if (gn < 1) {
+          more = 1;
+          break;
+        }
+        gn--;
+        const n = S[id] && !Object.keys(S[id].nw).length ? S[id].n : 0,
+          r = await JPq("/api/pg/get", n ? { id, since: n } : { id });
+        if (!r) {
+          cut = 1;
+          break;
+        }
+        U.delete(id);
+        !r.err && r.pg && r.pg.me === "k" && ((M[id] = r.pg), Array.isArray(r.w) && (R[id] = r));
+      }
+    }
     own().forEach(p => {
-      p.pgk.s && !M[p.pgk.i] && (JKnA(p.pgk.i), delete p.pgk, (T.ch = 1));
+      p.pgk.s && !M[p.pgk.i] && !U.has(p.pgk.i) && (JKnA(p.pgk.i), delete p.pgk, (T.ch = 1));
     });
-    Object.keys(S).forEach(id => M[id] || delete S[id]);
-    q0.forEach(x => M[x[0]] || qd.add(x[4]));
-    /* every program of mine as the client: a program the coach made twice (put timed out) also holds copies of mine */ const IDS =
-        Object.keys(M)
-          .sort((a, b) => (+M[b].n || 0) - (+M[a].n || 0))
-          .slice(0, 10),
-      R = {};
+    Object.keys(S).forEach(id => M[id] || U.has(id) || delete S[id]);
+    q0.forEach(x => M[x[0]] || U.has(x[0]) || qd.add(x[4]));
+    /* every program of mine as the client: a program the coach made twice (put timed out) also holds copies of mine */
+    const IDS = Object.keys(M).sort((a, b) => LV.has(b) - LV.has(a) || (+M[b].at || 0) - (+M[a].at || 0));
     for (const id of IDS) {
-      const st = S[id] || (S[id] = { n: 0, ws: [], dn: [], gx: [], nw: {} });
-      const nw = Object.keys(st.nw).length;
-      /* a new workout waits for the old way: read the program again until it is decided */ if ((+M[id].n || 0) <= st.n && !nw) continue;
+      if (cut) break;
+      if (R[id]) {
+        S[id] || (S[id] = JKs0());
+        continue;
+      }
+      const st = S[id] || JKs0(),
+        nw = Object.keys(st.nw).length;
+      /* a new workout waits for the old way: read the program again until it is decided */
+      if ((+M[id].n || 0) <= st.n && !nw) continue;
+      if (gn < 1) {
+        more = 1;
+        break;
+      }
+      gn--;
       const r = await JPq("/api/pg/get", st.n && !nw ? { id, since: st.n } : { id });
-      if (!r) return;
+      if (!r) {
+        cut = 1;
+        break;
+      }
       if (r.err) {
         (JKln(id, 0), delete S[id], (T.ch = 1));
         continue;
       }
+      S[id] = st;
       Array.isArray(r.w) ? (R[id] = r) : r.same && (st.n = +M[id].n || st.n);
     }
-    /* 3. one workout in two programs: the one with more changes */
+    /* 3. one workout in two programs: the one with more changes (a program not read yet: its copies in the calendar) */
     const BW = {},
       bt = (a, b) => (+M[a].n || 0) - (+M[b].n || 0) || (+M[a].at || 0) - (+M[b].at || 0);
     for (const id of IDS)
-      (R[id] ? R[id].w.map(x => String(x && x.w)) : S[id] ? S[id].ws : []).forEach(w => {
+      (R[id]
+        ? R[id].w.map(x => String(x && x.w))
+        : S[id]
+          ? S[id].ws
+          : own()
+              .filter(p => p.pgk.i === id && p.cpid)
+              .map(p => String(p.cpid))
+      ).forEach(w => {
         (!BW[w] || bt(id, BW[w]) > 0) && (BW[w] = id);
       });
     own().forEach(p => {
@@ -865,6 +925,7 @@ async function JKsy() {
     );
     JKfx(DM, T);
     /* 4. the client's actions: moves, finished workouts, deleted copies */
+    let en = 10;
     for (const id of IDS) {
       const st = S[id];
       if (!st || st.end) continue;
@@ -900,6 +961,10 @@ async function JKsy() {
           x[0] === id && (ops.push({ op: x[2], w: x[1], base: +x[3] || 0, q: x[4] }), ref.push([x[2], x]));
         });
         if (!ops.length) break;
+        if (!t && en-- < 1) {
+          more = 1;
+          break;
+        }
         const O = ops.slice(0, 30),
           r = await JPq("/api/pg/edit", { id, ops: O });
         if (!r) return;
@@ -1011,6 +1076,12 @@ async function JKsy() {
               );
       }
     }
+    more &&
+      !JKsy._t &&
+      (JKsy._t = setTimeout(() => {
+        JKsy._t = 0;
+        JKsy().catch(ErB);
+      }, 4e4));
     JKsy._a &&
       ((JKsy._a = 0),
       setTimeout(() => {

@@ -1,0 +1,116 @@
+// 23.12 (owner: «Обмеження синхронізації десятьма програмами»): the client's phone reads every changed program, not only the 10 with the most changes (JKsy in program-journal.js).
+// Checks: 11 programs, the newest has the fewest changes: coach move → client, client move / delete / finished workout → server; 71 programs under the server limit of 60 requests a minute:
+// the calendar's program first, no 429, the rest in the next passes, a break in the middle keeps what was read; a list cut by the server (old and new) is not «the program is gone». No page errors.
+const { test, expect } = require('../fixtures');
+const H = require('../helpers');
+const plans = p => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('tb_bk_plans') || '[]'); } catch { return []; } });
+const relaunch = async p => { await p.goto('https://million-tracker.github.io/app/'); await p.waitForTimeout(4500); };
+const sync = p => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+const add = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const MON = (() => { const d = new Date(H.today() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7)); return d.toISOString().slice(0, 10); })();
+const E = '/api/pg/edit', L = '/api/pg/list';
+const queue = m => m.evaluate(() => JSON.parse(localStorage.getItem('tb_pgq') || '[]').map(x => x[1]));
+const cop = async m => (await plans(m)).filter(p => !p.who && p.pgk).sort((a, b) => a.date < b.date ? -1 : 1);
+const free = (P, from) => { for (let i = 0; ; i++) { const d = add(from, i); if (!P.some(p => p.date === d)) return d; } };
+const del = async (m, id) => { await m.act('pedit', id); await m.act('pdel'); await m.act('pdel'); };
+const kx = (g, p) => g.w.get(p.cpid).kx || 0;
+const mv2 = async (m, id, d) => { await m.act('pswap', id); await m.evaluate(d => { document.querySelector('#pswapd').value = d; }, d); await m.act('pmovego'); };
+const dateOf = async (m, w) => (await cop(m)).find(p => p.cpid === w).date;
+async function setup(phone, api) {
+  const c = await phone({ first: 'Андрій', coach: true, ls: { 'cs:cl': JSON.stringify([{ n: 'Максим', at: Date.now() - 864e5 }]) } });
+  await c.open();
+  const m = await phone({ first: 'Максим', un: 'max_z' }); await m.open();
+  await c.act('clcardh', 'Максим'); await c.act('shask', 'Максим'); await c.waitForTimeout(800);
+  await m.open(await c.lastLink()); await m.act('shon'); await m.waitForTimeout(1500);
+  await c.open(await m.lastLink()); await c.act('shsave'); await c.waitForTimeout(1200); await c.act('close');
+  await c.act('clcardh', 'Максим'); await c.act('clgen', 'Максим'); await c.waitForTimeout(600);
+  await c.act('gsex', 'm'); await c.act('glvl', '0'); await c.act('ggoal', 'mass'); await c.act('gweeks', '1'); await c.act('gst', MON); await c.act('gshow'); await c.waitForTimeout(500);
+  await c.act('gmake', 'send');
+  await expect.poll(() => c.txt('#sheetBody'), { timeout: 30000 }).toMatch(/Програма готова/);
+  await c.act('close');
+  await expect.poll(() => api.pg.size).toBe(1);
+  const g = [...api.pg.values()][0];
+  await relaunch(m);
+  await expect.poll(async () => { const K = await cop(m); return K.length > 2 && K.every(p => p.pgk.s === 1 && p.pgk.dv != null); }, { timeout: 20000 }).toBe(true);
+  await m.waitForTimeout(2500);
+  return { c, m, g, K: await cop(m) };
+}
+const read = m => m.evaluate(() => Object.values(JSON.parse(localStorage.getItem('tb_pgs') || '{}')).filter(s => s.n > 0).length);
+// n old programs of the same client with more changes than the new one; role 'c' = programs this person made as a coach
+const fill = (api, g, n, at = -9e5, role = 'k', me = g.client) => {
+  const b = [...g.w.values()][0].b;
+  for (let i = 0; i < n; i++) {
+    const id = (role === 'k' ? 'F' : 'G') + String(i).padStart(11, '0'), w = 'old' + role + i;
+    api.pg.set(id, { id, coach: role === 'k' ? g.coach : me, client: role === 'k' ? me : null, nm: 'old', cn: 'A', ck: 'Kold00000', n: 50 + i, at: g.at + at, w: new Map([[w, { w, d: '2026-11-01', b, x: 0, v: 1, o: 0, dn: 'h' + i, dnn: 2 }]]), ev: [], q: new Map() });
+  }
+};
+// as the server: 60 requests a minute per person, 20 of them writes
+const limit = (api, uid) => {
+  const h0 = api.handle, st = { bad: 0 }, T = [], W = [];
+  api.handle = (p, b, u) => {
+    if (u !== uid) return h0(p, b, u);
+    const t = Date.now(), wr = /^\/api\/pg\/(edit|claim)/.test(p), n = L => L.filter(x => t - x < 6e4).length;
+    if (n(T) >= 60 || (wr && n(W) >= 20)) { st.bad++; return [429, { error: 'slow down' }]; }
+    T.push(t); wr && W.push(t);
+    return h0(p, b, u);
+  };
+  return st;
+};
+const T = (n, f) => test(n, async ({ phone, api }) => {
+  test.setTimeout(300000);
+  const s = await setup(phone, api); await f(s, api);
+  expect(s.c.errs).toEqual([]); expect(s.m.errs).toEqual([]);
+});
+
+T('11 programs: the newest one works both ways', async ({ c, m, g, K }, api) => {
+  fill(api, g, 10); await sync(m);
+  await expect.poll(() => read(m), { timeout: 20000 }).toBe(11);
+  const d0 = free(K, add(K[K.length - 1].date, 1)), d1 = add(d0, 1);
+  await mv2(c, K[0].cpid, d0); await expect.poll(() => g.w.get(K[0].cpid).d, { timeout: 15000 }).toBe(d0);
+  await sync(m); await expect.poll(() => dateOf(m, K[0].cpid), { timeout: 15000 }).toBe(d0);
+  await mv2(m, K[1].id, d1); await sync(m);
+  await expect.poll(() => g.w.get(K[1].cpid).kd, { timeout: 15000 }).toBe(d1);
+  await sync(c); await expect.poll(async () => (await plans(c)).find(p => p.id === K[1].cpid).date, { timeout: 15000 }).toBe(d1);
+  await del(m, K[2].id); await expect.poll(() => kx(g, K[2]), { timeout: 15000 }).toBe(1);
+  await expect.poll(() => queue(m)).toEqual([]);
+  await m.act('pstart', K[0].id); await m.waitForTimeout(800); await m.act('help', 'x');
+  const k0 = (await H.cards(m))[0]; await H.openCard(m, k0); await m.act('sck', k0 + ':0'); await m.act('restskip');
+  await H.finish(m); await m.act('close'); await sync(m);
+  await expect.poll(() => g.w.get(K[0].cpid).dn || null, { timeout: 15000 }).toBeTruthy();
+});
+T('71 programs: the one in the calendar first, no request is refused, the rest in the next passes; a break keeps what was read', async ({ m, g, K }, api) => {
+  await m.waitForTimeout(1000); fill(api, g, 70, 9e5);
+  const lim = limit(api, m.uid), d1 = free(K, add(K[K.length - 1].date, 1)), w = K[0].cpid;
+  { const r = g.w.get(w), n = api.pgEv(g, w, 'c', 'set', { d: d1, f: r.d }); r.cbn ??= r.v; r.d = d1; r.v = r.cdn = n; }
+  await del(m, K[2].id);
+  await expect.poll(() => kx(g, K[2]), { timeout: 15000 }).toBe(1);
+  await expect.poll(() => dateOf(m, w), { timeout: 15000 }).toBe(d1);
+  await expect.poll(() => read(m), { timeout: 15000 }).toBeGreaterThan(20);
+  const r1 = await read(m); expect(r1).toBeLessThan(40);
+  // the next pass comes by itself in 40 s; its 6th get fails
+  let n = 0; const h1 = api.handle;
+  api.handle = (p, b, u) => p === '/api/pg/get' && u === m.uid && ++n === 6 ? [503, { error: 'busy' }] : h1(p, b, u);
+  await expect.poll(() => read(m), { timeout: 60000 }).toBeGreaterThan(r1 + 3);
+  expect(await read(m)).toBeLessThan(r1 + 6);
+  api.handle = h1; await m.waitForTimeout(45000);
+  await sync(m); await expect.poll(() => read(m), { timeout: 20000 }).toBeGreaterThan(r1 + 25);
+  await expect.poll(() => read(m), { timeout: 100000 }).toBe(71);
+  expect(lim.bad, '429').toBe(0);
+  const n1 = api.pgLog.length; await sync(m); await m.waitForTimeout(3000);
+  expect(api.pgLog.slice(n1).filter(x => x.uid === m.uid && x.p === '/api/pg/get').length, 'nothing changed: nothing is read again').toBe(0);
+});
+for (const old of [1, 0]) T('a list cut by the server (' + (old ? 'old: 100 together' : '100 as the client') + '): the program is not «gone»', async ({ m, g, K }, api) => {
+  api.pgOldList = !!old; fill(api, g, 100, 9e5, old ? 'c' : 'k', m.uid);
+  const d1 = free(K, add(K[K.length - 1].date, 1)), w = K[0].cpid, N = K.length, at = g.at;
+  { const r = g.w.get(w), n = api.pgEv(g, w, 'c', 'set', { d: d1, f: r.d }); r.cbn ??= r.v; r.d = d1; r.v = r.cdn = n; g.at = at; }
+  await sync(m); await expect.poll(() => dateOf(m, w), { timeout: 20000 }).toBe(d1);
+  // no answer for it: the link stays
+  const h0 = api.handle; api.handle = (p, b, u) => p === '/api/pg/get' && b.id === g.id ? [503, { error: 'busy' }] : h0(p, b, u);
+  await sync(m); await m.waitForTimeout(3000); api.handle = h0;
+  expect((await cop(m)).length).toBe(N);
+  expect(await m.evaluate(() => localStorage.getItem('tb_pgn'))).toBeNull();
+  await sync(m); await m.waitForTimeout(1500);
+  // really taken away → the link goes, as before
+  g.client = 'other'; await sync(m);
+  await expect.poll(async () => (await cop(m)).length, { timeout: 20000 }).toBe(0);
+});

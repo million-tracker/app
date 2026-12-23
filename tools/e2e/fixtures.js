@@ -51,7 +51,12 @@ function mockApi() {
       const head = (g, me) => ({ id: g.id, me, nm: g.nm || '', c: g.cn || '', ci: g.ci, n: g.n, st: g.st === 0 ? 0 : 1, at: g.at || 0, to: g.client ? 1 : 0, ...(me === 'c' ? { ck: g.ck } : {}) });
       const ev = (g, w, by, op, d, q) => { g.n++; g.at = now(); (g.ev = g.ev || []).push({ n: g.n, w, by, op, d: d || {}, at: now() }); q && (g.q = g.q || new Map()).set(q, g.n); return g.n; };
       api.pgEv = ev; api.pgOut = out; // tests change the server by hand («another phone of the coach»)
-      if (p === '/api/pg/list') return { list: [...api.pg.values()].filter(g => g.coach === uid || g.client === uid).map(g => head(g, g.coach === uid ? 'c' : 'k')) };
+      if (p === '/api/pg/list') { // newest first; ≤100 as the coach and ≤100 as the client, more = cut; api.pgOldList = server before 23.12: ≤100 together, no «more»
+        const by = f => [...api.pg.values()].filter(f).sort((a, b) => (b.at || 0) - (a.at || 0)), h = g => head(g, g.coach === uid ? 'c' : 'k');
+        if (api.pgOldList) return { list: by(g => g.coach === uid || g.client === uid).slice(0, 100).map(h) };
+        const c = by(g => g.coach === uid), k = by(g => g.client === uid);
+        return { list: [...c.slice(0, 100), ...k.slice(0, 100)].map(h), more: { c: c.length > 100 ? 1 : 0, k: k.length > 100 ? 1 : 0 } };
+      }
       const g = api.pg.get(String(body.id || '')); if (!g) return [400, { error: 'no program' }];
       const me = g.coach === uid ? 'c' : g.client === uid ? 'k' : '';
       if (p === '/api/pg/claim') {
