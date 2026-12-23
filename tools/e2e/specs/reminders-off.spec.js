@@ -15,6 +15,7 @@ const ls = () => ({
 function wire(api, s) {
   const h = api.handle; Object.assign(api, { s, rem: null, tip: null, calls: [] });
   api.handle = (p, b, u) => {
+    if (p === '/api/status' && b.wa) Object.assign(s, { nm: 0, remV: 101, tipV: 101 });
     if (p === '/api/status') return { ...h(p, b, u), tipOff: !!s.tipOff, remOff: !!s.remOff, ...(s.old ? {} : { nm: s.nm || 0, remV: s.remV || 0, tipV: s.tipV || 0 }) };
     const k = p === '/api/remind' ? 'rem' : p === '/api/tip' ? 'tip' : ''; if (!k) return h(p, b, u);
     api.calls.push(k);
@@ -58,6 +59,15 @@ test('off and on again in the bot while the app is closed: the reminders and the
   expect(api.rem && api.rem.r.length).toBe(3); expect(api.tip && api.tip.t).toBeTruthy();
   const n = api.calls.length; await p.open(); await p.waitForTimeout(8000); expect(api.calls.length).toBe(n); // nothing changed → nothing is sent again
   expect(p.errs).toEqual([]);
+});
+
+test('«allow the bot to write» in Telegram: the note goes away and the reminders are sent', async ({ phone, api }) => {
+  wire(api, { nm: 1 }); const L = ls(); delete L['cs:wa']; const p = await phone({ ls: L });
+  await p.addInitScript(() => { if (window.Telegram) Telegram.WebApp.requestWriteAccess = cb => { window.__wa = cb; }; });
+  await p.open(); await p.act('rmset'); await p.act('rmt', '19:00'); await p.waitForFunction(() => window.__wa, null, { timeout: 15000 });
+  expect(await p.txt('#rmb .rms')).toContain(NOTE.uk.nm); expect(api.rem).toBeNull();
+  await p.evaluate(() => window.__wa(true)); await p.waitForTimeout(1000);
+  expect(await p.txt('#rmb .rms')).toContain(NOTE.uk.on); expect(api.rem && api.rem.r.length).toBe(3); expect(p.errs).toEqual([]);
 });
 
 test('server before 23.12 (no nm, no switch time): works as before', async ({ phone, api }) => {

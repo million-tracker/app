@@ -84,7 +84,11 @@ async function yu() {
     nt.set("wa", "1");
     try {
       B.requestWriteAccess(e => {
-        e && _t("/api/status", { wa: 1 }).catch(() => {});
+        // the bot may write now: read the status again, or the app keeps «the bot can't message you» (K.nm)
+        e &&
+          _t("/api/status", { wa: 1 })
+            .then(() => Zs())
+            .catch(() => {});
       });
     } catch {}
   }
