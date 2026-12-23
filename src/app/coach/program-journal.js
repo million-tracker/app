@@ -618,7 +618,8 @@ function JKqa(op, L) {
   let Q = JKqg();
   L.forEach(p => {
     const w = String(p.cpid);
-    Q = Q.filter(x => !(x[0] === p.pgk.i && x[1] === w));
+    /* put back → a waiting «hide» of the same workout in another program (the coach sent it twice) goes too */
+    Q = Q.filter(x => !(x[1] === w && (op === "show" || x[0] === p.pgk.i)));
     Q.push([p.pgk.i, w, op, +p.pgk.v || 0, JPqi(), Date.now()]);
   });
   JKqs(Q);
@@ -799,7 +800,8 @@ async function JKsy() {
       JKln(i, r.ok && !r.err ? 1 : 0) && (T.ch = 1);
     }
     /* 2. my programs as the client */
-    const L = await JPq("/api/pg/list", {});
+    const q0 = JKqg(),
+      L = await JPq("/api/pg/list", {});
     if (!L || !Array.isArray(L.list)) return;
     JKsy._ok = Date.now();
     M = {};
@@ -810,7 +812,7 @@ async function JKsy() {
       p.pgk.s && !M[p.pgk.i] && (JKnA(p.pgk.i), delete p.pgk, (T.ch = 1));
     });
     Object.keys(S).forEach(id => M[id] || delete S[id]);
-    QL().forEach(x => M[x[0]] || qd.add(x[4]));
+    q0.forEach(x => M[x[0]] || qd.add(x[4]));
     /* every program of mine as the client: a program the coach made twice (put timed out) also holds copies of mine */ const IDS =
         Object.keys(M)
           .sort((a, b) => (+M[b].n || 0) - (+M[a].n || 0))

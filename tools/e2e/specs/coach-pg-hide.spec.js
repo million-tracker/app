@@ -113,6 +113,28 @@ for (const how of ['same link', 'new link']) T('deleted workouts put back stay (
   await sync(m); await m.waitForTimeout(2500);
   expect(await mineN(m)).toBe(K.length - 1);
 });
+T('deleted while the journal is busy, then the same workouts come in a second program: they stay', async ({ c, m, g, K }, api) => {
+  const ws = (await plans(c)).find(p => p.wsid).wsid;
+  api.pgBusy = true;
+  for (const p of K) await del(m, p.id);
+  await m.waitForTimeout(1500);
+  expect((await queue(m)).length, 'the deletes wait').toBe(K.length);
+  const id2 = 'Q' + g.id.slice(1), old = api.kv.get('mp:' + ws);
+  // B has more changes at first; the late «hide» would make A the bigger one again
+  const g2 = { ...g, id: id2, n: g.n + 1, w: new Map([...g.w].map(([w, r]) => [w, { w, d: r.d, b: r.b, x: 0, v: 1, o: r.o }])), ev: [], q: new Map() };
+  api.pg.set(id2, g2);
+  // the pack is "Wz" + raw deflate in base64url
+  const z = require('zlib'), txt = z.inflateRawSync(Buffer.from(old.plan.w.slice(2), 'base64url')).toString();
+  expect(txt).toContain(g.id);
+  const plan = { ...old.plan, w: 'Wz' + z.deflateRawSync(txt.split(g.id).join(id2)).toString('base64url') };
+  api.kv.set('mp:TNEW00002', { ...old, plan });
+  api.pgBusy = false;
+  await m.open('xTNEW00002');
+  await expect.poll(() => mineN(m)).toBe(K.length);
+  await m.waitForTimeout(5000); await sync(m); await m.waitForTimeout(3000); await sync(m); await m.waitForTimeout(2500);
+  expect(await mineN(m), 'still in the calendar').toBe(K.length);
+  expect(await queue(m)).toEqual([]);
+});
 T('storage full: the delete still reaches the server', async ({ m, g, K }) => {
   await m.evaluate(() => { const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'tb_pgq') throw new DOMException('full', 'QuotaExceededError'); return f.call(this, k, v); }; });
   await del(m, K[0].id);
