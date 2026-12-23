@@ -373,7 +373,9 @@ async function ClMs(who, ch) {
       ((r[aa(v[0])] = u), (c = 1));
     }
     c && (R.sort((x, y) => (x[0] < y[0] ? -1 : 1)), (rt[K] = R.slice(-60)), js());
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
 }
 function AuN(n) {
   try {

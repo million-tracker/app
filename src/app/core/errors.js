@@ -23,7 +23,9 @@ function ErR(m, s) {
     if (
       !m ||
       /^(Script error|ResizeObserver loop|cloud-read|api \d|AbortError)/i.test(m.replace(/^(boot: )?(Uncaught )?(Error: )?/, "")) ||
-      /Failed to fetch|Load failed|NetworkError|network connection was lost|operation was aborted/i.test(m)
+      /Failed to fetch|Load failed|NetworkError|network connection was lost|operation was aborted|appears to be offline|request timed out|^timeout$/i.test(
+        m,
+      )
     )
       return;
     s = ErC(
@@ -61,6 +63,11 @@ function ErR(m, s) {
     clearTimeout(ErT);
     ErT = setTimeout(ErF, 3e3);
   } catch {}
+}
+/* 23.12 (owner: «проверь пустые catch {}»): a background task (sync, inbox, reminders) that fails stays silent for the person, but an error in the code itself goes to /errors;
+   no network, server answers «api N» and timeouts are skipped by ErR. Use it instead of an empty catch around anything bigger than one localStorage / Telegram call */
+function ErB(e) {
+  e && ErR((e.name === "AbortError" ? "AbortError " : "") + (e.message || String(e)), e.stack);
 }
 function ErF() {
   try {

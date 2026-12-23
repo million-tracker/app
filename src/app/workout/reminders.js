@@ -293,7 +293,9 @@ async function RemS(f) {
       RM.h = r.length ? h : "";
       RmSv();
     }
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
 }
 document.addEventListener("visibilitychange", () => {
   document.hidden && RemS();

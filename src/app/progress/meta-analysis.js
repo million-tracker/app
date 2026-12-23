@@ -69,7 +69,9 @@ async function TipS() {
       st.p = null;
       sv();
     }
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
 }
 function Hl(t) {
   const e = Date.now(),

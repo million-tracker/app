@@ -206,11 +206,10 @@ function NtS(n) {
 let MNA = [];
 async function MnLd() {
   if (MnLd._d) return;
-  try {
-    const r = await nt.get(["mpa"]),
-      v = zt(r && r.mpa, []);
-    (Array.isArray(v) && (MNA = [...new Set([...MNA, ...v.map(String)])].slice(0, 60)), (MnLd._d = 1));
-  } catch {}
+  /* 23.12: a failed read is an error for the caller, not «no menus accepted yet» — that let an old coach menu replace the client's edits and shortened the saved list; the inbox item stays and is taken on the next try */
+  const r = await nt.get(["mpa"]),
+    v = zt(r && r.mpa, []);
+  (Array.isArray(v) && (MNA = [...new Set([...MNA, ...v.map(String)])].slice(0, 60)), (MnLd._d = 1));
 }
 function MnOwn(id) {
   return !!id && (o.mp.list || []).some(x => x.who != null && x.sid === id);
@@ -299,7 +298,7 @@ async function MnAuto(i, m, ui) {
     u && MnFix(u, N);
     ((o.mp.me = Object.assign(ba("me"), { name: i.name, t: i.t, d: i.d, from: i.c || "-", mid: id || void 0, cci: i.ci || void 0 })),
       mn(o.mp.me),
-      MnFxF().catch(() => {}));
+      MnFxF().catch(ErB));
     id && ((MNA = [id, ...MNA.filter(x => x !== id)].slice(0, 60)), nt.set("mpa", JSON.stringify(MNA)));
     n = { k: "m:" + (id || m.h), t: "m", at: Date.now(), c: String(i.c || "").slice(0, 40), nm: String(i.name || "").slice(0, 30) };
     had && (n.ro = String(u.name || "").slice(0, 30) || "-");
@@ -455,11 +454,11 @@ function RcAuto(k, t, ui) {
     NtSer(n),
     EmX(),
     setTimeout(() => {
-      nc(!0).catch(() => {});
+      nc(!0).catch(ErB);
     }, 1500));
   P.some(p => p.pgk && !p.pgk.s) &&
     setTimeout(() => {
-      JKsy().catch(() => {});
+      JKsy().catch(ErB);
     }, 2500);
   if (ui) {
     ((o._recv = o._recvW = null),
@@ -650,7 +649,6 @@ async function IbG() {
       }
       if (id[0] === "m") {
         if (mD) {
-          await MnLd();
           const q = id.slice(1);
           ((MNA = [q, ...MNA.filter(x => x !== q)].slice(0, 60)),
             nt.set("mpa", JSON.stringify(MNA)),
@@ -680,7 +678,9 @@ async function IbG() {
         }
         try {
           ((mi.c = mi.c || Y(it.c, 40)), await MnAuto(mi, { id: id.slice(1), h }), ack.push(id), n++, (mD = 1));
-        } catch {}
+        } catch (e) {
+          ErB(e);
+        }
         continue;
       }
       let pl = it.plan,
@@ -733,7 +733,9 @@ async function IbG() {
           ((i.c = i.c || Y(it.c, 40)), RcAuto("s", { o: i, h, sid: id.slice(1), at }));
         }
         (ack.push(id), n++);
-      } catch {}
+      } catch (e) {
+        ErB(e);
+      }
     }
     ack.length && _t("/api/inbox/ack", { ids: ack }).catch(() => {});
   } finally {

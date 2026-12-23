@@ -126,7 +126,9 @@ function CiLs(e, t) {
         const O = JSON.parse(localStorage.getItem(k) || "{}");
         if (!O || typeof O != "object") return;
         f(O) && localStorage.setItem(k, JSON.stringify(O));
-      } catch {}
+      } catch (e) {
+        ErB(e);
+      }
     },
     el = String(e).trim().toLowerCase(),
     tl = String(t).trim().toLowerCase();
@@ -180,7 +182,9 @@ function CiLsA() {
         P && CiLs(n, P.n);
       }
     }
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
 }
 /* on load (mp, after the data check): ids, one client per name, cid on plans / reports, former names of local stores; idempotent (a second run changes nothing) */
 function CiMig() {
@@ -505,7 +509,9 @@ function CkLs() {
       }
     }
     for (const [n, C] of mv.values()) (CiLs(n, C.n), o.gen && CiGf(o.gen, n, C.n));
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
 }
 function CkLw() {
   if (!CiOn || !CiRd) return;
@@ -522,13 +528,17 @@ function CkLw() {
     const j = JSON.stringify(B),
       v = localStorage.getItem("tb_cikp");
     v !== j && !(v == null && j === "{}") && localStorage.setItem("tb_cikp", j);
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden)
     try {
       (CkF(), CkLw());
-    } catch {}
+    } catch (e) {
+      ErB(e);
+    }
 });
 /* read-only hook for the e2e tests (tools/e2e/specs/client-ids.spec.js): who is the client of a record / of a name */
 window.__ci = {

@@ -87,7 +87,9 @@ const lo =
 function wl(t) {
   try {
     AutoW(t);
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
   return wl0(t);
 }
 function wl0(t) {

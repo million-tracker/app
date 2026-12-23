@@ -83,7 +83,9 @@ function mg() {
   if (n)
     try {
       jt();
-    } catch {}
+    } catch (e) {
+      ErB(e);
+    }
 }
 function A() {
   if (Id) return;
@@ -99,10 +101,14 @@ function A() {
   yg();
   try {
     Um();
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
   try {
     mg();
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
   if (o.act && o.openEx != null && o.tab === "train") {
     const l = $n(o.act, o.openEx);
     l && (o.openEx = l.members[0]);

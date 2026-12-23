@@ -117,7 +117,9 @@ const ShQk = "tb_shq",
 function ShE(w) {
   try {
     ShQa(Kc(w));
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
   setTimeout(() => Es(!0), 600);
 }
 async function ShP(b) {
@@ -165,7 +167,8 @@ async function Es(t, e) {
         q.length && setTimeout(() => Es(!0), 2500);
       }
     }
-  } catch {
+  } catch (e) {
+    ErB(e);
   } finally {
     const b = ShB;
     ShB = 0;
@@ -312,7 +315,29 @@ async function Xo(t) {
     try {
       const e = await _t("/api/share/link", { tok: t.sh, n: t.n, off: t.sno ? 1 : 0 });
       e && e.ok && !t.shl && ((t.shl = 1), an());
-    } catch {}
+    } catch (e) {
+      /* 23.12: name / «notifications off» did not reach the server: Mh sends them again at the next start (404 = the client closed the access) */
+      t.shl && !/ 40[04]$/.test(String(e && e.message)) && ((t.shl = 0), an());
+    }
+}
+/* 23.12: the coach deleted a client without network: the server kept the link and the bot went on writing about her workouts. Tokens wait in tb_shd until the server answers (Mh, every start) */
+function ShDq(f) {
+  let Q = [];
+  try {
+    Q = JSON.parse(localStorage.getItem("tb_shd") || "[]");
+    Q = f((Array.isArray(Q) ? Q : []).filter(x => typeof x == "string")).slice(-20);
+    Q.length ? localStorage.setItem("tb_shd", JSON.stringify(Q)) : localStorage.removeItem("tb_shd");
+  } catch {}
+  return Array.isArray(Q) ? Q : [];
+}
+function ShDl(add) {
+  if (!ht || !Ot) return;
+  const L = ShDq(Q => (add ? [...Q.filter(x => x !== add), add] : Q).filter(x => !(o.cl || []).some(c => c.sh === x)));
+  for (const x of L)
+    _t("/api/share/link", { tok: x, n: "", del: 1 })
+      .then(() => 1)
+      .catch(e => / 40[04]$/.test(String(e && e.message)))
+      .then(ok => ok && ShDq(Q => Q.filter(z => z !== x)));
 }
 function Gc(t) {
   let e = 0;
@@ -500,7 +525,7 @@ function MSy(t, m) {
       .then(() => {
         MSy(t, m) && w("#sheet").hidden && A();
       })
-      .catch(() => {});
+      .catch(ErB);
     return 0;
   }
   const K = Object.keys(rt).find(x => I(x, t)) || t,
@@ -526,7 +551,9 @@ function kh(t, e) {
 function kh0(t, e) {
   try {
     e.un && !Ve(t) && (Lo(t, e.un), Ve(t) && ((Gr = 0), eu()));
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
   const MV = PMc(t, e) + MSy(t, e.m);
   if (!Array.isArray(e.h)) return (MV && (w("#sheet").hidden ? A() : Jt === "clcard" && (w("#sheetBody").innerHTML = sn(t))), MV);
   const n = q(dt(new Date(), -14)),
@@ -561,11 +588,14 @@ function kh0(t, e) {
 function Vc() {
   try {
     Ml() && A();
-  } catch {}
-  if (!(!Se() || !Ot || !ht)) for (const t of o.cl || []) t.sh && Hs(t.n).catch(() => {});
+  } catch (e) {
+    ErB(e);
+  }
+  if (!(!Se() || !Ot || !ht)) for (const t of o.cl || []) t.sh && Hs(t.n).catch(ErB);
 }
 function Mh() {
   if (Se()) for (const t of o.cl || []) t.sh && !t.shl && Xo(t);
+  ShDl();
 }
 const me = t => {
   const e = t && Pe[t.toLowerCase()];
@@ -967,9 +997,12 @@ const Eh = {
       return;
     }
     o.confirm = null;
-    try {
+    /* 23.12: a failed request was silent, the app said «Доступ закрыт» and the coach still saw the progress; now access stays open and the person knows */ try {
       await _t("/api/share/stop", {});
-    } catch {}
+    } catch {
+      (k("warn"), tt(a("Не удалось. Проверьте связь.")), Jt === "share" && H(Jo(), "share"));
+      return;
+    }
     kl(null);
     try {
       localStorage.setItem("tb_shx", "1");

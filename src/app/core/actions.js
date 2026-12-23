@@ -2758,7 +2758,11 @@ const G = {
       if (!na())
         try {
           await _t("/api/case/del", { id: t });
-        } catch {}
+        } catch {
+          /* 23.12: the case left the list here but stayed public in the catalog */
+          (k("warn"), tt(a("Не удалось. Проверьте связь.")), Jt === "cdedit" && H(Ln(), "cdedit"));
+          return;
+        }
       o.cd.csm = (o.cd.csm || []).filter(c => c.id !== t);
       k("ok");
       H(Ln(), "cdedit");

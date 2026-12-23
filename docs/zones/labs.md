@@ -97,3 +97,6 @@ Units kept apart (`tb_lbu` own, `tb_lbuc` per client). Privacy sections 2, 3, 5.
 
 ## Tests
 `tools/e2e/specs/labs.spec.js` (JSON import, units, search, chips, sheet + Back, one order = one study, duplicates, broken cloud value). Data in `data/labs.json` is made up.
+
+## Failed files and copies (23.12)
+Each file of an upload is processed on its own (`LbFiles`, `LbJson`): a broken one is counted / named, the rest are read. The one-time clearing (`labr`) is skipped when the copy `tb_labs_old` / `tb_clab_old` could not be saved.

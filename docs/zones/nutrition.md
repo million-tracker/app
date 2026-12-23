@@ -79,3 +79,6 @@ Test: `tools/e2e/specs/food-own-products.spec.js` («written-in products …»).
 - The previous own menu (filled, no `from`) → `tb_mpprev_me` (`{t, d, name, from, c:1}`); a coach menu replaced by a new coach menu (today or another day) leaves `tb_mpprev_me` as it is (the client's own menu stays for «Повернути») and the card has no «Замінено ваше меню» line; banner «Меню тренера замінило ваше меню. Ваше попереднє меню збережено — його можна повернути.» + «Повернути» (`mpundo` restores name/from, keeps today's eaten list) / × (`mpkeep`).
 - One-time rescale `MSc` on start (`tb_mpfx`) never touches a coach menu (`from`). Isolation: only `o.mp.me` changes; client menus of a coach (`o.mp.list`, `who`) are never replaced.
 Test: `tools/e2e/specs/coach-menu-auto.spec.js` (mock inbox supports `m`, `api.noMenuInbox` = server before 13.12).
+
+## Past days (23.12)
+`o._fxl[d]`: 1 = the day is being read from the cloud, 2 = read. `FXw(d)` stops edits (`FXa`, `mswap`) of a past day that is not read yet («Загружаем…») and reads it again; a failed read is repeated in 4 s while the day is open.

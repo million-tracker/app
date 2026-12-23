@@ -880,7 +880,7 @@ const $0 = {
   async clcard(t) {
     (await Gn(), await WLg(), PGt(t), (o.confirm = null), w("#sheetBody .cllist") && (o.clFromList = !0), H(sn(t), "clcard"));
     try {
-      yn(t) && ht && Ot && Hs(t).catch(() => {});
+      yn(t) && ht && Ot && Hs(t).catch(ErB);
     } catch {}
   },
   async cldel(t) {
@@ -889,11 +889,8 @@ const $0 = {
       return;
     }
     ((o.confirm = null), await Gn());
-    {
-      const n = (o.cl || []).find(s => I(s.n, t));
-      n && n.sh && ht && Ot && _t("/api/share/link", { tok: n.sh, n: n.n, del: 1 }).catch(() => {});
-    }
-    ((o.cl = (o.cl || []).filter(n => !I(n.n, t))), an(), (o.plans = o.plans.filter(n => !I(n.who, t))), jt());
+    const DL = (o.cl || []).find(s => I(s.n, t));
+    ((o.cl = (o.cl || []).filter(n => !I(n.n, t))), an(), DL && DL.sh && ShDl(DL.sh), (o.plans = o.plans.filter(n => !I(n.who, t))), jt());
     const e = o.reps.filter(n => I(Qt(n), t));
     if ((e.forEach(n => nt.del("r_" + n.id)), (o.reps = o.reps.filter(n => !e.includes(n))), Gs(), rt)) {
       let n = !1;

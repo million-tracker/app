@@ -226,12 +226,16 @@ function LbL() {
         let rs = 0;
         if ((await nt.get(["labr"])).labr !== "1") {
           rs = 1;
-          if (!o.demo) {
-            const c0 = (await nt.get(["clab"])).clab || "";
+          let cp = 1;
+          const c0 = o.demo ? "" : (await nt.get(["clab"])).clab || "";
+          if (!o.demo)
             try {
               L.length && localStorage.setItem("tb_labs_old", JSON.stringify(L));
               c0 && c0 !== "{}" && localStorage.setItem("tb_clab_old", c0);
-            } catch {}
+            } catch {
+              cp = 0; /* 23.12: no room for the copy on the phone → nothing is cleared */
+            }
+          if (cp && !o.demo) {
             L = [];
             sv = 1;
             CLB = CLB && Object.keys(CLB).length ? CLB : {};

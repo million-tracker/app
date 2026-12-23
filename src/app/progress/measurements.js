@@ -61,7 +61,7 @@ function $l(t) {
     (($l._ld = 1),
     Gn()
       .then(() => A())
-      .catch(() => {}));
+      .catch(ErB));
   let e = "";
   const n = s => {
     if (Array.isArray(s))
