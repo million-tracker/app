@@ -140,6 +140,33 @@ const RmOk = () => {
   },
   RmIc =
     '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2"/><path d="M5 4 2.5 6.5"/><path d="M19 4l2.5 2.5"/></svg>';
+/* messages are off: switched off in the bot (K.remOff) or the bot can't write to the person (K.nm: blocked or never started, 23.12) */
+function RmNo() {
+  return !!(K.remOff || K.nm);
+}
+/* after /api/status: remV / tipV changed = the switch was turned in the bot (or the bot was started again) and the server dropped the list →
+   send it again even if it is the same as last time ("?" = nothing we know is there) */
+function RmV(e) {
+  try {
+    if (e.remV !== void 0 && e.remV !== (RM.v || 0)) {
+      RM.v = e.remV;
+      RM.h && (RM.h = "?");
+      RmSv();
+    }
+    const st = JSON.parse(localStorage.getItem("tb_tip") || "{}") || {};
+    if (e.tipV !== void 0 && e.tipV !== (st.v || 0)) {
+      st.v = e.tipV;
+      const p = st.p;
+      if (p && p.at > Date.now()) {
+        st.h && st.h[p.k] === p.at && delete st.h[p.k];
+        st.p = null;
+      }
+      localStorage.setItem("tb_tip", JSON.stringify(st));
+    }
+  } catch (x) {
+    ErB(x);
+  }
+}
 function RmB() {
   if (!RmOk()) return "";
   const on = !!RM.t && !RM.off,
@@ -185,9 +212,14 @@ function RmB() {
     '<p class="rms">' +
     (K.remOff
       ? a("Напоминания выключены в боте — включить можно кнопкой «🔔 Напоминать снова» под любым напоминанием.")
-      : on
-        ? "✓ " + a("Напомню в ") + RmAt() + (RM.a ? " · " + a(RMA.find(x => x[0] === RM.a)[1]).toLowerCase() : "")
-        : a("Выберите время, и Million будет напоминать о тренировках.")) +
+      : K.nm
+        ? a("Бот не может вам написать. Откройте бота и нажмите «Старт» или отправьте /start.") +
+          ' <button class="link" data-a="rmbot">@' +
+          Yn +
+          "</button>"
+        : on
+          ? "✓ " + a("Напомню в ") + RmAt() + (RM.a ? " · " + a(RMA.find(x => x[0] === RM.a)[1]).toLowerCase() : "")
+          : a("Выберите время, и Million будет напоминать о тренировках.")) +
     "</p>" +
     (on ? '<button class="link rmoff" data-a="rmoff">' + a("Не напоминать") + "</button>" : "") +
     "</div>"
@@ -203,6 +235,12 @@ function RmAt() {
 function RmR() {
   const b = w("#rmb");
   b && (b.outerHTML = RmB());
+}
+/* «Напомню в …» only after the server has answered (≤3 s: without network the list goes out later): it may say that messages are off (23.12) */
+async function RmSay(s) {
+  const t = RM.t;
+  await Promise.race([s, new Promise(r => setTimeout(r, 3e3))]);
+  RM.t === t && !RM.off && !RmNo() && tt("⏰ " + a("Напомню в ") + RmAt());
 }
 function RmTx(p, kind) {
   const n = (p.items || []).length,
@@ -245,7 +283,7 @@ async function RemS(f) {
       RM.mx.includes(RM.ms.p) || RM.mx.push(RM.ms.p);
       RM.ms = null;
     }
-    if (RM.t && !RM.off && !K.remOff && RmOk()) {
+    if (RM.t && !RM.off && !RmNo() && RmOk()) {
       const [hh, mm] = RM.t.split(":").map(Number),
         at = d => {
           const [Y, M, Dd] = d.split("-").map(Number);
@@ -283,8 +321,9 @@ async function RemS(f) {
     }
     const res = await _t("/api/remind", body);
     if (res && res.off) {
-      K.remOff = !0;
+      res.nm ? (K.nm = 1) : (K.remOff = !0);
       RM.h = "";
+      RM.ms = null;
       RmSv();
       RmR();
       return;

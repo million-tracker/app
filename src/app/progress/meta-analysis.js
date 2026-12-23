@@ -24,7 +24,7 @@ async function TipS() {
       sent = pv && pv.at <= N,
       day0 = N < at19(0) - 5 * 6e4 && !(sent && q(new Date(pv.at)) === q(new Date(N))) ? at19(0) : at19(1);
     let pay = null;
-    if (!(K.tipOff || st.off)) {
+    if (!(K.tipOff || K.nm || st.off)) {
       const c = TipL(st.h);
       if (c) pay = { k: c.k, t: c.t, at: day0 };
       else if (o.hist.length) {
@@ -56,7 +56,7 @@ async function TipS() {
       if (pv && pv.at > N && st.h[pv.k] === pv.at) delete st.h[pv.k];
       const r = await _t("/api/tip", { t: pay.t, at: Math.floor(pay.at / 1e3), l: Q });
       if (r && r.off) {
-        K.tipOff = !0;
+        r.nm ? (K.nm = 1) : (K.tipOff = !0);
         return;
       }
       if (!r || !r.ok) return;

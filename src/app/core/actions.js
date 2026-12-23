@@ -2812,9 +2812,11 @@ const G = {
       );
     },
     rmt(t) {
-      RmOk() &&
-        /^\d\d:\d\d$/.test(t) &&
-        ((RM.t = t), (RM.off = 0), RmSv(), k("light"), RmR(), RemS(1), tt("⏰ " + a("Напомню в ") + RmAt()));
+      RmOk() && /^\d\d:\d\d$/.test(t) && ((RM.t = t), (RM.off = 0), RmSv(), k("light"), RmR(), RmSay(RemS(1)));
+    },
+    rmbot() {
+      const u = "https://t.me/" + Yn;
+      ht && B.openTelegramLink ? B.openTelegramLink(u) : window.open(u, "_blank");
     },
     rma(t) {
       ((RM.a = RM.a === t ? "" : t), RmSv(), k("light"), RmR(), RemS(1));
