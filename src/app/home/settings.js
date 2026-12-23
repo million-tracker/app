@@ -1,6 +1,6 @@
 function RmS0() {
   if (!RmOk() || o.home === "coach") return "";
-  const on = !!RM.t && !RM.off && !K.remOff;
+  const on = !!RM.t && !RM.off && !RmNo();
   return (
     '<button class="bwrow" data-a="rmset"><span class="bi">' +
     RmIc +
@@ -106,7 +106,8 @@ async function wu() {
     try {
       t = vn().rc || (We && We().length > 0) ? 1 : 0;
     } catch {}
-    const e = await _t("/api/status", t ? { co: 1 } : {});
+    const e = await _t("/api/status", t ? { co: 1 } : {}),
+      n0 = RmNo();
     (Object.assign(K, e, { ready: !0, err: !1 }), nt.set("acc", JSON.stringify(e)));
     try {
       e.sh && !As() && !localStorage.getItem("tb_shx") && (kl({ on: 1 }), setTimeout(() => Es(!0), 3e3));
@@ -115,6 +116,8 @@ async function wu() {
       const st = JSON.parse(localStorage.getItem("tb_tip") || "{}") || {};
       !!st.off !== !!e.tipOff && "tipOff" in e && ((st.off = !!e.tipOff), localStorage.setItem("tb_tip", JSON.stringify(st)));
     } catch {}
+    RmV(e);
+    n0 !== RmNo() && (RmR(), RemS());
   } catch {
     const e = await nt.get(["acc"]),
       n = zt(e.acc, null);
