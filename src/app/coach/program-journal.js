@@ -3,7 +3,7 @@
    Plan field pg = {i: program id, k: claim key, w: plan id it was made for (a copy with another id is not linked), c: cid of the client ("" = none),
    v: version of this workout on the server (base of an edit; 0 = not on the server yet → add), h: hash of date + body last written (JPh)}.
    d = the date both sides agree on (22.12): p.date ≠ pg.d = the coach moved the workout and the server does not know it yet (JPdd). Only then his date is sent; a changed comment / set goes without the date, so it never undoes a client's move.
-   Wi puts pg "<i>.<k>" into every sent item (older clients drop it in Ro; part 3: claim). Deleted workouts wait in localStorage.tb_pgd [[i, w, v, ms]] ≤100, 30 days.
+   Wi puts pg "<i>.<k>" into every sent item (older clients drop it in Ro; part 3: claim). Deleted workouts wait in localStorage.tb_pgd [[i, w, v, ms]] ≤500, 30 days (JPdel / JPdq, 23.12).
    404 (old server) / 503 (D1 off) → off for the session; no network / timeout → off for 5 min; 429 → 1 min. Nothing is shown to the person; only an error in the code itself goes to ErR (ErB, 23.12). */
 let JPoff = 0;
 function JPok(g) {
@@ -44,20 +44,18 @@ const JPl = p =>
 async function JPq(path, body, ms) {
   if (!Ot || !ht || JPoff > Date.now()) return null;
   try {
-    const n = await Promise.race([
+    /* 23.12: the time limit covers the answer's body too, or a stalled body kept JPsy / JPdq busy until a restart */
+    const [n, d] = await Promise.race([
       fetch(Ot.replace(/\/$/, "") + path, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(Object.assign({ initData: B.initData }, body || {})),
-      }),
+      }).then(async x => [x, x.ok ? await x.json() : await x.json().catch(() => null)]),
       new Promise((s, j) => setTimeout(() => j(new Error("timeout")), ms || 8e3)),
     ]);
-    if (n.ok) return await n.json();
-    const c = n.status;
-    let e = "";
-    try {
-      e = String((await n.json()).error || "");
-    } catch {}
+    if (n.ok) return d;
+    const c = n.status,
+      e = String((d && d.error) || "");
     /* 20.12: 503 busy (D1 write race) = 1 min, 503 off / 404 = the whole session */ c === 404 || (c === 503 && e !== "busy")
       ? (JPoff = 1 / 0)
       : (c === 503 || c === 429) && (JPoff = Date.now() + 6e4);
@@ -91,6 +89,9 @@ async function JPput(who, L) {
     return await JPput0(who, L);
   } finally {
     L.forEach(p => PF.delete(p.id));
+    /* deleted while this put was on its way (JPdel had no link yet) → del now */
+    const X = L.filter(p => JPdel._f.delete(p.id));
+    X.length && JPdel(X);
   }
 }
 async function JPput0(who, L) {
@@ -143,8 +144,11 @@ async function JPsy(P) {
     D.forEach(p => (G0[p.pg.i] = G0[p.pg.i] || []).push(p));
     for (const [id, A0] of Object.entries(G0))
       for (let s = 0; s < A0.length; s += 30) {
-        const g = A0.slice(s, s + 30);
-        for (let t = 0; t < 2 && g.length; t++) {
+        let g = A0.slice(s, s + 30);
+        for (let t = 0; t < 2; t++) {
+          /* 23.12: a workout deleted meanwhile is not written again: a late set / add would bring it back on the server and then to the client */
+          g = g.filter(p => o.plans.some(x => x.id === p.id));
+          if (!g.length) break;
           const Hh = g.map(p => JPh(p)),
             Dt0 = g.map(p => p.date),
             DD = g.map(p => !p.pg.v || JPdd(p)),
@@ -202,88 +206,104 @@ async function JPsy(P) {
               V[p.id] && ((p.pg.v = V[p.id]), (ch = 1));
             });
           }
-          g.length = 0;
-          g.push(...again);
+          g = again;
         }
       }
   } finally {
     JPsy._b = 0;
     ch && jt();
     JPsy._a && ((JPsy._a = 0), setTimeout(() => JPsy().catch(ErB), 500));
+    /* deletes wait for the end of the edits */ JPdq().catch(ErB);
   }
 }
-/* the coach deleted sent workouts (PDel): del in their programs, kept until the server answered */
+/* the coach deleted sent workouts (PDel): del in their programs, kept until the server confirmed it.
+   23.12: the queue is read again before every write (a delete made during a request was lost), a del never overtakes an edit on its way (it waits for JPsy, or the edit undid it), «stale» stays in the queue with the new base;
+   a workout deleted while its first put is on its way waits in JPdel._f (no link yet) */
+const JPdg = () => {
+    let Q = JPdq._q;
+    if (!Q)
+      try {
+        Q = JSON.parse(localStorage.getItem("tb_pgd") || "[]");
+      } catch {}
+    return Array.isArray(Q)
+      ? Q.filter(
+          x =>
+            Array.isArray(x) &&
+            /^[A-Za-z0-9]{12}$/.test(String(x[0])) &&
+            /^[A-Za-z0-9_-]{1,24}$/.test(String(x[1])) &&
+            Date.now() - (+x[3] || 0) < 2592e6,
+        )
+      : [];
+  },
+  /* storage full → the queue lives in memory until the next successful write */
+  JPds = Q => {
+    JPdq._q = null;
+    try {
+      Q.length ? localStorage.setItem("tb_pgd", JSON.stringify(Q)) : localStorage.removeItem("tb_pgd");
+    } catch (e) {
+      JPdq._q = Q;
+      ErB(e);
+    }
+  };
 function JPdel(PL) {
-  try {
-    const L = PL.filter(JPl);
-    if (!L.length) return;
-    let Q = [];
-    try {
-      Q = JSON.parse(localStorage.getItem("tb_pgd") || "[]");
-    } catch {}
-    Array.isArray(Q) || (Q = []);
-    L.forEach(p => {
-      Q.some(x => x[0] === p.pg.i && x[1] === p.id) || Q.push([p.pg.i, p.id, p.pg.v, Date.now()]);
-    });
-    localStorage.setItem("tb_pgd", JSON.stringify(Q.slice(-100)));
-    JPdq().catch(ErB);
-  } catch {}
+  const Q = JPdg();
+  let ch = 0;
+  PL.forEach(p => {
+    if (JPl(p)) Q.some(x => x[0] === p.pg.i && x[1] === p.id) || (Q.push([p.pg.i, p.id, p.pg.v, Date.now()]), (ch = 1));
+    else JPput._p && JPput._p.has(p.id) && JPdel._f.add(p.id);
+  });
+  if (!ch) return;
+  JPds(Q.slice(-500));
+  JPdq().catch(ErB);
 }
+JPdel._f = new Set();
 async function JPdq() {
-  if (JPdq._b || !Ot || !ht || JPoff > Date.now()) return;
-  let Q;
-  try {
-    Q = JSON.parse(localStorage.getItem("tb_pgd") || "[]");
-  } catch {
-    Q = [];
-  }
-  if (!Array.isArray(Q)) Q = [];
-  Q = Q.filter(
-    x =>
-      Array.isArray(x) &&
-      /^[A-Za-z0-9]{12}$/.test(String(x[0])) &&
-      /^[A-Za-z0-9_-]{1,24}$/.test(String(x[1])) &&
-      Date.now() - (+x[3] || 0) < 2592e6,
-  );
-  if (!Q.length) {
-    try {
-      localStorage.removeItem("tb_pgd");
-    } catch {}
+  if (JPdq._b) {
+    JPdq._a = 1;
     return;
   }
+  if (JPsy._b || !Ot || !ht || JPoff > Date.now()) return;
+  const Q = JPdg(),
+    K = x => x[0] + "|" + x[1],
+    done = new Set(),
+    base = {};
+  if (!Q.length) return JPds(Q);
   JPdq._b = 1;
-  const done = new Set(),
-    K = x => x[0] + "|" + x[1];
   try {
-    for (const id of [...new Set(Q.map(x => x[0]))]) {
-      let g = Q.filter(x => x[0] === id).slice(0, 30);
-      for (let t = 0; t < 2 && g.length; t++) {
-        const r = await JPq("/api/pg/edit", { id, ops: g.map(x => ({ op: "del", w: x[1], base: +x[2] || 0, q: JPqi() })) });
-        if (!r) return;
-        if (r.err || !Array.isArray(r.r)) {
-          Q.filter(x => x[0] === id).forEach(x => done.add(K(x)));
-          break;
-        }
-        const again = [];
-        g.forEach((x, j) => {
-          const e = (r.r[j] || {}).err;
-          e === "stale" && !t ? again.push(x) : done.add(K(x));
-        });
-        if (again.length) {
+    for (const id of new Set(Q.map(x => x[0]))) {
+      const A0 = Q.filter(x => x[0] === id);
+      for (let s = 0; s < A0.length; s += 30) {
+        let g = A0.slice(s, s + 30);
+        for (let t = 0; t < 2 && g.length; t++) {
+          const r = await JPq("/api/pg/edit", {
+            id,
+            ops: g.map(x => ({ op: "del", w: x[1], base: base[K(x)] || +x[2] || 0, q: JPqi() })),
+          });
+          if (!r) return;
+          /* the program is gone, ended or not his: nothing to delete there */
+          if (r.err) {
+            A0.forEach(x => done.add(K(x)));
+            break;
+          }
+          if (!Array.isArray(r.r)) break;
+          const st = g.filter((x, j) => (r.r[j] || {}).err === "stale");
+          g.forEach(x => st.includes(x) || done.add(K(x)));
+          g = st;
+          if (!g.length) break;
           const q = await JPq("/api/pg/get", { id });
-          const V = {};
-          q && Array.isArray(q.w) && q.w.forEach(w => (V[w.w] = +w.v || 0));
-          again.forEach(x => (x[2] = V[x[1]] || x[2]));
+          if (!q || !Array.isArray(q.w)) break;
+          q.w.forEach(w => (base[id + "|" + w.w] = +w.v || 0));
         }
-        g = again;
       }
     }
   } finally {
     JPdq._b = 0;
-    try {
-      const R = Q.filter(x => !done.has(K(x)));
-      R.length ? localStorage.setItem("tb_pgd", JSON.stringify(R)) : localStorage.removeItem("tb_pgd");
-    } catch {}
+    JPds(
+      JPdg()
+        .filter(x => !done.has(K(x)))
+        .map(x => (base[K(x)] ? [x[0], x[1], base[K(x)], x[3]] : x)),
+    );
+    JPdq._a && ((JPdq._a = 0), setTimeout(() => JPdq().catch(ErB), 500));
   }
 }
 /* quiet retry next to ChgR: start, return to the app, network back, every 2 min */
