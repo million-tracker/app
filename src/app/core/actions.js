@@ -1227,7 +1227,7 @@ const G = {
       PD = o.plans.find(e => e.id === o.pe.id);
     PD && !PD.who && RdAdd(PD);
     ((o.plans = o.plans.filter(e => e.id !== o.pe.id)), jt(), (o.pe = null), Fs(), W(), A(), t && jo(t));
-    PD && PD.who && LkA(PD).length && PDel(PD);
+    PD && PD.who && (LkA(PD).length ? PDel(PD) : /* its first send is still on its way */ JPdel([PD]));
   },
   kcvsw() {
     ((o._kcvM = o._kcvM === "lb" ? "kg" : "lb"), k("light"), A());
