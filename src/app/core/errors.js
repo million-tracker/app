@@ -23,7 +23,9 @@ function ErR(m, s) {
     if (
       !m ||
       /^(Script error|ResizeObserver loop|cloud-read|api \d|AbortError)/i.test(m.replace(/^(boot: )?(Uncaught )?(Error: )?/, "")) ||
-      /Failed to fetch|Load failed|NetworkError|network connection was lost|operation was aborted|^timeout$/i.test(m)
+      /Failed to fetch|Load failed|NetworkError|network connection was lost|operation was aborted|appears to be offline|request timed out|^timeout$/i.test(
+        m,
+      )
     )
       return;
     s = ErC(

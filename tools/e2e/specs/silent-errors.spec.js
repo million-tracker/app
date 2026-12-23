@@ -43,12 +43,13 @@ test('deleting a client without network: the server is told at the next start; a
   expect(c.errs).toEqual([]);
 });
 
-test('client notifications switched off without network reach the server at the next start', async ({ phone, api }) => {
+for (const why of ['no network', '401 old session']) test('client notifications switched off, ' + why + ': the server is told at the next start', async ({ phone, api }) => {
   watch(api); api.kv.set('sht:Stok00001', { uid: 1, at: 1, snap: { v: 1 } });
   const c = await phone({ coach: true, ls: cl() });
-  await c.open(); await c.act('clcard', 'Тарас'); api.down = ['/api/share/link'];
+  await c.open(); await c.act('clcard', 'Тарас'); const h = api.handle;
+  if (why === 'no network') api.down = ['/api/share/link']; else api.handle = (p, b, u) => (p === '/api/share/link' ? [401, { error: 'auth' }] : h(p, b, u));
   await c.act('shnot', 'Тарас'); await c.waitForTimeout(600);
-  api.down = false; api.links = [];
+  api.down = false; api.handle = h; api.links = [];
   await c.open(); await c.waitForTimeout(8500);
   expect(links(api).filter(b => b.tok === 'Stok00001').map(b => b.off)).toEqual([1]);
   expect(c.errs).toEqual([]);

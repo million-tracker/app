@@ -317,7 +317,7 @@ async function Xo(t) {
       e && e.ok && !t.shl && ((t.shl = 1), an());
     } catch (e) {
       /* 23.12: name / «notifications off» did not reach the server: Mh sends them again at the next start (404 = the client closed the access) */
-      t.shl && !/ 40\d$/.test(String(e && e.message)) && ((t.shl = 0), an());
+      t.shl && !/ 40[04]$/.test(String(e && e.message)) && ((t.shl = 0), an());
     }
 }
 /* 23.12: the coach deleted a client without network: the server kept the link and the bot went on writing about her workouts. Tokens wait in tb_shd until the server answers (Mh, every start) */
@@ -336,7 +336,7 @@ function ShDl(add) {
   for (const x of L)
     _t("/api/share/link", { tok: x, n: "", del: 1 })
       .then(() => 1)
-      .catch(e => / 40\d$/.test(String(e && e.message)))
+      .catch(e => / 40[04]$/.test(String(e && e.message)))
       .then(ok => ok && ShDq(Q => Q.filter(z => z !== x)));
 }
 function Gc(t) {
