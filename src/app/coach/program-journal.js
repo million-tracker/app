@@ -4,7 +4,7 @@
    v: version of this workout on the server (base of an edit; 0 = not on the server yet → add), h: hash of date + body last written (JPh)}.
    d = the date both sides agree on (22.12): p.date ≠ pg.d = the coach moved the workout and the server does not know it yet (JPdd). Only then his date is sent; a changed comment / set goes without the date, so it never undoes a client's move.
    Wi puts pg "<i>.<k>" into every sent item (older clients drop it in Ro; part 3: claim). Deleted workouts wait in localStorage.tb_pgd [[i, w, v, ms]] ≤100, 30 days.
-   404 (old server) / 503 (D1 off) → off for the session; no network / timeout → off for 5 min; 429 → 1 min. Nothing is shown to the person, nothing goes to ErR. */
+   404 (old server) / 503 (D1 off) → off for the session; no network / timeout → off for 5 min; 429 → 1 min. Nothing is shown to the person; only an error in the code itself goes to ErR (ErB, 23.12). */
 let JPoff = 0;
 function JPok(g) {
   return (
@@ -40,7 +40,7 @@ const JPl = p =>
     p.items.length <= 20 &&
     JSON.stringify(JPb(p)).length <= 6e3,
   JPqi = () => "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-  JPw = (who, L) => Promise.race([JPsend(who, L).catch(() => {}), new Promise(f => setTimeout(f, 1500))]);
+  JPw = (who, L) => Promise.race([JPsend(who, L).catch(ErB), new Promise(f => setTimeout(f, 1500))]);
 async function JPq(path, body, ms) {
   if (!Ot || !ht || JPoff > Date.now()) return null;
   try {
@@ -80,7 +80,7 @@ async function JPsend(who, L) {
   L.forEach(p => {
     JPl(p) || (p.pg = { i: t.i, k: t.k, w: p.id, c: CiPf(p) || "", v: 0, h: "" });
   });
-  JPsy(L).catch(() => {});
+  JPsy(L).catch(ErB);
 }
 async function JPput(who, L) {
   const PF = JPput._p || (JPput._p = new Set());
@@ -120,7 +120,7 @@ async function JPput0(who, L) {
     );
   });
   jt();
-  L.length > 60 && JPsy(L).catch(() => {});
+  L.length > 60 && JPsy(L).catch(ErB);
 }
 /* coach changes of linked workouts → /api/pg/edit set/add (base = known version, q = op id); stale (another phone of the coach wrote first) → get, once more; a program the server no longer has → link dropped (the next send makes a new one) */
 async function JPsy(P) {
@@ -209,7 +209,7 @@ async function JPsy(P) {
   } finally {
     JPsy._b = 0;
     ch && jt();
-    JPsy._a && ((JPsy._a = 0), setTimeout(() => JPsy().catch(() => {}), 500));
+    JPsy._a && ((JPsy._a = 0), setTimeout(() => JPsy().catch(ErB), 500));
   }
 }
 /* the coach deleted sent workouts (PDel): del in their programs, kept until the server answered */
@@ -226,7 +226,7 @@ function JPdel(PL) {
       Q.some(x => x[0] === p.pg.i && x[1] === p.id) || Q.push([p.pg.i, p.id, p.pg.v, Date.now()]);
     });
     localStorage.setItem("tb_pgd", JSON.stringify(Q.slice(-100)));
-    JPdq().catch(() => {});
+    JPdq().catch(ErB);
   } catch {}
 }
 async function JPdq() {
@@ -294,9 +294,9 @@ function JPr(on) {
     JPl(p) && p.pg.v && !p.pg.d && p.pg.h === JPh(p) && (p.pg.d = p.date);
   });
   if (!Ot || !ht || JPoff > Date.now()) return;
-  JPdq().catch(() => {});
-  o.plans && o.plans.some(JPl) && (JPsy().catch(() => {}), JCsy().catch(() => {}));
-  JKsy().catch(() => {});
+  JPdq().catch(ErB);
+  o.plans && o.plans.some(JPl) && (JPsy().catch(ErB), JCsy().catch(ErB));
+  JKsy().catch(ErB);
 }
 /* Rebuild step 3, part 4 (20.12, api docs/sync-design.md): the COACH reads the journal of his programs (/api/pg/list → /api/pg/get since, from JPr).
    The client's moves (mv), finished workouts (done) and hidden copies (hide) come from the journal; the coach's calendar takes them like the snapshot moves (PMc: cmf / cmv, toast «{c} перенёс тренировку»),
@@ -594,7 +594,7 @@ function JKhide(p) {
     Q.push([p.pgk.i, w, "hide", +p.pgk.v || 0, JPqi(), Date.now()]);
     JKqs(Q);
     setTimeout(() => {
-      JKsy().catch(() => {});
+      JKsy().catch(ErB);
     }, 800);
   } catch {}
 }
@@ -954,7 +954,7 @@ async function JKsy() {
     JKsy._a &&
       ((JKsy._a = 0),
       setTimeout(() => {
-        JKsy().catch(() => {});
+        JKsy().catch(ErB);
       }, 500));
   }
 }

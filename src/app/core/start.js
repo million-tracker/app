@@ -201,43 +201,42 @@ try {
         }, 2e3),
         setTimeout(Vc, 2500),
         setTimeout(() => {
-          nc(!0).catch(() => {});
+          nc(!0).catch(ErB);
         }, 3500),
         setTimeout(() => {
-          (IbG().catch(() => {}), PGt().catch(() => {}), ChgR().catch(() => {}), JPr());
+          (IbG().catch(ErB), PGt().catch(ErB), ChgR().catch(ErB), JPr());
         }, 3e3),
         /* the biomechanics page comes after the start, so it opens at once and also without a network later */ setTimeout(() => {
           BioLd().catch(() => {});
         }, 4e3),
         setTimeout(() => {
-          SrvC().catch(() => {});
+          SrvC().catch(ErB);
         }, 5e3),
         setInterval(() => {
-          document.hidden || (IbG().catch(() => {}), PGt().catch(() => {}), ChgR().catch(() => {}), JPr());
+          document.hidden || (IbG().catch(ErB), PGt().catch(ErB), ChgR().catch(ErB), JPr());
         }, 12e4),
         setTimeout(() => {
-          LkM().catch(() => {});
+          LkM().catch(ErB);
         }, 9e3),
         document.addEventListener("visibilitychange", () => {
-          document.hidden ||
-            (CqL(), (ChgR._n = {}), nc(!0).catch(() => {}), IbG().catch(() => {}), PGt().catch(() => {}), ChgR().catch(() => {}), JPr(1));
+          document.hidden || (CqL(), (ChgR._n = {}), nc(!0).catch(ErB), IbG().catch(ErB), PGt().catch(ErB), ChgR().catch(ErB), JPr(1));
         }),
         addEventListener("online", () => {
           (CqL(1),
             setTimeout(() => CqL(1), 15e3) /* a write whose last try failed just before the network came back */,
             (ChgR._n = {}),
-            ChgR().catch(() => {}),
+            ChgR().catch(ErB),
             BioLd().catch(() => {}),
             JPr(1));
         }),
         setInterval(() => {
-          document.hidden || (CqL(), nc().catch(() => {}));
+          document.hidden || (CqL(), nc().catch(ErB));
         }, 6e4));
       try {
         B &&
           B.onEvent &&
           B.onEvent("activated", () => {
-            nc(!0).catch(() => {});
+            nc(!0).catch(ErB);
           });
       } catch {}
     })

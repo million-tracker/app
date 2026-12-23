@@ -276,7 +276,9 @@ function PrInit() {
     const ch = {};
     for (const k of ["sex", "age", "h", "w"]) P[k] && (ch[k] = P[k]);
     Object.keys(ch).length && PrP(ch, "init", 1);
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
 }
 function Pt() {
   const t = o.gen;

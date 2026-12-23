@@ -184,7 +184,9 @@ async function wi(F) {
         for (const d of l) (d in c && (CqB[d] = PlH(c[d])), _a(d));
         ee.clear();
       }
-    } catch {}
+    } catch (e) {
+      ErB(e);
+    }
     ee = null;
   }
 } /* 20.12 (coach «Ілонка» vanished): CloudStorage refused every write for days (Telegram keeps ≤1024 keys; orphan chunks of plans/cl were never removed),
@@ -287,7 +289,9 @@ async function Us(t) {
   }
   try {
     for (const p of Ca(localStorage.getItem("tb_bk_plans"), i) || []) l.has(p.id) || l.set(p.id, p);
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
   const r = new Set(o.plans.map(p => p.id));
   let c = 0;
   for (const p of l.values()) !r.has(p.id) && !(p.done && p.who) && (p.items.forEach(Co), o.plans.push(p), c++);
@@ -485,9 +489,13 @@ function os(F) {
                 s.length ? 3e3 : 0,
               );
             }
-          } catch {}
+          } catch (e) {
+            ErB(e);
+          }
       });
-    } catch {}
+    } catch (e) {
+      ErB(e);
+    }
   }
 }
 const nt = {

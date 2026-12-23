@@ -746,7 +746,9 @@ async function Lu(t) {
           localStorage.setItem("tb_cfsh", "1");
         } catch {}
       }
-    } catch {}
+    } catch (e) {
+      ErB(e);
+    }
     el = !1;
   }
 }
@@ -1968,7 +1970,7 @@ const Iu = {
     const f = +t,
       dd = e.d[o.mday] || [],
       m = dd[f];
-    if (!m || !m.i.length) return;
+    if (!m || !m.i.length || (e.id === "me" && FXw(MDt()))) return;
     const K = MSk(f),
       u = MSu(f);
     o._msw = o._msw || {};

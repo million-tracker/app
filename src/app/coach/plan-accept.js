@@ -165,7 +165,7 @@ async function LkM() {
 }
 async function Qs(t, quiet, LL) {
   if (!Ot || !ht || !t || !t.who || !LkA(t).length) return !1;
-  JPsy().catch(() => {});
+  JPsy().catch(ErB);
   try {
     const C = LkA(t),
       L = LL || [t];
@@ -492,7 +492,7 @@ async function PDel(P0, QT) {
 }
 async function PGt(nm) {
   if (!Ot || !ht) return;
-  MnGot(nm).catch(() => {});
+  MnGot(nm).catch(ErB);
   const P = o.plans.filter(p => p.who && p.sent && !p.got && !p.done && (!nm || I(p.who, nm)));
   const ids = [...new Set(P.flatMap(p => LkA(p).map(c => c.slice(1))))].slice(0, 60);
   if (!ids.length || Date.now() - (PGt._t || 0) < 2e4) return;

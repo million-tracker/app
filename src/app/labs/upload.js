@@ -738,6 +738,7 @@ async function LbRq(im) {
   }
 }
 async function LbJson(JF) {
+  let bad = "";
   const Qs = [];
   for (const f of JF) {
     try {
@@ -751,7 +752,9 @@ async function LbJson(JF) {
           .map(r => [Y(String(r[0]), 80), String(r[1] || "").slice(0, 40), LbX(r[2]), Y(String(r[3] ?? ""), 20), LbX(r[4]), LbX(r[5])]);
         it.length && Qs.push({ who: o.lwho || "", d: s0.d, lab: Y(String(s0.lab || ""), 40), it, src: 1 });
       }
-    } catch {}
+    } catch {
+      bad = bad || f.name || "JSON";
+    }
   }
   if (!Qs.length) {
     (k("warn"), LbMsg(a("В файле нет результатов анализов.")));
@@ -759,6 +762,7 @@ async function LbJson(JF) {
   }
   Qs.sort((x, z) => (x.d < z.d ? -1 : x.d > z.d ? 1 : 0));
   ((o.confirm = null), (o.lbq = Qs.slice(1)), (o.lbqn = Qs.length), (o.lbqi = 1), (o.lbqs = 0), (o.lbe = Qs[0]), k("ok"), H(LbEV(), "lbe"));
+  bad && tt(bad + ": " + a("Не получилось открыть файл. Попробуйте фото или скриншот."), 4e3);
 }
 async function LbFiles(F) {
   if (!F || !F.length) return;
@@ -821,8 +825,12 @@ async function LbFiles(F) {
           run || (clearInterval(t), r());
         }, 150);
       });
-  try {
-    for (let fi = 0; fi < F.length && !stop && n < 150; fi++) {
+  /* 23.12: each file on its own: one broken file stopped the rest, without a word */ for (
+    let fi = 0;
+    fi < F.length && !stop && n < 150;
+    fi++
+  )
+    try {
       const f = F[fi],
         pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
       LbMsg("⏳ " + a(pdf ? "Открываю PDF…" : "Готовлю фото…") + (F.length > 1 ? " " + (fi + 1) + " " + a("из") + " " + F.length : ""));
@@ -831,22 +839,26 @@ async function LbFiles(F) {
         let j = 0;
         for (const im of await LbImg(f)) if ((await put(im, fi, ++j)) === !1) break;
       }
+    } catch {
+      bad++;
     }
-  } catch (e) {
-    if (!n) {
-      LbMsg(a("Не получилось открыть файл. Попробуйте фото или скриншот."));
-      return;
-    }
+  if (!n && bad) {
+    LbMsg(a("Не получилось открыть файл. Попробуйте фото или скриншот."));
+    return;
   }
   LbPr();
   await idle();
   if (FB.size && !stop) {
-    try {
-      for (const [fi, S] of FB) {
-        if (stop) break;
+    for (const [fi, S] of FB) {
+      if (stop) break;
+      const n0 = n;
+      try {
         await LbPdf(F[fi], (im, p) => put(im, fi, p), S);
+      } catch {
+        bad += Math.max(1, S.size - (n - n0));
+        err = err || "read";
       }
-    } catch {}
+    }
     await idle();
   }
   const Rs = R.filter(Boolean);

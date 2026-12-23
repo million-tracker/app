@@ -719,6 +719,7 @@ function FXa(n) {
   const e = Vt(),
     d = FXon(n);
   if (!d) return { it: (e.d[o.mday][n] || {}).i, c: () => Tn(e, o.mday) };
+  if (FXw(d)) return {};
   const v = FXg(d);
   if (n !== 99 && !v.m[n]) {
     const m = e.d[o.mday][n];
@@ -799,7 +800,9 @@ function FAu(t, e) {
   try {
     if (!t || t.id !== "me" || !o.mp || o.mp.me !== t || e !== ta()) return;
     FXt(mt());
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
 }
 function FXt(d) {
   const u = o.mp && o.mp.me;
@@ -827,7 +830,7 @@ function FXt(d) {
 function FXl(d) {
   o._fxl = o._fxl || {};
   if (o._fxl[d]) return;
-  o._fxl[d] = 1;
+  o._fxl[d] = 1; /* 1 = being read, 2 = read */
   nt.get(["eat_" + d, "eatn_" + d, "fx_" + d, "eatt_" + d])
     .then(r => {
       const t0 = zt(r["eatt_" + d], null);
@@ -838,9 +841,22 @@ function FXl(d) {
       Array.isArray(y0) && ((o.eatN = o.eatN || {}), (o.eatN[d] = y0));
       const c = zt(r["fx_" + d], null);
       c && typeof c == "object" && ((o.fx = o.fx || {}), (o.fx[d] = c));
+      o._fxl[d] = 2;
       o.tab === "food" && A();
     })
-    .catch(() => {});
+    .catch(e => {
+      if (o._fxl[d] === 2) return ErB(e); /* read, the error is in the drawing */
+      /* 23.12: a failed read counted as «this day has no changes»: the next edit of the day replaced the saved ones. Now it is read again and the day is not edited before that (FXw) */
+      delete o._fxl[d];
+      setTimeout(() => o.tab === "food" && MDt() === d && FXl(d), 4e3);
+    });
+}
+/* true = the changes of this past day are not read from the cloud yet: no edits, or they would replace the saved ones */
+function FXw(d) {
+  if (!d || d >= mt() || (o._fxl && o._fxl[d] === 2)) return !1;
+  FXl(d);
+  tt(a("Загружаем…"));
+  return !0;
 }
 function Fh(t, e, n, s) {
   const i = MDt();

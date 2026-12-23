@@ -61,7 +61,9 @@ async function GSP(who, gid) {
     await JPw(who, L);
     const pk = "W" + (await Zn(Object.assign({ v: 1, c: we(), wk: L.map(Wi) }, PDCo(who))));
     l = await fs({ k: "w", w: pk });
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
   if (!l) {
     H(
       "<h3>" +

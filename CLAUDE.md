@@ -38,7 +38,7 @@ How to work with departments:
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="22.12 · 16:04"` (`node tools/build/build.js --stamp` updates it here and there).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="23.12 · 02:41"` (`node tools/build/build.js --stamp` updates it here and there).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)
@@ -95,6 +95,8 @@ Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in
 ## General code rules
 - **Saved data is checked on load** (owner 17.12, `docs/zones/data.md`): plans, history, reports, clients, active workout, menus, measurements, labs and generator profiles go through `Dv…` before the first render and plans / reports / clients again on every save (`jt`, `An`, `an`). Repaired only when unambiguous, otherwise moved to the quarantine `tb_quar` (30 days, in the export, «Відкладено записів: N» in Settings) — never dropped silently; correct records untouched. A new stored shape → its `Dv…` check + a broken example in `tools/e2e/fixtures/dirty-data.json`.
 - **Uncaught errors are reported to the server by themselves** (16.12): `ErR(m, s)` at the start of the main script (window `error` + `unhandledrejection`, boot failure) → `/api/err` after 3 s, text cleaned on the phone by `ErC` (links, non-Latin text, long numbers, e-mails, long quotes removed), plus `Hi`, screen `o.tab/Jt`, last button `__PD.a`, `Q`, platform; network errors (`cloud-read`, `api N`, fetch) are skipped; one error once a day per phone, ≤10 a day (`tb_errd`). Owner reads them with `/errors` in the bot. Want a caught error reported too → call `ErR(e.message, e.stack)` in its `catch`. Never put user data into an error message.
+- **No empty `catch {}` around more than one localStorage / Telegram / animation call** (owner 23.12): a background task → `catch (e) { ErB(e); }` or `.catch(ErB)` (code errors go to `/errors`, no network is skipped);
+  an action of the person that needs the server («close access», «delete») never says «done» after a failure: say «Не удалось. Проверьте связь.» or queue it; a failed read is never «there is no data» (the next save would replace what is stored).
 - **Never reuse a top-level function name.** A second `function X` silently overrides the first (06.12: sheet `ShP` overrode the snapshot sender, now `ShPv`). The build stops on a duplicate.
 - **No DOM mutation loops.** A MutationObserver ignores its own writes and writes only on change (06.12: the plan editor scrolled by itself on iOS; `workout.md`).
 - **The app never edits a coach's program for a client** (owner 06.12: «Приложение не должно само вносить никаких правок в программу клиента, которую написал тренер. Приложение не участвует в процессах между тренером и клиентом»):

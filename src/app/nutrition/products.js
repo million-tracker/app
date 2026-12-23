@@ -454,7 +454,7 @@ async function Mu() {
   Array.isArray(o.frec) || (o.frec = []);
   ((o.fx = {}), (o._fxl = {}));
   for (const s of t) {
-    o._fxl[s] = 1;
+    o._fxl[s] = 2;
     const i = zt(e["fx_" + s], null);
     i && typeof i == "object" && (o.fx[s] = i);
   }
@@ -515,13 +515,17 @@ async function Mu() {
         const X = o.eatT[s];
         (s === T || (!FLg(s) && !(X && X.v)) || (FLg(s) && FAh(m, s))) && FXt(s);
       }
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
   try {
     const m = o.mp.me;
     if (m && !localStorage.getItem("tb_mpfx")) {
       (localStorage.setItem("tb_mpfx", "1"), !m.from && MSc(m, 0.15) && mn(m));
     }
-  } catch {}
+  } catch (e) {
+    ErB(e);
+  }
 }
 const Vt = () => (o.msel === "me" ? o.mp.me : o.mp.list.find(t => t.id === o.msel) || null),
   No = t => t && (t.who != null ? Be(t.who) : de("lite"));
