@@ -127,6 +127,7 @@ function I0() {
       h.getDate() +
       '<span class="dots">' +
       (b && b.w && !b.miss ? '<i class="ck">✓</i>' : b && b.miss ? '<i class="xk">✕</i>' : b && b.p ? '<i class="pl"></i>' : "") +
+      ZapDt(m) +
       "</span></button>";
   }
   return (
@@ -256,7 +257,7 @@ const $0 = {
       (o._pk = t));
     const n = o._cln;
     w("#sheetBody").innerHTML = qi(n);
-    const s = fa().find(i => i.id === t);
+    const s = fa(n).find(i => i.id === t);
     (s && w("#psum") && (w("#psum").value = s.price), k("light"));
   },
   clpw(t) {
@@ -290,6 +291,11 @@ const $0 = {
       return;
     }
     o.confirm = null;
+    if (ZapL(i) && i.pay.bk) {
+      if (!ZapDp(i, s)) return tt(a("На телефоне нет места. Освободите память и повторите."));
+      (k("ok"), tt(a("Оплата удалена")), r());
+      return;
+    }
     const c = i.pay,
       p = s === 0;
     if ((c.hist.splice(s, 1), p))
@@ -303,9 +309,9 @@ const $0 = {
     (an(), k("ok"), tt(a("Оплата удалена")), r());
   },
   clpaysave(t) {
-    const e = fa(),
+    const e = fa(t),
       n = Fe(t),
-      s = o._pk || (n && n.pay && n.pay.pk) || e[1].id,
+      s = o._pk || (n && n.pay && n.pay.pk) || (e[1] || e[0]).id,
       i = e.find(x => x.id === s) || e[0],
       l = Math.round(+String((w("#psum") || {}).value || "").replace(/\D/g, ""));
     if (!(l > 0)) {
@@ -332,7 +338,16 @@ const $0 = {
             ? TrN(d) + " · " + u + " " + a("дн.")
             : a("Без лимита занятий") + " · " + u + " " + a("дн.")
           : i.n,
+      lk = ZapL(h),
       v = h.pay ? { pk: m.pk, pn: m.pn, tot: m.tot, days: m.days, left: m.left, from: m.from, until: m.until } : null;
+    if (lk) {
+      /* a linked client (booking): the balance is counted by the server, the lessons left are added */
+      const x = { s: d, until: c, pk: i.id, pn: i.n, sum: l, lb: b, w: o._pw || "Наличные", from: r, days: u };
+      x.ms = z(r).getTime() + 12 * 36e5 + (Date.now() % 36e5);
+      if (!ZapPd(h, x)) return tt(a("На телефоне нет места. Освободите память и повторите."));
+      (k("ok"), tt(a("Оплата сохранена")), A(), (o.clsec = "other"), G.clcard(t));
+      return;
+    }
     ((h.pay = {
       pk: i.id,
       pn: i.n,
@@ -890,6 +905,7 @@ const $0 = {
     }
     ((o.confirm = null), await Gn());
     const DL = (o.cl || []).find(s => I(s.n, t));
+    if (!ZapDr(DL)) return tt(a("На телефоне нет места. Освободите память и повторите."));
     ((o.cl = (o.cl || []).filter(n => !I(n.n, t))), an(), DL && DL.sh && ShDl(DL.sh), (o.plans = o.plans.filter(n => !I(n.who, t))), jt());
     const e = o.reps.filter(n => I(Qt(n), t));
     if ((e.forEach(n => nt.del("r_" + n.id)), (o.reps = o.reps.filter(n => !e.includes(n))), Gs(), rt)) {

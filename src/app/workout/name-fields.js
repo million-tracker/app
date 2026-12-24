@@ -242,7 +242,8 @@ function q0() {
             i > 0 && ((o._pdy = i), s && (s.value = i));
           }
         } else {
-          const n = fa().find(i => i.id === (o._pk || ((Fe(o._cln) || {}).pay || {}).pk)) || fa()[1],
+          const f = fa(o._cln),
+            n = f.find(i => i.id === (o._pk || ((Fe(o._cln) || {}).pay || {}).pk)) || f[1] || f[0],
             s = w("#puntil");
           s && ((s.value = q(dt(z(e.value), o._pdy != null ? o._pdy : n.days))), (o._pu = s.value));
         }

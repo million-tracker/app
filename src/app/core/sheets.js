@@ -27,6 +27,7 @@ function bg() {
       if (t.kind === "ghub" && o.gen && o.gen.lock) e = fl(o.gen.lock);
       else if (t.kind === "csedit" && o.cse) e = CsEd();
       else if (t.kind === "cdedit" && o.cd && o.cd.edit) e = Ln();
+      else if (ZapVw[t.kind]) e = ZapVw[t.kind]();
       else if (t.kind === "clcard") {
         const s = /id="clcardmark" data-n="([^"]*)"/.exec(t.html);
         if (s) {

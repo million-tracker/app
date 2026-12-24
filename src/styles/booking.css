@@ -1,0 +1,304 @@
+.zapacts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+.zapacts .note {
+  margin: 0;
+}
+.zapacts .link {
+  align-self: flex-start;
+}
+.zapord {
+  margin: 0 0 12px;
+}
+.zapord .btn {
+  margin-top: 8px;
+}
+.zapord p {
+  margin: 4px 0 6px;
+}
+.zaprow {
+  background: var(--card);
+  border-radius: 14px;
+  margin-top: 8px;
+}
+.zapmain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+}
+.zapmain>span:nth-of-type(1) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.zapmain span b,.zapmain small {
+  display: block;
+}
+.zapmain small {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.zapmain small.bad {
+  color: #ff6b6b;
+}
+.zapmain small.ok {
+  color: #3dbe7a;
+}
+.zapmain .go {
+  color: var(--accent);
+}
+.zaptm {
+  min-width: 52px;
+  font: 700 17px var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.zapday h2 {
+  margin: 18px 2px 0;
+}
+.zapseg button {
+  background: var(--surface);
+  text-align: center;
+  min-height: 44px;
+  justify-content: center;
+}
+.zapseg button b {
+  font-size: 13px;
+}
+.zapcl {
+  display: block;
+  margin: 16px auto 4px;
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 40px;
+}
+.zapcl.on {
+  color: #ff6b6b;
+}
+.zapwd {
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 4px;
+}
+.zapwd button {
+  padding: 12px 0;
+  text-align: center;
+}
+.zapiv {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.zapiv .field {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.zapiv .field,.zaphow {
+  font: 600 16px var(--body);
+}
+.zaphow {
+  resize: none;
+}
+.zapx {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  color: var(--muted);
+}
+.zapdd {
+  margin-top: 10px;
+}
+.zapdd>b {
+  display: block;
+  margin: 0 2px 6px;
+  font-size: 14px;
+}
+.zapoff:empty {
+  display: none;
+}
+.zapoff {
+  margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.zapoff>* {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--card);
+  font: 600 14px/40px var(--body);
+}
+.zapoff i {
+  font-style: normal;
+  color: var(--muted);
+}
+.zappk {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 10px;
+  margin-bottom: 8px;
+}
+.zappk .field {
+  background: var(--surface);
+}
+.zapph {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.zapph .field {
+  font: 600 16px var(--body);
+}
+.zappk .payf {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+.zappk .flabel {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.zapcal .mday.zapfr {
+  background: color-mix(in srgb,var(--accent) 12%,transparent);
+}
+.zapcal .mday[aria-pressed=true] {
+  background: color-mix(in srgb,var(--accent) 30%,transparent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.zapcal .mday:disabled {
+  opacity: .4;
+}
+.zapts {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 8px;
+}
+.zapts button {
+  background: var(--card);
+  border: 1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);
+  border-radius: 12px;
+  min-height: 48px;
+}
+.zapts b {
+  display: block;
+  font: 700 16px var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.zapts small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.zapbig {
+  text-align: center;
+}
+.zapbig b {
+  display: block;
+  font-size: 17px;
+}
+.zapbig .zaphm {
+  margin: 4px 0;
+  font: 800 38px/1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.zapbig p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.zapwarn {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1.5px solid #ff6b6b;
+  border-radius: 14px;
+  background: color-mix(in srgb,#ff6b6b 12%,transparent);
+}
+.zapwarn b {
+  font-size: 16px;
+}
+.zapwarn p {
+  margin: 6px 0 0;
+}
+.note.zapfree {
+  margin-top: 12px;
+  font-size: 14.5px;
+}
+.note.zapfree b {
+  color: var(--fg);
+}
+.zapbal {
+  display: block;
+  margin: 4px 0;
+  font-size: 20px;
+}
+.paycard .muted {
+  overflow-wrap: anywhere;
+}
+.zapwtg {
+  margin-top: 12px;
+}
+.zaphb {
+  margin-top: 12px;
+}
+.zaphb p {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.zapmy .go {
+  min-height: 40px;
+  padding: 0 4px;
+}
+.zapmy {
+  font-size: 15px;
+}
+.zaphist p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 2px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.zaphist .pst {
+  text-align: right;
+  font-weight: 600;
+}
+.mday .dots .zapd {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #4da3ff;
+}
+.btn:disabled,.zapseg button:disabled {
+  opacity: .55;
+}
+.zapiv input::-webkit-calendar-picker-indicator,#zapct::-webkit-calendar-picker-indicator {
+  display: none;
+}
+#sheetBody .fform.payf {
+  align-items: end;
+}
+.paycard .zapbal~p,.paycard .zapbal+p {
+  margin: 4px 0;
+}
+.bwrow.zapcd {
+  margin: 0 0 10px;
+}
+#view .bwrow.zaph {
+  margin: 0 0 12px;
+}

@@ -80,14 +80,17 @@ function DvQS() {
     } catch {}
   }, 800);
 }
-/* a client's access token (and its mark) is never kept in the quarantine: in a record, in a list, in a text with a hole (24.12, one place for every way in) */
+/* a client's access token (and its mark) and the key of the booking link (bk.k) are never kept in the quarantine: in a record, in a list, in a text with a hole (24.12, one place for every way in) */
 function DvSh(d) {
   if (typeof d == "string")
-    return d.replace(/(\\*)"shl?\1":\s*(?:\1"(?:[^"\\]|\\(?!"))*(?:\1"|$)|[\w.-]*)\s*,?/g, "").replace(/,(\s*[}\]])/g, "$1");
+    return d
+      .replace(/(\\*)"shl?\1":\s*(?:\1"(?:[^"\\]|\\(?!"))*(?:\1"|$)|[\w.-]*)\s*,?/g, "")
+      .replace(/,(\s*[}\]])/g, "$1")
+      .replace(/(\\*"bk\\*":\s*\{[^{}]*?\\*"k\\*":\s*\\*")[^"\\]+/g, "$1•");
   if (Array.isArray(d)) return d.map(DvSh);
   if (!DvO(d)) return d;
   const r = {};
-  for (const k in d) k === "sh" || k === "shl" || (r[k] = DvSh(d[k]));
+  for (const k in d) k === "sh" || k === "shl" || (r[k] = k === "bk" && DvO(d[k]) && d[k].k ? { ...d[k], k: "•" } : DvSh(d[k]));
   return r;
 }
 /* an entry kept before: → 1 = the token was taken out */
@@ -310,6 +313,7 @@ function DvCl(L) {
       c++;
       continue;
     }
+    x.bk !== undefined && !ZapV0(x.bk) && (DvQA("cl", "bk", { id: x.id, bk: x.bk }), delete x.bk, c++);
     const k = x.n.trim().toLowerCase();
     S.has(k) ? DvN1("cl.n.dup") : S.add(k);
   }

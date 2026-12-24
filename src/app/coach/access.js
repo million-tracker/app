@@ -1060,6 +1060,7 @@ const Eh = {
     let s = o.cl.find(l => I(l.n, t));
     if ((s || ((s = { n: t, at: Date.now() }), o.cl.push(s)), n)) {
       for (const l of ["sh", "shl", "sno", "un", "u"]) n[l] != null && s[l] == null && (s[l] = n[l]);
+      ZapMg(s, n);
       (n.c && !s.c && (s.c = n.c), n.sh && s.sh !== n.sh && ((s.sh = n.sh), (s.shl = 0)), (o.cl = o.cl.filter(l => l !== n)));
     }
     if (

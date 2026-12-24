@@ -291,6 +291,7 @@ function _p() {
       L.getDate() +
       '<span class="dots">' +
       (it && it.ok && !it.miss ? '<i class="ck">✓</i>' : it && it.miss ? '<i class="xk">✕</i>' : it && it.p ? '<i class="pl"></i>' : "") +
+      (s ? ZapDt(J) : "") +
       "</span></button>";
   }
   const j = f.filter(S => S.t === "w").length,
@@ -332,7 +333,8 @@ function _p() {
       Mn[S.getMonth()] +
       '</h2><button class="dayclr" data-a="cday" data-x="">' +
       a("Весь месяц") +
-      "</button></div>";
+      "</button></div>" +
+      (s ? ZapDy(o.mSel) : "");
   } else
     n +=
       LK() && !HSh()
@@ -397,7 +399,7 @@ function _p() {
           }).join("") +
           "</div>")
       : !LK() &&
-        (!o.mSel || !b.some(S => S.date === o.mSel)) &&
+        (!o.mSel || !(b.some(S => S.date === o.mSel) || (s && ZapMy(o.mSel).length))) &&
         (n +=
           '<div class="empty sm">' +
           (o.mSel

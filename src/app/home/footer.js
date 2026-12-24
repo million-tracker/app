@@ -64,7 +64,7 @@ function yp() {
     "</span></button>"
   );
 }
-const Hi = "24.12 · 21:13";
+const Hi = "25.12 · 01:48";
 function wp() {
   return (
     '<button class="bwrow" data-a="fbopen"><span class="bi">' +
@@ -314,7 +314,7 @@ function kp() {
     r = l ? null : o.plans.find(u => u.date > mt() && !u.who && !u.done);
   if ((o.home === "coach" && LK() && !RC() && (o.home = "me"), o.home === "coach"))
     return RC()
-      ? cs() + cg() + xp()
+      ? cs() + cg() + ZapH() + xp()
       : cs() +
           '<section class="hero" style="margin-top:4px"><div class="eyebrow">🔒 ' +
           a("Для тренера") +
@@ -332,6 +332,7 @@ function kp() {
   let c =
     cs() +
     LPc() +
+    ZapM() +
     ODO() +
     N0(l, r) +
     B0() +

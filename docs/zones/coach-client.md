@@ -20,6 +20,8 @@ Principles in `CLAUDE.md`: isolation «Для себе / Для тренера»
 - Журнал у тренера (шаг 3, часть 4, 20.12, ниже «Server program journal, part 4»): `JCsy` (list / get since, из `JPr`), `JCap` (перенос / выполнено клиента в план тренера), `JCr`/`JCk` (план ведётся журналом; `SrvC` пропускает `JCk`), `JCpm` (`PMc` пропускает), `JCui`; состояние только в памяти `JCs`.
 - Кейсы `CsBox`/`CsEd`/`CsMine`/`CsView`/`CsI`/`CsFrEd`, каталог `u0`/`p0`/`Ln`, прямая ссылка на анкету `CoP`/`CoL`/`CoF`/`CoLk`, «Записатися» `CoSB`/`cdsign`, номер анкеты `CoLnk`/`cdcplnk`, оплата клиента.
 
+- Запись клиентов, абонементы, списание занятий (24.12, ниже «Booking»): `booking.js` (`Zap…`), стили `src/styles/booking.css`.
+
 ## Isolation details (audits 01.12)
 - «Для себе» and «Для тренера» are two separate apps (owner 01.12): nothing moves between them. Plan editor has no «Для кого» switch: `pnew()` = own plan, `pnew("client")` / `clplan` = client plan.
   `PeT` tags sets (`_af`, person key `_pk`); `PeP` (end of `Et`, `pwhopick`) on a client change sets EVERY weight to the new client's last result (`PCw`, none = 0); from a blank client draft (`c:`) only weights still 0.
@@ -209,3 +211,20 @@ wellbeing + `WChart`, reports). Self check: «Для себе» tile `mywell` (b
 
 ## Failed requests (23.12)
 `tb_shd` (phone only) = access tokens of deleted clients the server has not unlinked yet, ≤20: `ShDl(tok)` on delete, again from `Mh` at every start; a token that is back in `o.cl` is dropped. `t.shl = 0` after a failed `/api/share/link` = name / notifications are sent again by `Mh`. `shoff` keeps the access open when `/api/share/stop` fails.
+
+## Booking: calendar, memberships, lessons (owner 24.12; api `docs/booking-design.md`, code `src/app/coach/booking.js`, test `booking.spec.js`)
+Owner: «Нам нужен чат-бот для записи клиентов, покупки их абонементов и списывания занятий. Если они не пришли на тренировку, чтобы с них списывалось занятие». Payment = transfer to the coach + his confirmation (Million takes no money).
+- **The server (`/api/bk/*`, D1) decides everything**: free times, charges, balance. The app draws `ZapS()` (`localStorage.tb_zaps`, the last `state` answer) and asks. All names start with `Zap` / `zap`. Two parts never mix: `ZapS().co` = «Для тренера», `ZapS().me` = «Для себе».
+  404 (old server) or 503 `off` → nothing about booking is shown; it is shown only after the first answer (`ZapOn`). No Telegram (browser, demo) → hidden too, so `tools/button-audit.js` does not see it: every button is pressed by `booking.spec.js` in uk / ru / en.
+- **Sync** `ZapSy()` (one at a time, a call during a run makes one more run): queue → `state` (since the last answer; a coach not seen before → the whole state) → `ZapAp` (client list) → redraw only when something changed (`ZapUi`; never over a field being typed in, never the settings form).
+  Start +1.2 s, back to the app, online, after every own action, every 2 min (30 s with a booking sheet open), 15 min for people who do not use booking.
+- **Linked client** = `cl[].bk` `{i: server id, k: link key, t: 1 = connected, o: [orders already in the history]}` (`ZapL`, checked by `ZapV0` in `DvCl`). His balance comes only from the server: `ZapPy` = the row + what waits in the queue (`ZapEf`); `pay.bk = 1`, `pay.tot` may be null (no membership), `until` may be "" (no term).
+  Unlinked clients: `Po` / `du` / `clpaysave` / `clpaydel` / «Начать с клиентом» exactly as before (test compares with the old server). Difference on purpose: for a linked client a new payment ADDS to the lessons left (server rule), for an unlinked one it replaces them.
+- **Queue** `tb_zapq` `[{q, op: pay | use | adj | drop, cl, …}]`: written before the screen changes, sent in order, out only after an answer (400 / 403 = refused → `ErR`; 403 `coach`, 429, 5xx, no network = waits), read again before every write. `q` never changes, the server applies it once: a workout `"w" + act.id`, others random.
+  «Delete payment» = `adj`: the server takes an absolute balance, so the difference is added to a balance read right before sending. A repeat after a lost answer is safe (same `q`).
+- History `pay.hist[][5]` = `{s, q | o, t, u, k, l?}` (lessons, order, what was before) only for linked clients; a confirmed order gets in once (`bk.o` + `hist[][5].o`). An old entry without `[5]` is only removed from the list, the balance stays.
+- «Открыть запись» sends the balance of the phone once (`init`); then the server is right. Closed or removed on another phone → `ZapUl`: the last numbers stay and are counted on the phone again. Two linked clients merged → the connected one stays (`ZapMg`).
+- Link `startapp=book_<id>_<key>` is parsed before the one-letter codes (`b…` = measurements request). An app older than 24.12 takes it for a measurements link and says it is damaged.
+- Times are the coach's (`set.tz`), the client's own time is added when the clocks differ (`ZapMn`). My bookings in «Історія» and the home week are drawn from `ZapS().me` (`ZapDt`, `ZapDy`), `o.plans` is not touched.
+- Late cancel: the app warns first; the server's 409 `late` is the final word (the free time may end while the sheet is open), nothing changes until `late: 1`.
+- Tests: `tools/e2e/bk-mock.js` = a small stand-in; `API_DIR=<checkout of api> npx playwright test booking` runs the same spec on the real Worker module. A changed rule on the server → both.

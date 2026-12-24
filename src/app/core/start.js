@@ -1,3 +1,4 @@
+Object.assign(G, ZapG);
 (document.addEventListener("click", t => {
   (Wd(), o.act && Yd());
   const e = t.target.closest("[data-a]");
@@ -188,7 +189,7 @@ try {
         setTimeout(FnS, 5e3),
         setInterval(FnS, 6e4),
         j0(() => {
-          (fu(), setTimeout(Dd, 1200));
+          (fu(), ZapGo(), setTimeout(Dd, 1200));
         }),
         setTimeout(yu, 4e3),
         setTimeout(() => Es(!1), 6e3),
