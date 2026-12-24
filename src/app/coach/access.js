@@ -376,7 +376,7 @@ function Wc(t, e, K) {
         .toLowerCase(),
     N = r => n(r).slice(0, 40),
     P = o.plans.filter(r => I(r.who, e) && (!r.done || r.done === t.id)),
-    D = r => Math.abs(z(r.date) - z(t.d)) / 864e5;
+    D = r => Math.round(Math.abs(z(r.date) - z(t.d)) / 864e5);
   let i = typeof K == "string" ? P.find(r => r.id === K) : null;
   if (!i && typeof K == "string" && o.plans.some(r => r.id === K && I(r.who, e))) return !1;
   const PF = P.filter(r => WcOk(r, t));
@@ -832,7 +832,7 @@ function El(t) {
   const s = e.f || {},
     i = s.t,
     l = s.e || {},
-    r = [...Array(7)].map((p, d) => q(Date.now() - d * 864e5));
+    r = [...Array(7)].map((p, d) => q(dt(Date.now(), -d)));
   let c =
     "<h3>" +
     a("Питание") +

@@ -155,7 +155,7 @@ function Hl(t) {
     it = o.mp && o.mp.me && o.mp.me.t;
     for (const [T, O] of Object.entries(o.eatT || {})) O && O.k && (vt[T] = O);
   }
-  const Ht = [...Array(7)].map((T, O) => q(e - O * n)).filter(T => vt[T] && vt[T].k > 0),
+  const Ht = [...Array(7)].map((T, O) => q(dt(e, -O))).filter(T => vt[T] && vt[T].k > 0),
     P = Ht.length ? Ht.reduce((T, O) => T + vt[O].k, 0) / Ht.length : 0,
     C = Ht.length ? Ht.reduce((T, O) => T + (vt[O].p || 0), 0) / Ht.length : 0,
     FVn = Ht.filter(T => vt[T].fv != null),
@@ -413,7 +413,7 @@ function MetaC(t, e) {
     T1 = w1.reduce((u, x) => u + Ws(x), 0),
     tp = T1 ? Math.round(((T0 - T1) / T1) * 100) : null,
     pw = Math.round((w0.length / 4) * 10) / 10,
-    d28 = q(N - 28 * D),
+    d28 = q(dt(N, -28)),
     td = mt(),
     PL = o.plans.filter(x => x.date >= d28 && x.date < td && (t ? I(x.who, t) : !x.who)),
     PD = PL.filter(x => {
@@ -612,7 +612,7 @@ function Hh(t) {
     '<div class="gcard"><div class="gh"><div><span class="gt">📊 ' +
     a("Анализ недели") +
     '</span><p class="gnote" style="margin:4px 0 0">' +
-    R(s - 6 * 864e5) +
+    R(dt(s, -6)) +
     " – " +
     R(s) +
     (r ? " · " + a("цель: ") + r : "") +

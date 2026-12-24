@@ -64,7 +64,7 @@ function TipL(h) {
     if (b) return { k: "pr:" + q(new Date(L.s)), t: b.t };
   }
   if (!old("wk")) {
-    const ds = [...Array(7)].map((x, i) => q(N - (i + 1) * D)),
+    const ds = [...Array(7)].map((x, i) => q(dt(N, -(i + 1)))),
       pl = (o.plans || []).filter(x => !x.who && ds.includes(x.date)),
       dn = new Set(o.hist.map(w => q(new Date(w.s))));
     if (pl.length >= 2 && pl.every(x => x.done || dn.has(x.date)))
@@ -74,7 +74,7 @@ function TipL(h) {
     const T = o.mp && o.mp.me && o.mp.me.t,
       E = o.eatT || {};
     if (T && T.k > 0) {
-      const n = [...Array(7)].map((x, i) => E[q(N - (i + 1) * D)]).filter(x => x && x.k > 0 && Math.abs(x.k - T.k) / T.k <= 0.1).length;
+      const n = [...Array(7)].map((x, i) => E[q(dt(N, -(i + 1)))]).filter(x => x && x.k > 0 && Math.abs(x.k - T.k) / T.k <= 0.1).length;
       if (n >= 5) return { k: "kc", t: TipF("🥗 Калории в норме {n} из 7 дней. Именно так и строится результат.", { n }) };
     }
   }
@@ -301,11 +301,11 @@ async function RemS(f) {
       }
       let mp = null,
         mt0 = 0;
-      const yd = own.find(p => p.date === q(N - D) && !RM.mx.includes(p.id));
+      const yd = own.find(p => p.date === q(dt(N, -1)) && !RM.mx.includes(p.id));
       if (yd && at(today) > N + 6e4) ((mp = yd), (mt0 = at(today)));
       else {
         const nx = up.find(p => !RM.mx.includes(p.id));
-        nx && ((mp = nx), (mt0 = at(nx.date) + D));
+        nx && ((mp = nx), (mt0 = at(q(dt(z(nx.date), 1)))));
       }
       if (mp && mt0 > N + 6e4 && mt0 < N + 11 * D) {
         r.push([sc(mt0), RmTx(mp, "m"), mp.id + ".s", "m"]);
