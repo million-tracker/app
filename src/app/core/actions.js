@@ -2357,7 +2357,10 @@ const G = {
       tt(a("Тренировка возвращена")));
   },
   wtrash() {
-    Mi().then(() => H(mr(), "trash"));
+    Mi().then(
+      () => H(mr(), "trash"),
+      () => tt(a("Нет связи с Telegram. Проверьте интернет и повторите.")),
+    );
   },
   wundel(t) {
     const e = o._trash || [],
