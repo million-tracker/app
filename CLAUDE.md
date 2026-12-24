@@ -38,7 +38,7 @@ How to work with departments:
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="24.12 · 16:27"` (`node tools/build/build.js --stamp` updates it here and there).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="24.12 · 21:13"` (`node tools/build/build.js --stamp` updates it here and there).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)
@@ -83,7 +83,7 @@ Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in
 | `To()` = `NmC(To0())`, `NmK`, `AlN`/`AlR`, `Qt` | единственный источник статистики, ключ названия, алиасы тренера | прогресс (`Hl`, графики), `MetaC`, кейсы `CsData`, `CfxW`, отчёты; генератор берёт историю через `ExK`/`QuB` |
 | снимок `zc()` → `kh`/`Hs`, `Wc`/`WcS`/`WcOk`, `Es`/`ShE`/`ShP`, поля `h[5..7]`, `x[4]`, `pp`, `lb` | доступ тренеру и события | тренер ↔ клиент, анализы (`lb`), прогресс (замеры клиента), сервер (`/api/share/put`); у другой стороны может быть старая версия — поля только добавлять |
 | ссылки/отчёт `Qr`/`Yi`/`Ba`/`Vi`, `GSP`/`wksend`/`psend`, `/api/mplan/*`, `/api/inbox/*`, журнал программ `/api/pg/*` (`JP…`, поле `pg` плана и элемента `Wi`, 19.12; клиент `JK…`, поле копии `pgk`, 20.12 — `nc` не трогает дату копии, которую ведёт журнал, `JKon`, и ждёт ответа журнала `JKwt`; тренер `JC…` читает журнал, `PMc` пропускает планы, которые ведёт журнал, `JCpm`, 20.12) | формат ссылок и отчётов | тренер ↔ клиент, тренировка (`sw`, `rj`, `p0`, `a`), сервер |
-| `nt` (`nt.set` ~60 мест) / CloudStorage, `tb_bk_*`, `Ca`, `localStorage.tb_*`, журнал «сначала на телефон» `tb_q_*` (`Cq…`, 22.12, `docs/zones/data.md`: писать только `nt.set`/`nt.del`, читать `nt.get`) | хранилище | все; правило 1 (совместимость); выгрузка `DxC` читает ВСЕ ключи |
+| `nt` (`nt.set` ~60 мест) / CloudStorage, `tb_bk_*`, `Ca`, `localStorage.tb_*`, журнал «сначала на телефон» `tb_q_*` (`Cq…`, 22.12, `docs/zones/data.md`: писать только `nt.set`/`nt.del`, читать `nt.get`); объединение списков двух устройств `Sy…` (24.12, `merge.js`) | хранилище | все; правило 1 (совместимость); выгрузка `DxC` читает ВСЕ ключи |
 | проверка данных `Dv…` (`DvPl` в `jt`, `DvR1` в `An`, `DvCl` в `an`, `DvW`/`DvR`/`DvAct` в `mp`, `DvFood` в `Mu`, `DvMs`/`DvCm`, `DvLb`/`DvCLb`, `DvGen`), карантин `tb_quar`/`quar`, `z` | форма записей при загрузке и сохранении (`docs/zones/data.md`) | все отделы: новая форма записи → правило в `Dv…` и пример в `fixtures/dirty-data.json` |
 | `LK()`, `LkB`, `Rs()`, `HSh()`, `RmOk` | тариф, «есть тренер», доступ открыт | прогресс (замок), история (`hday`), замеры `madd`, `MetaC`, своё самочувствие `MWv`, напоминания |
 | `a()` (~3 100 вызовов `a("…")`), `g.uk`/`g.en`, `LT()`, `__T`/`__LD`, `Q` | переводы | все тексты; анализы (`LBU2`/`LBU3`/`LBK` через `LT`), биомеханика (`__LD`) |

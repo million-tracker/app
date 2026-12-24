@@ -45,14 +45,14 @@ const He = () => nt.set("ex", JSON.stringify(o.ex)),
     }
     LsPq();
   },
-  Ao = () => nt.set("idx", JSON.stringify(o.hist.map(t => t.id))),
+  Ao = () => nt.set("idx", JSON.stringify([...new Set([...o.hist.map(t => t.id), ...SyNl.idx])])),
   In = () =>
     nt.set(
       "cfg",
       JSON.stringify({ rest: o.restSec, demo: o.demo, bw: o.bw, met: o.met, unit: o.unit, lang: o.lang || Q, snd: o.snd !== !1 }),
     ),
   jt = () => (DvPl(o.plans), CiPl(), CiCh && ((CiCh = 0), an()), nt.set("plans", JSON.stringify(o.plans))),
-  Gs = () => nt.set("ridx", JSON.stringify(o.reps.map(t => t.id)));
+  Gs = () => nt.set("ridx", JSON.stringify([...new Set([...o.reps.map(t => t.id), ...SyNl.ridx])]));
 function An(t) {
   DvR1(t) && (CiRp(t), nt.set("r_" + t.id, JSON.stringify(t)), Gs());
 } /* 16.12 (owner: «офлайн-тренировка не сохранилась у Егора»): a finished workout or report is written to CloudStorage in the background (chunks of 2 000 chars, retries for ~1 min).
@@ -76,18 +76,19 @@ function PlW(t, w) {
   try {
     if (ok) {
       const u = PjU();
-      let h = [PlC];
+      let h = [PlC],
+        b = SyBs(t);
       try {
         const m = JSON.parse(localStorage.getItem("tb_bk_pt") || "null");
-        m && m.u === u && (h = CqN(m.h, CqLs.plans || m.n));
+        m && m.u === u && ((h = CqN(m.h, CqLs.plans || m.n)), (b = m.b));
       } catch {}
-      LsW("tb_bk_pt", JSON.stringify({ u, at: Date.now(), h, n: PlH(e) }));
+      LsW("tb_bk_pt", JSON.stringify({ u, at: Date.now(), h, n: PlH(e), b: b || void 0 }));
     } else localStorage.removeItem("tb_bk_pt");
   } catch {}
   Promise.resolve(w)
     .then(r => {
       try {
-        r && !xe.plans && ((PlC = PlH(Wn.plans)), localStorage.removeItem("tb_bk_pt"));
+        r && !xe.plans && ((PlC = PlH(Wn.plans)), SyWr("plans", String(Wn.plans || "")), localStorage.removeItem("tb_bk_pt"));
       } catch {}
     })
     .catch(() => {});
@@ -98,6 +99,7 @@ function PlW(t, w) {
 function PlB(r, cs, bad) {
   PlC = PlH(cs);
   if (!se) return null;
+  bad || CqE.plans || (SyTx.plans = cs || "");
   try {
     const m = JSON.parse(localStorage.getItem("tb_bk_pt") || "null");
     if (!m) return null;
@@ -105,6 +107,17 @@ function PlB(r, cs, bad) {
       bk = localStorage.getItem("tb_bk_plans") || "",
       use = m.u === PjU() && PlH(bk) === m.n && (U || (bad ? Date.now() - m.at < 30 * 864e5 : [].concat(m.h).includes(PlC))) && PlC !== m.n;
     if (!use) {
+      if (PlC !== m.n && !bad && !U && m.b && m.u === PjU() && PlH(bk) === m.n) {
+        /* changed here and on another device since: both changes stay (merge.js) */
+        const L = SyX && Ca(bk, r);
+        L && L.forEach(p => SyFp(SyX, p.items));
+        const g = SyM("plans", m.b, L ? JSON.stringify(L) : bk, cs, 0);
+        if (g) {
+          g.q.length && CqLq("plans", JSON.stringify(g.q));
+          SyKeep("plans", g.v, cs);
+          return g.v === cs ? null : Ca(g.v, r);
+        }
+      }
       PlC !== m.n && !bad && m.u === PjU() && PlH(bk) === m.n && CqLdf("plans", bk, cs);
       localStorage.removeItem("tb_bk_pt");
       return null;
@@ -113,6 +126,14 @@ function PlB(r, cs, bad) {
     if (Array.isArray(d)) {
       /* an empty answer without a proof: shown, sent by CqL after the cloud is asked again */
       U && ((Wn.plans = bk), setTimeout(() => CqL(1), 1500));
+      if (SyX && d.reduce((c, p) => c + SyFp(SyX, p.items), 0)) {
+        /* the exercises were joined while the app started: the copy gets the new numbers at once */
+        const j = JSON.stringify(d);
+        U && (Wn.plans = j);
+        BkS("plans", j);
+        m.n = PlH(j);
+        LsW("tb_bk_pt", JSON.stringify(m));
+      }
       return d;
     }
     localStorage.removeItem("tb_bk_pt");
