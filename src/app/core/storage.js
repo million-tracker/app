@@ -733,6 +733,7 @@ const nt = {
     },
     set(t, e) {
       CkQ(t);
+      t === "ex" && se && !o.demo && SyNr(String(e), "ex" in Wn ? String(Wn.ex) : SyTx.ex);
       t === "plans" && se && !o.demo && SyNw(String(e), "plans" in Wn ? String(Wn.plans) : SyTx.plans);
       if (((Wn[t] = e), (e = String(e)), t === "plans" || t === "cl" || t === "labs"))
         try {

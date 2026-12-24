@@ -290,3 +290,9 @@ test('1. a plan the other phone changed right after a new exercise takes one mor
   const want = J([['A', 'Жим лежачи'], ['PA', 'E1+E2'], ['PB', 'X9']]);
   await expect.poll(() => exOf(M), { timeout: 20000 }).toBe(want); await expect.poll(() => exMem(a)).toBe(want);
 });
+test('1. «rename everywhere» right after a change of the plan stays, also when an exercise with the former name is added', async ({ phone }) => {
+  const p = await start(phone, { 'cs:plans': J([plan('p1', 'A')]) }); await rename(p, 'p1', 'A2');
+  await p.evaluate(() => { const o = window.__o, n = window.__nt; o.ex[0] = 'Гакк машина'; n.set('ex', JSON.stringify(o.ex)); o.ex.push('Жим лежачи'); n.set('ex', JSON.stringify(o.ex)); });
+  await p.waitForTimeout(6000); await online(p); await p.waitForTimeout(1000);
+  expect((await byName(p)).mem).toEqual({ A2: 'Гакк машина' }); expect((await byName(p)).cloud).toEqual({ A2: 'Гакк машина' });
+});

@@ -245,15 +245,22 @@ function SyTm(k, L) {
     n = Math.min((zt(SyTx.ex, null) || []).length, P && Array.isArray(P.b) ? P.b.length : 1 / 0);
   n && Array.isArray(L) && L.some(i => (Array.isArray(i) ? i[0] : DvO(i) && i.x) >= n) && SyTh.add(k);
 }
-/* The check after all the joins: a plan changed here within the last two minutes must still hold the exercises the person chose. SyNm = {plan id: {at, n: names, x: [numbers this phone has written for each]}}.
-   Two devices that add exercises one after another write lists that cross, and an older number of ours may come back with the other one's list */
+/* The check after all the joins: a plan changed here within the last minute must still hold the exercises the person chose. SyNm = {plan id: {at, n: names, x: [numbers this phone has written for each]}}.
+   Two devices that add exercises one after another write lists that cross, and an older number of ours may come back with the other one's list. Works only for a minute after this phone had to move numbers (SyFa): alone, a phone never corrects anything */
 const SyNm = {};
-let SyMv = 0;
+let SyMv = 0,
+  SyFa = 0;
+/* an exercise got another name under its number («rename everywhere»): the names remembered are no longer the choice */
+function SyNr(v, v0) {
+  const L = zt(v, null),
+    L0 = zt(v0, null);
+  if (Array.isArray(L) && Array.isArray(L0) && L0.some((x, i) => L[i] !== x)) for (const id in SyNm) delete SyNm[id];
+}
 function SyNw(v, v0) {
   const L = zt(v, null),
     S = new Set((zt(v0, null) || []).map(x => JSON.stringify(x))),
     at = Date.now();
-  for (const id in SyNm) at - SyNm[id].at > 12e4 && delete SyNm[id];
+  for (const id in SyNm) at - SyNm[id].at > 6e4 && delete SyNm[id];
   for (const p of Array.isArray(L) ? L : []) {
     if (!DvO(p) || !p.id || !Array.isArray(p.items) || S.has(JSON.stringify(p))) continue;
     const e = SyNm[p.id],
@@ -269,11 +276,11 @@ function SyNw(v, v0) {
   }
 }
 function SyNf() {
-  if (CqT.has("ex") || xe.ex || SyQ.ex) return;
+  if (Date.now() - SyFa > 6e4 || CqT.has("ex") || xe.ex || SyQ.ex) return;
   let c = 0;
   for (const p of o.plans) {
     const e = DvO(p) && SyNm[p.id];
-    if (!e || Date.now() - e.at > 12e4 || !Array.isArray(p.items) || p.items.length !== e.n.length) continue;
+    if (!e || Date.now() - e.at > 6e4 || !Array.isArray(p.items) || p.items.length !== e.n.length) continue;
     p.items.forEach((i, k) => {
       /* a number this phone never wrote here = the other person's choice */
       if (!DvO(i) || !e.n[k] || o.ex[i.x] === e.n[k] || !e.x[k].has(i.x)) return;
@@ -316,6 +323,7 @@ function SyFw(f, h) {
 /* st = while the app starts: the plans were moved before they were joined (PlB), a saved workout only when this phone wrote it lately (unsent, or in the journal tb_pj) */
 function SyF(f, st) {
   const J = st ? PjR().k : {};
+  st || (SyFa = Date.now());
   if (!st) {
     let c = 0;
     for (const p of o.plans) DvO(p) && !SyTh.has("p_" + p.id) && (c += SyFp(f, p.items));
