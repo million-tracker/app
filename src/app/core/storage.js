@@ -91,9 +91,9 @@ async function as(t, e, n) {
       )
         break;
     }
-    return u || !(await kn(t, Lt + r + ":" + p)) ? !1 : (l(), (Ce[t] = r), (Ie[t] = p), !0);
+    return u || !(await kn(t, Lt + r + ":" + p)) ? !1 : (l(), (Ce[t] = r), (Ie[t] = p), CpS(t, p, e), !0);
   }
-  return (await kn(t, e)) ? (l(), (Ce[t] = 0), (Ie[t] = ""), !0) : !1;
+  return (await kn(t, e)) ? (l(), (Ce[t] = 0), (Ie[t] = ""), CpD(t), !0) : !1;
 }
 function ss(t, e) {
   const n = xe[t];
@@ -136,7 +136,7 @@ const _a = t => {
     (xe[t] && ((xe[t].next = null), (xe[t].dead = 1)), se.removeItem(t, () => {}));
     const e = Ce[t] || 0;
     for (let n = 0; n < e; n++) se.removeItem(xn(t, Ie[t] || "", n), () => {});
-    ((Ce[t] = 0), (Ie[t] = ""));
+    ((Ce[t] = 0), (Ie[t] = ""), CpD(t));
   },
   he = {},
   De = {};
@@ -504,7 +504,8 @@ const nt = {
       if (se) {
         Vn ||
           (Vn = (async () => {
-            const i = zt((await nt.raw(["pk"])).pk, null);
+            let i = zt((await nt.raw(["pk"])).pk, null);
+            CqX.pk && (i = await BrMap(CqX.pk));
             if (i && typeof i == "object") {
               for (const l in i) if (Array.isArray(i[l])) for (const r of i[l]) he[r] = l;
             }
@@ -522,7 +523,9 @@ const nt = {
             const r = i.slice(l, l + 10),
               c = await nt.raw(r.map(p => "pk_" + p));
             for (const p of r) {
-              const d = zt(c["pk_" + p], null);
+              const X = CqX["pk_" + p],
+                d = X ? BrPk(X) : zt(c["pk_" + p], null);
+              X && (BrT.lost++, DvN("pk.hole.fix"), clearTimeout(BrT.t), (BrT.t = setTimeout(BrM, 2500)));
               De[p] = d && typeof d == "object" ? d : {};
             }
           }
@@ -543,8 +546,14 @@ const nt = {
     },
     async raw(t) {
       {
-        const e = await Ut(t),
-          n = [];
+        let e = await Ut(t);
+        const n = [];
+        /* an empty answer for a list this phone knows, while the cloud lists it: asked again (24.12) */
+        if (await BrEm(t.filter(s => !e[s]))) {
+          await new Promise(s => setTimeout(s, 1500));
+          e = await Ut(t);
+          if (await BrEm(t.filter(s => !e[s]))) throw new Error("cloud-read");
+        }
         for (const s of t) {
           delete CqX[s];
           const i = e[s];
@@ -560,11 +569,17 @@ const nt = {
           for (const i of t) {
             const l = Ce[i];
             if (l && typeof e[i] == "string" && e[i].startsWith(Lt)) {
-              let r = "";
+              let r = "",
+                h = 0;
               for (let c = 0; c < l; c++) {
                 const x = s[xn(i, Ie[i], c)];
-                (x || (CqX[i] = 1), (r += x || ""));
+                (x || (h = 1), (r += x || ""));
               }
+              if (h) {
+                const R = await BrRd(i);
+                ((r = R.v), (Ce[i] = R.n), (Ie[i] = R.g), R.bad && (CqX[i] = R));
+              }
+              CqX[i] || CpS(i, Ie[i], r);
               e[i] = r;
             }
           }

@@ -234,3 +234,14 @@ Every `nt.set` / `nt.del` is written on the phone before CloudStorage and stays 
 - `tb_pj` (`PjS`/`PjL`) stays for a report / workout whose index `ridx` / `idx` was rewritten by another device.
 - Never use `nt.raw` for a new read (it skips the phone copy) and never write with `ss` / `_a` directly. A failed write shows «Збережено на телефоні…» (`zs0(true)`); the old «Не вдалося зберегти дані» stays only when the phone copy could not be written.
 - Limits: the app itself still needs CloudStorage to answer at start (reads are not served from the phone); localStorage is ≈5 MB.
+
+# A chunk is missing («часть данных не пришла», 24.12)
+
+A value longer than 2 000 characters is a header `@@ch:N:gen` + N chunks. Until 24.12 a chunk that did not come became an empty string: the cut list was shown and the next save wrote it over the whole one. Code: `src/app/core/broken.js` (`Br…`, `Cp…`), called from `nt.raw` / `nt.get`; test `broken-chunks.spec.js`.
+- **Still in the cloud** (`getKeys` lists the chunk) → read again 4 times, then the read throws `cloud-read` like «no network»: the start shows «Повторити», a tab does not load, nothing is written. After 24 h of the same (`tb_cpw_<uid>_<key>`) the chunk counts as lost, or the app would never open. The same for an EMPTY answer about a list this phone knows (`BrEm`).
+- **Really gone** → the phone copy `localStorage["tb_cp_<Telegram id>_<key>"] = "<day>|<gen>|<value>"` if its generation is the one of the header: exactly the lost value. Copies are made after a whole read and after a confirmed chunked write; not for `w_`/`r_`/packs/menu days/`plans`/`quar` (`BrNo`). They go first when the phone has no room (`CpX`); another account's copies go after 30 days.
+- **No such copy** → the raw text goes to the quarantine (`<key>.hole`), then `BrSv`: whole records of each run of chunks (never a record glued from two halves) + records of an older copy. Lists: `labs`, `cl`, `foods`, `meas`, `idx`, `ridx` (+ every `w_`/`r_` key of the cloud); other keys: the older copy or, without one, the raw text as before.
+  `ex`: workouts keep exercise NUMBERS, so only the start of the list or an older copy is used and `BrEx` names the missing numbers «Вправа N» (can be renamed). Packs `pk_<g>`: whole records (`BrPk`), the map `pk` is built again from the packs (`BrMap`). `plans` keeps its own way (`tb_bk_plans`).
+- The person sees one toast: all restored / restored what could be found.
+- Never write a list after a failed read: a `catch` that gives `[]` or `{}` is data loss (`WLg`, `MWg`, the trash `Mi` fixed 24.12).
+- Limit: the first start of this version has no `tb_cp_` copies yet.

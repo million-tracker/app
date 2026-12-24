@@ -13,7 +13,11 @@ function Mi() {
             }
           return ((o._trash = (Array.isArray(e) ? e : []).filter(n => n && n.w && n.at > Date.now() - 30 * 864e5)), o._trash);
         })
-        .catch(() => ((o._trash = o._trash || []), o._trash));
+        .catch(() => {
+          /* a failed read is not «empty»: the phone copy, or the next deletion would replace the list */
+          const e = zt(localStorage.getItem("tb_bk_wtrash"), []);
+          return (o._trash = o._trash || (Array.isArray(e) ? e.filter(n => n && n.w) : []));
+        });
 }
 function gr() {
   const t = JSON.stringify((o._trash || []).slice(0, 5));
@@ -454,6 +458,7 @@ async function mp() {
     (o.plans = (() => {
       const r = d => d && typeof d.date == "string" && Array.isArray(d.items),
         c =
+          !!CqX.plans ||
           (!t.plans && Ce.plans > 0) ||
           (!!t.plans &&
             (() => {
@@ -553,6 +558,7 @@ async function mp() {
     (o.reps = l.sort((r, c) => c.at - r.at)));
   DvR.q && ((DvR.q = 0), setTimeout(Gs, 1500));
   DvPl(o.plans) && setTimeout(jt, 1500);
+  BrEx();
   try {
     CiMig();
   } catch (x) {

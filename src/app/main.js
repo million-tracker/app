@@ -21,6 +21,7 @@
       /* @include app/core/load-save.js */
       /* @include app/core/phone-first.js */
       /* @include app/core/data-check.js */
+      /* @include app/core/broken.js */
       /* @include app/home/home.js */
       /* @include app/progress/odometer.js */
       /* @include app/home/footer.js */
