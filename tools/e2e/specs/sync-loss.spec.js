@@ -217,6 +217,8 @@ test('QA. an older version wrote its old map: packs that are still in the cloud 
   await ls(p, { 'cs:pk': J({ g1: ['w_k0', 'w_k1'] }) }); await p.evaluate(() => window.__nt.del('w_k0'));
   await expect.poll(() => queue(p), { timeout: 15000 }).toEqual([]);
   expect(JSON.parse(await cloud(p, 'pk'))).toEqual({ g1: ['w_k1'], g2: ['w_k2', 'w_k3'] });
+  await ls(p, { 'cs:pk': J({ g1: ['w_k1'] }) }); await queueSet(p, 'w_k2', w(2, 'MINE')); // a change writes the map too
+  await expect.poll(async () => JSON.parse(await cloud(p, 'pk')), { timeout: 15000 }).toEqual({ g1: ['w_k1'], g2: ['w_k2', 'w_k3'] });
 });
 
 for (const nokeys of [false, true]) test(`QA. the calendar came empty, nothing unsent: not taken as «no plans» (${nokeys ? 'no list of keys' : 'the key is listed'})`, async ({ phone }) => {
@@ -226,4 +228,18 @@ for (const nokeys of [false, true]) test(`QA. the calendar came empty, nothing u
   expect(await cloud(p, 'plans')).toContain('KNOWN');
   await ls(p, { HIDE: null, NOKEYS: null }); await p.goto(URL0); await p.waitForTimeout(1500);
   expect(await p.evaluate(() => window.__o.plans.map(x => x.name))).toEqual(['KNOWN']);
+});
+
+for (const nokeys of [false, true]) test(`QA. the short list of workouts came empty: the history is not cut (${nokeys ? 'no list of keys' : 'the key is listed'})`, async ({ phone }) => {
+  const L = { 'cs:ex': '["Жим лежачи"]', 'cs:idx': J(['k3', 'k2', 'k1', 'k0']) }; for (let i = 0; i < 4; i++) L['cs:w_k' + i] = w(i);
+  const p = await start(phone, L); await queueSet(p, 'w_k1', w(1, 'MINE')); await p.waitForTimeout(800);
+  await ls(p, { HIDE: '["idx"]', NOKEYS: nokeys ? '1' : null }); await p.goto(URL0); await p.waitForTimeout(5000);
+  expect(await cloud(p, 'idx')).toBe(L['cs:idx']);
+  await ls(p, { HIDE: null, NOKEYS: null }); await p.goto(URL0);
+  await expect.poll(() => p.evaluate(() => window.__o.hist.length), { timeout: 8000 }).toBe(4);
+});
+
+test('QA. a new user with an empty cloud and no list of keys: the app opens', async ({ phone }) => {
+  const p = await phone({ html: NT, ls: { NOKEYS: '1' } }); await rig(p); await p.open(); expect(p.errs).toEqual([]);
+  await p.open(); expect(p.errs).toEqual([]);
 });

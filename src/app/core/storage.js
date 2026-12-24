@@ -592,6 +592,7 @@ const nt = {
         for (const s of t) {
           delete CqX[s];
           const i = e[s];
+          i && i.length > 2 && BrL.includes(s) && BrKn(s);
           if (typeof i == "string" && i.startsWith(Lt)) {
             const l = es(i);
             ((Ce[s] = l.n), (Ie[s] = l.g));

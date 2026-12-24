@@ -144,11 +144,23 @@ function BkR(k, S, ok) {
   const U = Ca(BkG(k, 1), ok);
   return U && U.some(x => x && x.id && S.has(x.id)) ? U : null;
 }
-/* a list that this phone knows or a pack on the map came back empty: true when the cloud still lists the key (a partial answer), for a pack and a known list of plans also when the list of keys did not come.
+/* the lists this phone has seen with something in them (tb_known): a short list has no copy tb_cp_, its empty answer is checked too */
+function BrKn(t) {
+  try {
+    const L = zt(localStorage.getItem("tb_known"), null),
+      R = Array.isArray(L) ? L : [];
+    t && !R.includes(t) && localStorage.setItem("tb_known", JSON.stringify([...R, t]));
+    return R;
+  } catch {
+    return [];
+  }
+}
+/* a list that this phone knows or a pack on the map came back empty: true when the cloud still lists the key (a partial answer), for a pack and a known list also when the list of keys did not come.
    A key with an unsent change is not checked here (getKeys may take 12 s, the start would wait): CqE = nothing is proven, CqO shows the phone's value, CqL checks before it writes */
 async function BrEm(L) {
   L.forEach(t => (t === "plans" ? CqH(t) : CqG(t)) && (CqE[t] = 1));
-  const P = t => t === "plans" && !CqE[t] && (BkG(t) || "").length > 2,
+  const N = BrKn(),
+    P = t => !CqE[t] && (t === "plans" ? (BkG(t) || "").length > 2 : N.includes(t)),
     E = L.filter(t => ((BrL.includes(t) || t === "pk") && CpG(t)) || /^pk_/.test(t) || P(t));
   if (!E.length) return !1;
   const K = await BrKeys();

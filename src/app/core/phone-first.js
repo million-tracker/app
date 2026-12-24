@@ -11,6 +11,7 @@ const CqT = new Set(),
 let CqTm = 0,
   CqAt = 0,
   CqSt = 0,
+  CqZ = 0,
   CqLr = 0;
 function CqPf() {
   return "tb_q_" + PjU() + "_";
@@ -238,7 +239,7 @@ async function CqPm() {
   if (Z.size) {
     const K = await BrKeys();
     if (!K || !K.length || xe.pk) return null;
-    for (const t in he) Z.has(he[t]) && !(t in N) && K.includes("pk_" + he[t]) && (N[t] = he[t]);
+    for (const t in he) Z.has(he[t]) && !(t in N) && K.includes("pk_" + he[t]) && ((N[t] = he[t]), (CqZ = 1));
   }
   const H = { ...N };
   for (const t in CqQ) CqQ[t].has("pk") && delete H[t];
@@ -291,7 +292,7 @@ function CqGo(t) {
   /* read as «empty» without a proof: the cloud is asked first */
   const E = CqE[t] && (t === "plans" ? CqH(t) : CqT.has(t));
   if (!E && !CqPq(t)) return CqW(t);
-  E && PlW(t, Promise.resolve(!1));
+  E && (PlW(t, Promise.resolve(!1)), CqH(t) || zs0());
   CqPq(t) && CqF.add(t);
   ee && ee.add(t);
   clearTimeout(CqTm);
@@ -348,7 +349,7 @@ async function CqL(F) {
       }
       /* not in S: its pack is busy or did not come, or the record was changed during the reading */
       if (!PK.S.has(t)) {
-        !W.length && CqF.delete(t) && PK.T.has(t) && zs0(!0);
+        !W.length && PK.T.has(t) && CqF.delete(t) && zs0(!0);
         continue;
       }
       const F = CqF.delete(t);
@@ -378,6 +379,8 @@ async function CqL(F) {
       } else he[t] ? O.push(t) : L.push(t);
     }
     O.forEach(CqW);
+    /* packs were put back on the map: the map is written too */
+    CqZ && !PK.no && !ee && ((CqZ = 0), la());
     "plans" in Wn && !xe.plans && CqH("plans") && L.push("plans");
     for (let i = 0; i < L.length; i += 40) {
       const P = L.slice(i, i + 40),
