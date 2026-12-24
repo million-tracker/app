@@ -232,6 +232,7 @@ Every `nt.set` / `nt.del` is written on the phone before CloudStorage and stays 
 - Packed old workouts / reports (`pk`, `pk_<g>`): `CqQ` remembers the pack keys a record still has to leave, the phone copy stays until they are confirmed too; `wi` does not pack unsent records. Before packs are sent again `CqPk` takes `pk` and the packs from the cloud and puts only the unsent records of this phone on top. An answer clears the copy only if the key was not written again since (`CqV`).
 - `plans` keeps its own mark (`tb_bk_pt` + `tb_bk_plans`, `PlW`/`PlB`); valid 3 days after a restart (`PlB`); its hashes follow the same rule now (more than 20 unsent changes used to lose the first one).
 - `tb_pj` (`PjS`/`PjL`) stays for a report / workout whose index `ridx` / `idx` was rewritten by another device.
+- A deletion is confirmed only by an answer without an error and without `false` (24.12); after `false` the list of keys decides: the key is gone → confirmed, otherwise the deletion stays in the queue and is sent again (once a minute, after a restart).
 - Never use `nt.raw` for a new read (it skips the phone copy) and never write with `ss` / `_a` directly. A failed write shows «Збережено на телефоні…» (`zs0(true)`); the old «Не вдалося зберегти дані» stays only when the phone copy could not be written.
 - Limits: the app itself still needs CloudStorage to answer at start (reads are not served from the phone); localStorage is ≈5 MB.
 

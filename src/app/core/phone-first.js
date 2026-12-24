@@ -67,8 +67,10 @@ function CqRm(t) {
       : new Promise(r => {
           const T = setTimeout(() => r(!1), 12e3);
           try {
-            se.removeItem(t, x => {
-              (clearTimeout(T), r(!x));
+            /* 24.12: «no error» with false is not a success: the record would be back after a restart. A key that is not in the cloud any more is */
+            se.removeItem(t, (x, ok) => {
+              clearTimeout(T);
+              x || ok !== !1 ? r(!x) : BrKeys().then(K => r(!!K && K.length > 0 && !K.includes(t)));
             });
           } catch {
             (clearTimeout(T), r(!1));

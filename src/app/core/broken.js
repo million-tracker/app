@@ -81,7 +81,7 @@ async function BrRd(t) {
     if (R && R[t].bad && R[t].g === g) return (BrSeen(t, 0), Object.assign(R[t], { K }));
   }
   /* unreadable for more than a day → treated as lost, or the app would never open */
-  if (last && BrSeen(t, 1)) return Object.assign(last, { K: K || [] });
+  if (last && BrSeen(t, 1) && (t !== "pk" || (K && K.length))) return Object.assign(last, { K: K || [] });
   throw new Error("cloud-read");
 }
 /* mark «a chunk does not come»: since when; any whole read clears it */
@@ -113,8 +113,9 @@ function BkOw() {
 function BkS(k, v) {
   const u = PjU(),
     O = BkOw();
+  /* another owner's mark goes away before the value changes hands */
+  O[k] !== u && ((O[k] = u), localStorage.removeItem("tb_bk_" + k), LsW("tb_bk_own", JSON.stringify(O)));
   LsW("tb_bk_" + k, v);
-  O[k] !== u && ((O[k] = u), LsW("tb_bk_own", JSON.stringify(O)));
 }
 function BkG(k, u) {
   try {
@@ -212,7 +213,7 @@ function BrF(t, c) {
       if (!old) {
         /* a backup without an owner is taken only when it shares a record with what is left in the cloud */
         const f = x => x && (x.id || x.n),
-          S = new Set(BrSv(t, X, null).map(f)),
+          S = new Set(BrSv(t, X, null).map(f).filter(Boolean)),
           U = zt(BkG(t, 1), null);
         Array.isArray(U) && U.some(x => S.has(f(x))) && (old = JSON.stringify(U));
       }

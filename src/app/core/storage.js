@@ -423,7 +423,7 @@ function os(F) {
                   },
                   T = setTimeout(() => f(!1), 15e3);
                 try {
-                  se.removeItems ? se.removeItems(b, x => f(!x)) : (b.forEach(q => se.removeItem(q, () => {})), f(!0));
+                  se.removeItems ? se.removeItems(b, (x, ok) => f(!x && ok !== !1)) : (b.forEach(q => se.removeItem(q, () => {})), f(!0));
                 } catch {
                   f(!1);
                 }
@@ -585,7 +585,7 @@ const nt = {
             const l = es(i);
             ((Ce[s] = l.n), (Ie[s] = l.g));
             for (let r = 0; r < l.n; r++) n.push(xn(s, l.g, r));
-          } else ((Ce[s] = 0), (Ie[s] = ""));
+          } else ((Ce[s] = 0), (Ie[s] = ""), i && BrSeen(s, 0));
         }
         if (n.length) {
           const s = {};
