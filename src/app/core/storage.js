@@ -106,8 +106,8 @@ async function as(t, e, n, S) {
 }
 function ss(t, e) {
   const n = xe[t];
-  if (n) return ((n.next = e), (n.dead = 0), n.wait);
-  const s = (xe[t] = { next: null, dead: 0 });
+  if (n) return ((n.next = e), (n.nat = Date.now()), (n.dead = 0), n.wait);
+  const s = (xe[t] = { next: null, dead: 0, at: Date.now() });
   return (s.wait = (async () => {
     let i = e,
       l = 0,
@@ -119,8 +119,10 @@ function ss(t, e) {
       nx = () => {
         OsDr(t, r);
         ((i = s.next), (s.next = null), (l = 0), (r = s.r = new Set()));
+        ((s.at = s.nat), (s.ct = 0), (s.nw = 1));
       };
     for (;;) {
+      s.nw = 0;
       CqSn(t, i);
       const p = await as(t, i, r, s);
       if (s.dead) {
@@ -147,6 +149,13 @@ function ss(t, e) {
       if (s.dead) {
         OsDr(t, r);
         break;
+      }
+      /* a change made a moment ago wins, as with a good connection: not tried yet, or the other text was met within 5 s of it. The other device's text goes to the quarantine. A change that waited for the network yields (CqL) */
+      if (q === 0 && !/^pk(_|$)/.test(t) && (s.nw || s.next != null || s.ct - s.at < 5e3)) {
+        CqLdf(t, s.o, s.next != null ? s.next : i);
+        CqSn(t, s.o);
+        s.ct = 0;
+        q = 1;
       }
       if (q !== 1) {
         OsDr(t, r);
@@ -310,7 +319,10 @@ async function Us(t) {
   const i = p => p && typeof p.date == "string" && Array.isArray(p.items) && p.id,
     l = new Map();
   let H = 0;
+  /* plans not sent yet: the list in the cloud and the chunks of this phone's own writes are older than the phone's list, a plan deleted here would come back from them */
+  const Q1 = CqH("plans");
   for (const p of Object.keys(s)) {
+    if (Q1 && (p === (Ie.plans || "") || OsOw(p, 1))) continue;
     const d = Object.keys(s[p])
         .map(Number)
         .sort((m, f) => m - f),

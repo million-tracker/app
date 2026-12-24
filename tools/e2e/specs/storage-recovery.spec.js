@@ -103,3 +103,43 @@ for (const how of ['NOKEYS', 'HANG']) test(`the export without the list of keys 
   await ls(p, { [how]: null }); await p.act('dexp');
   await expect.poll(() => api.log.filter(x => x.p === '/api/export').length, { timeout: 15000 }).toBe(1);
 });
+
+// QA 24.12: the change made a moment ago wins, the losing text goes to the quarantine, never away silently
+const quar = async p => (await cloud(p, 'quar')) || '';
+for (const key of ['plans', 'mwell']) {
+  test(`3. one refused answer with a good connection: the change made a moment ago stays, the other text is in the quarantine (${key})`, async ({ phone }) => {
+    const p = await start(phone, { 'cs:plans': J([plan('p1', 'OLD')]), 'cs:mwell': '{"a":1}', tb_prec: '1' }); await p.waitForTimeout(1500);
+    await p.evaluate(() => window.__nt.get(['mwell'])); await ls(p, { ['cs:' + key]: THEIRS[key], OFF: '1' });
+    await p.evaluate(([k, v]) => window.__nt.set(k, v), [key, MINE[key]]); await p.waitForTimeout(300); await ls(p, { OFF: null });
+    await expect.poll(() => cloud(p, key), { timeout: 20000 }).toBe(MINE[key]);
+    await expect.poll(() => quar(p), { timeout: 10000 }).toContain('THEIRS');
+    await p.waitForTimeout(6000); expect(await cloud(p, key)).toBe(MINE[key]); expect(p.errs).toEqual([]);
+  });
+  test(`3. a new change after the network came back wins over the other device, a change that waited goes to the quarantine (${key})`, async ({ phone }) => {
+    const p = await start(phone, { 'cs:plans': J([plan('p1', 'OLD')]), 'cs:mwell': '{"a":1}', tb_prec: '1' }); await p.waitForTimeout(1500);
+    await p.evaluate(() => window.__nt.get(['mwell'])); await ls(p, { NONET: '1' });
+    await p.evaluate(([k, v]) => window.__nt.set(k, v), [key, MINE[key]]); await p.waitForTimeout(6000);
+    await ls(p, { NONET: null, ['cs:' + key]: THEIRS[key] });
+    const two = MINE[key].replace('MINE', 'MINE2'); await p.evaluate(([k, v]) => window.__nt.set(k, v), [key, two]);
+    await expect.poll(() => cloud(p, key), { timeout: 40000 }).toBe(two);
+    await expect.poll(() => quar(p), { timeout: 10000 }).toContain('THEIRS'); expect(p.errs).toEqual([]);
+  });
+  test(`3. a change that waited for the network and lost is kept in the quarantine (${key})`, async ({ phone }) => {
+    const p = await start(phone, { 'cs:plans': J([plan('p1', 'OLD')]), 'cs:mwell': '{"a":1}', tb_prec: '1' }); await p.waitForTimeout(1500);
+    await p.evaluate(() => window.__nt.get(['mwell'])); await ls(p, { NONET: '1' });
+    await p.evaluate(([k, v]) => window.__nt.set(k, v), [key, MINE[key]]); await p.waitForTimeout(6000);
+    await ls(p, { NONET: null, ['cs:' + key]: THEIRS[key] }); if (key === 'plans') await p.goto(URL0); // the restart decides it in PlB
+    await expect.poll(() => quar(p), { timeout: 40000 }).toContain('MINE'); expect(await cloud(p, key)).toBe(THEIRS[key]);
+  });
+}
+
+test('4. a plan deleted here and not sent yet does not come back as a lost one', async ({ phone }) => {
+  const keep = plan('keep', 'KEEP', 'к'.repeat(2500)), del = plan('del', 'DEL', 'д'.repeat(2500), 2), c = cut(J([keep, del])), g = gen(300);
+  const p = await start(phone, { 'cs:plans': `@@ch:${c.length}:${g}`, ...put('plans', g, c), NOKEYS: '1' }); await p.waitForTimeout(3500);
+  expect(await names(p)).toEqual(['DEL', 'KEEP']); await ls(p, { OFF: '1' });
+  await p.evaluate(() => { const o = window.__o; o.plans = o.plans.filter(x => x.id !== 'del'); window.__nt.set('plans', JSON.stringify(o.plans)); }); await p.waitForTimeout(1500);
+  await ls(p, { NOKEYS: null }); await p.goto(URL0);
+  await expect.poll(() => p.evaluate(() => localStorage.getItem('tb_prec')), { timeout: 15000 }).toBe('1');
+  await p.waitForTimeout(1500); expect(await names(p)).toEqual(['KEEP']);
+  await ls(p, { OFF: null }); await p.goto(URL0); await p.waitForTimeout(6000); expect(await names(p)).toEqual(['KEEP']); expect(p.errs).toEqual([]);
+});
