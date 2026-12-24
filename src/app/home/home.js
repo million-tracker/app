@@ -481,7 +481,7 @@ async function mp() {
             })());
       let p = Ca(t.plans, r) || [];
       const PB = PlB(r, t.plans, c);
-      PB && ((p = PB), setTimeout(() => jt(), 1500));
+      PB && ((p = PB), CqE.plans || setTimeout(() => jt(), 1500));
       if (c && !PB) {
         let d = null;
         try {
