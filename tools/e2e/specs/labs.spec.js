@@ -330,6 +330,8 @@ test('labs: a coach saving for one client during a slow read keeps other clients
   await p.act('cllab', 'Тест');
   await p.act('lbadd'); await p.locator('#lbf').setInputFiles(FILE); await p.waitForTimeout(800);
   await p.act('lbsaveall'); await p.waitForTimeout(6000); await p.act('close');
+  // 24.12: the cloud is looked at before the write too (merge.js), 4 s more on this slow one; meanwhile the new study waits on the phone
+  await expect.poll(async () => Object.keys(await p.store('clab')).length, { timeout: 15000 }).toBe(2);
   const C = await p.store('clab');
   expect(Object.keys(C).length).toBe(2); expect(Object.keys(C)).toEqual(expect.arrayContaining(['інший', 'тест']));
   expect(C['тест'].length).toBe(2);
