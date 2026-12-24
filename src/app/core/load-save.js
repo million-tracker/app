@@ -93,21 +93,27 @@ function PlW(t, w) {
     .catch(() => {});
   return w;
 }
-/* the phone copy wins only when CloudStorage still holds what it held before the unfinished write (or is broken) and the copy is the one being written: a newer list from another device stays */
+/* the phone copy wins only when CloudStorage still holds what it held before the unfinished write (or is broken) and the copy is the one being written: a newer list from another device stays.
+   24.12: no time limit while the cloud is as before the write (was 3 days: a week without network lost every change). A broken list cannot be compared: the copy wins for 30 days, later both are joined (BkR in mp) */
 function PlB(r, cs, bad) {
   PlC = PlH(cs);
   if (!se) return null;
   try {
     const m = JSON.parse(localStorage.getItem("tb_bk_pt") || "null");
     if (!m) return null;
-    const bk = localStorage.getItem("tb_bk_plans") || "",
-      use = m.u === PjU() && Date.now() - m.at < 3 * 864e5 && PlH(bk) === m.n && (bad || [].concat(m.h).includes(PlC)) && PlC !== m.n;
+    const U = !cs && CqE.plans,
+      bk = localStorage.getItem("tb_bk_plans") || "",
+      use = m.u === PjU() && PlH(bk) === m.n && (U || (bad ? Date.now() - m.at < 30 * 864e5 : [].concat(m.h).includes(PlC))) && PlC !== m.n;
     if (!use) {
       localStorage.removeItem("tb_bk_pt");
       return null;
     }
     const d = Ca(bk, r);
-    if (Array.isArray(d)) return d;
+    if (Array.isArray(d)) {
+      /* an empty answer without a proof: shown, sent by CqL after the cloud is asked again */
+      U && ((Wn.plans = bk), setTimeout(() => CqL(1), 1500));
+      return d;
+    }
     localStorage.removeItem("tb_bk_pt");
     return null;
   } catch {

@@ -163,7 +163,10 @@ async function wi(F) {
   if (!(s.length < (F ? 30 : 60))) {
     ee = new Set();
     try {
-      for (let i = 0; i + e <= s.length || (i < s.length && i === 0); i += e) {
+      /* 24.12: the map is taken from the cloud first, or the packs another device made meanwhile would drop out of it */
+      const M = await CqPm();
+      for (let i = s.length; M && i--;) s[i] in he && s.splice(i, 1);
+      for (let i = 0; (M && s.length && i + e <= s.length) || (M && i < s.length && i === 0); i += e) {
         const l = s.slice(i, i + e),
           r = Date.now().toString(36) + (i / e).toString(36),
           c = {};
@@ -188,6 +191,7 @@ async function wi(F) {
       ErB(e);
     }
     ee = null;
+    CqT.size && CqL(1);
   }
 } /* 20.12 (coach «Ілонка» vanished): CloudStorage refused every write for days (Telegram keeps ≤1024 keys; orphan chunks of plans/cl were never removed),
    so each restart loaded the old cloud copy. Now a write that gives up: the reason goes to /errors, orphan chunks are removed (os(1)) and the key is written again. */
@@ -570,6 +574,7 @@ const nt = {
     },
     async raw(t) {
       {
+        t.forEach(s => delete CqE[s]);
         let e = await Ut(t);
         const n = [];
         /* an empty answer for a list this phone knows, while the cloud lists it: asked again (24.12) */
@@ -617,14 +622,14 @@ const nt = {
         try {
           BkS(t, e);
         } catch {}
-      if (se) (PjS(t, e), CqS(t, e), CqW(t));
+      if (se) (PjS(t, e), CqS(t, e), CqGo(t));
       else
         try {
           localStorage.setItem("tb_" + t, e);
         } catch {}
     },
     del(t) {
-      if ((delete Wn[t], se)) (PjD(t), CqS(t, null), CqW(t));
+      if ((delete Wn[t], se)) (PjD(t), CqS(t, null), CqGo(t));
       else
         try {
           localStorage.removeItem("tb_" + t);

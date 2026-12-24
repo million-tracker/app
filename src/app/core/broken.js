@@ -144,11 +144,12 @@ function BkR(k, S, ok) {
   const U = Ca(BkG(k, 1), ok);
   return U && U.some(x => x && x.id && S.has(x.id)) ? U : null;
 }
-/* a list that this phone knows came back empty: true when the cloud still lists the key (a partial answer) */
+/* a list that this phone knows, a pack on the map or a key with an unsent change came back empty: true when the cloud still lists the key (a partial answer); CqE = the list of keys did not come, nothing is proven */
 async function BrEm(L) {
-  const E = L.filter(t => BrL.includes(t) && CpG(t));
+  const E = L.filter(t => ((BrL.includes(t) || t === "pk") && CpG(t)) || /^pk_/.test(t) || (t === "plans" ? CqH(t) : CqG(t)));
   if (!E.length) return !1;
   const K = await BrKeys();
+  (K && K.length) || E.forEach(t => (CqE[t] = 1));
   return !!K && E.some(t => K.includes(t));
 }
 /* whole records of a run of chunks */
