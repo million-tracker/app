@@ -27,6 +27,7 @@ function CfxW() {
     const j = JSON.stringify(o.cfx || {});
     nt.set("cfx", j);
     localStorage.setItem("tb_cfxb", j);
+    BkOw().cfx !== PjU() && localStorage.setItem("tb_bk_own", JSON.stringify({ ...BkOw(), cfx: PjU() }));
   } catch {}
 }
 /* merge a client's exercise into another one (owner 03.12): coach-only alias o.cfx._al[client][raw name] = target name, applied in To(); the client diary is not changed */ function AlM(

@@ -5,7 +5,7 @@ function Mi() {
         let e = zt(t.wtrash, null);
         if (!Array.isArray(e))
           try {
-            e = JSON.parse(localStorage.getItem("tb_bk_wtrash") || "[]");
+            e = JSON.parse(BkG("wtrash") || "[]");
           } catch {
             e = [];
           }
@@ -23,7 +23,7 @@ function gr() {
     localStorage.removeItem("tb_trp_" + PjU());
   } catch {}
   try {
-    localStorage.setItem("tb_bk_wtrash", t);
+    BkS("wtrash", t);
   } catch {}
 }
 function up(t) {
@@ -446,7 +446,7 @@ async function mp() {
       let c = zt(t.cfx, null);
       if (!c || typeof c != "object")
         try {
-          c = JSON.parse(localStorage.getItem("tb_cfxb") || "{}");
+          c = JSON.parse((BkOw().cfx === PjU() && localStorage.getItem("tb_cfxb")) || "{}");
         } catch {
           c = {};
         }
@@ -485,7 +485,7 @@ async function mp() {
       if (c && !PB) {
         let d = null;
         try {
-          d = Ca(localStorage.getItem("tb_bk_plans"), r);
+          d = BkR("plans", new Set(p.map(h => h.id)), r);
         } catch {}
         if (d) {
           const u = new Set(p.map(h => h.id));

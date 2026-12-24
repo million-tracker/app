@@ -288,7 +288,7 @@ async function Us(t) {
     for (const m of Ca(h.startsWith("[") ? h : "[" + h, i) || []) l.has(m.id) || l.set(m.id, m);
   }
   try {
-    for (const p of Ca(localStorage.getItem("tb_bk_plans"), i) || []) l.has(p.id) || l.set(p.id, p);
+    for (const p of BkR("plans", new Set([...l.keys(), ...o.plans.map(p => p.id)]), i) || []) l.has(p.id) || l.set(p.id, p);
   } catch (e) {
     ErB(e);
   }

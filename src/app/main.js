@@ -8,6 +8,9 @@
         '<body style="background:#0E1013;color:#F2F3F6;font:600 18px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center;padding:24px;box-sizing:border-box">Million працює лише в Telegram:<br>@set_tracker_bot</body>'),
       new Error("host")
     );
+  (function () {
+    /* @include app/core/account.js */
+  })();
   ((function () {
     /* @include app/home/splash.js */
   })(),
