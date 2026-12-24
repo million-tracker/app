@@ -209,7 +209,7 @@ Case: a coach's client and her plans vanished after a restart. The coach's Cloud
 no `cl[].id` from step 2), so each start loaded the old cloud copy. Probable reason: Telegram keeps ≤1024 keys per user, and orphan chunk generations of `plans` / `cl`
 (writes cut short, e.g. the app closed while saving) were never removed — the daily cleanup `os()` skipped them on purpose (`Us()` reads old `plans__` generations to find lost plans).
 - `ns` keeps Telegram's error text of a failed `setItem` (`CsWE`, or `timeout`).
-- `ss` gives up after its retries → `zs(key)`: the key goes to `CsWF`, `localStorage.tb_csf` = time, at most every 10 min `os(1)`; the toast is `zs0()` (read failures call only `zs0`).
+- `ss` repeats a refused write up to 5 times (≈1.5 min), since 24.12 only after `CqSf` has read the cloud: as before the write → repeated; another value → a change made a moment ago (not tried yet, or the other text was met within 5 s of it) is written and the other text goes to the quarantine; a change that waited for the network stops and `CqL` compares; no answer → counted as a refusal. It gives up after its retries → `zs(key)`: the key goes to `CsWF`, `localStorage.tb_csf` = time, at most every 10 min `os(1)`; the toast is `zs0()` (read failures call only `zs0`).
 - `os(F)`: forced run (no daily mark) sends one report `cloud-save <error> keys <count rounded to 50>` to `/api/err` (owner: `/errors`), removes orphan generations of `plans` / `cl` too
   (also on the daily run when the store holds more than 600 keys), then writes every key of `CsWF` again. With more than 900 keys it also packs old reports / workouts beyond the newest 40 (`wi(1)`, normally beyond 250).
 - «Пропали запланированні тренування клієнтів? … Знайти втрачені плани» in the client list also shows for 14 days after a failed save (`CsWB`), not only when no client has a plan.
@@ -219,6 +219,15 @@ no `cl[].id` from step 2), so each start loaded the old cloud copy. Probable rea
 - 21.12 (owner: saves stopped after sending plans): the share window `$e` waits for every running CloudStorage write (`xe`, ≤4 s, toast «Зберігаю…») — Telegram minimizes the mini app when it opens, and a cut chunked write left orphan chunks (test `share-after-save`).
 - 21.12 (owner's phone: «cloud-keys keys 1050», the cleanup removed nothing): with many keys (`PC`) the cleanup also removes chunks of keys not read this session — base key missing → orphan; base present → its header `@@ch:N:gen` (read with `$s`) decides the live generation. The report adds the 5 biggest key groups (`plans~612 r_*102 …`, names only). Marker `tb_gc2` runs the first-start cleanup again.
 - 21.12 (owner after #360: «keys 1000 plans~771»): the cleanup skipped all chunks of a key whose write was running (`xe[u]`) — a write that keeps failing on a full store kept every old chunk forever. Now with `PC` only the running write's own generation (`xe[u].r.g`) stays. Removal goes 20 keys a call, each answer awaited; the report is sent after it: `keys N rm <removed>/<chosen> now <count> <groups>`. Marker `tb_gc3`.
+
+# Search for lost plans (`Us`, 24.12)
+
+Runs once per phone (`tb_prec`), before the first cleanup (`PrR`: no answer → no cleanup in this start), and from «Знайти втрачені плани». Test `storage-recovery.spec.js`.
+- The list of keys comes from `BrKeys` (12 s at most). An error, no answer or an empty list on a phone that has data → throws `cloud-read`, `tb_prec` is not set, the next start tries again; the button says «Не вдалося. Перевірте зв’язок.»
+- Chunks are joined only while their numbers are neighbours; each run is read apart (`BrOb`): a plan is never glued over a missing chunk. A listed chunk that came empty → again on the next start, the third time (`tb_precn`) what is there is taken.
+- While plans are not sent yet (`CqH("plans")`) the live generation of the cloud and the phone's own ones are skipped: a plan deleted here would come back from them.
+- The export `DxC` uses the same list: without it «Не вдалося надіслати файл», never a file with a part of the data.
+- Never call `se.getKeys` directly, use `BrKeys`: `null` = not known, it is not «no keys».
 
 # Phone first («сначала на телефон», 22.12, code review item 4)
 
@@ -236,7 +245,7 @@ Every `nt.set` / `nt.del` is written on the phone before CloudStorage and stays 
 - Never use `nt.raw` for a new read (it skips the phone copy) and never write with `ss` / `_a` directly. A failed write shows «Збережено на телефоні…» (`zs0(true)`); the old «Не вдалося зберегти дані» stays only when the phone copy could not be written.
 - **An empty or a cut answer proves nothing** (24.12, `CqOk`): before anything is written or dropped, the list of keys must lack the empty key, or lack the missing chunks while the header is the same; otherwise the change waits for the next `CqL`. At a read `BrEm` does the same for packs, the plans and every list this phone has seen filled (`BrL`, `localStorage.tb_known`; no list of keys → the read fails like «no network»). A key with an unsent change does not wait for the list (`CqE`): the phone's value is shown, `CqL` asks the cloud before it writes.
 - **An unsent copy never goes away by its age**, also the one of another Telegram account of this phone (`CqA` removes only unreadable ones). `CqLd` takes up copies no screen has read with every `CqL`, one bad key does not hold the others.
-- When another device's value wins, an unsent workout / report and a value that could not be compared go to the quarantine (`CqLo`, field `unsent`, `d = {key, v}`), not away. Other keys: as before, the newer value of the other device stays.
+- When another device's value wins, an unsent workout / report and a value that could not be compared go to the quarantine (`CqLo`, field `unsent`, `d = {key, v}`), not away. Other keys: the newer value of the other device stays; what the losing text had and the winning one has not (records of a list, fields of an object; only data a person entered, not indexes, settings and `act`; a client's access token `sh` is taken out) goes to the quarantine too (`CqLdf`, the same field). The export masks `sh` in the quarantine as in `cl`.
 - Two devices changed one packed workout: the change made here a moment ago wins (`CqF`, as with every other key) and the other text goes to the quarantine; a change that waited for the network yields to a newer one in the cloud.
 - A record changed or deleted while `wi` packs it waits on the phone and goes into the pack through `CqL`. A pack that is in the cloud but not on the map (an older app version wrote its old map) is put back by `CqPm`.
 - Test: `sync-loss.spec.js`.
@@ -254,7 +263,7 @@ A value longer than 2 000 characters is a header `@@ch:N:gen` + N chunks. Until 
 - `tb_bk_<key>` (`plans`, `labs`, `cl`) has an owner since 24.12: `tb_bk_own` = `{key: Telegram id}`; write with `BkS`, read with `BkG`. A backup without an owner is mixed in only when it shares a record with what is left in the cloud.
 - Data that must not be lost is written to localStorage with `LsW`: when there is no room, the copies `tb_cp_` go first.
 - The trash that could not be read is not replaced: the deleted workout waits in `tb_trp_<uid>`.
-- A likely source of lost chunks, fixed 24.12: the cleanup `os()` removed chunks of a generation this phone did not know — written by the person's other phone. Now the header in the cloud decides, and generations younger than an hour are left alone (not when the store is full).
+- A likely source of lost chunks, fixed 24.12: the cleanup `os()` removed chunks of a generation this phone did not know — written by the person's other phone. Now the header in the cloud decides, and generations younger than an hour are left alone, also when the store is full or after a refused write (24.12, second part): only the phone's own young generations (`localStorage.tb_mg`, the last 60) go then. A write that lasted longer than 30 min (the phone slept) starts a new generation.
 - Limit: the first start of this version has no `tb_cp_` copies yet.
 
 # Two accounts on one phone (24.12)

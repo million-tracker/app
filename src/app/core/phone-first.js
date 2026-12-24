@@ -7,6 +7,7 @@ const CqT = new Set(),
   CqQ = {},
   CqV = {},
   CqE = {},
+  PkB = {} /* hash of what the cloud holds in pk / pk_<g>, as read or confirmed */,
   CqF = new Set();
 let CqTm = 0,
   CqAt = 0,
@@ -95,6 +96,33 @@ function CqSn(t, v) {
     e && !e.h.includes(n) && ((e.h = CqN(e.h, n)), LsW(CqPf() + t, JSON.stringify(e)));
   } catch {}
 }
+/* may the write S of key t be repeated: 1 = the cloud is as before it (or already has it), 0 = another device wrote something else, -1 = no reliable answer */
+async function CqSf(t, S) {
+  const R = await CqRd([t]);
+  if (!R) return -1;
+  const c = (await CqOk(R))[t];
+  if (c.no === 1) return -1;
+  if (c.bad) return 1;
+  const b = PlH(c.v);
+  let h = [CqLs[t]];
+  if (/^pk(_|$)/.test(t)) h.push(PkB[t] || PlH(""));
+  else if (t === "plans") {
+    const m = zt(localStorage.getItem("tb_bk_pt"), null);
+    h.push(PlC);
+    m && m.u === PjU() && (h = h.concat(m.h, m.n));
+  } else {
+    const e = CqG(t);
+    h = h.concat(e ? [...e.h, e.n] : t in CqB ? CqB[t] : "?");
+    /* never read before the write: what is there now is the start to compare with */
+    h.includes("?") && (S.b0 === void 0 && (S.b0 = b), h.push(S.b0));
+  }
+  if (h.includes(b)) return 1;
+  if (c.no) return -1;
+  /* the text of the other device and when it was first seen: ss decides whose value stays */
+  S.o = c.v;
+  S.ct = S.ct || Date.now();
+  return 0;
+}
 /* the cloud part of nt.set / nt.del for the current value; the phone copy goes away only after every answer. CqQ[t] = pack keys (pk, pk_<g>) that still have to lose a record taken out of a pack: they are written again until confirmed */
 function CqW(t) {
   ee && ee.add(t);
@@ -151,7 +179,7 @@ function CqO(t, c) {
   if (!e) return CqX[t] ? BrF(t, c) : c;
   if (!U) {
     const u = CqU(e, b, X);
-    if (u !== 1) return (u ? CqLo(t, e, X) : CqD(t), CqX[t] ? BrF(t, c) : c);
+    if (u !== 1) return (u ? CqLo(t, e, X, c) : CqD(t), CqX[t] ? BrF(t, c) : c);
     e.h = CqN(e.h, b);
     try {
       LsW(CqPf() + t, JSON.stringify(e));
@@ -229,6 +257,7 @@ async function CqPm() {
   const c = (await CqOk(R)).pk,
     x = c.bad ? null : zt(c.v, null);
   if (xe.pk || c.no === 1 || (c.no && Object.keys(he).length)) return null;
+  PkB.pk = PlH(c.v);
   if (!x || typeof x != "object") return { ...he };
   Ce.pk = c.n;
   Ie.pk = c.g;
@@ -273,6 +302,7 @@ async function CqPk() {
       continue;
     }
     F.add(k);
+    PkB[k] = PlH(c.v);
     let x = c.bad ? null : zt(c.v, null);
     /* another device emptied and removed this pack; a pack that is still on the map but gone is written again from memory */
     if (!c.bad && !c.v && !Object.values(M).includes(g)) x = {};
@@ -299,9 +329,28 @@ function CqGo(t) {
   CqTm = setTimeout(() => CqL(1), 60);
 }
 /* the cloud's version stays. A workout / report of this phone, or a value nobody could compare, goes to the quarantine, not away */
-function CqLo(t, e, bad) {
+function CqLo(t, e, bad, w) {
   CqD(t);
-  e && (bad || e.h[0] === "?" || /^[wr]_/.test(t)) && CqLq(t, e.v);
+  e && (bad || e.h[0] === "?" || /^[wr]_/.test(t)) ? CqLq(t, e.v) : e && CqLdf(t, e.v, w);
+}
+/* two devices changed one record (24.12): what the losing text v has and the winning one w has not goes to the quarantine — records of a list, fields of an object. Only what a person entered, not indexes and settings; the active workout has its own copy tb_actm. A client's access token never goes there */
+function CqLdf(t, v, w) {
+  if (v == null || !/^(plans|cl|labs|clab|foods|meas|cmeas|mwell|cwell|ex|mpidx|cfx|eat|eatt|eatn|fx|mpd|mpm|w|r)(_|$)/.test(t)) return;
+  const a = zt(v, null),
+    b = zt(w, null);
+  if (!a || typeof a != "object") return;
+  if (t === "cl") for (const L of [a, b]) Array.isArray(L) && L.forEach(x => x && (delete x.sh, delete x.shl));
+  let d;
+  if (Array.isArray(a)) {
+    const S = new Set((Array.isArray(b) ? b : []).map(x => JSON.stringify(x)));
+    d = a.filter(x => !S.has(JSON.stringify(x)));
+    if (!d.length) return;
+  } else {
+    d = {};
+    for (const k in a) JSON.stringify(a[k]) !== JSON.stringify(b && b[k]) && (d[k] = a[k]);
+    if (!Object.keys(d).length) return;
+  }
+  CqLq(t, JSON.stringify(d));
 }
 function CqLq(t, v) {
   if (v == null || t === "quar") return;
@@ -403,6 +452,7 @@ async function CqL(F) {
           Ce[t] = c.n;
           Ie[t] = c.g;
           if ((!c.bad && b === m.n) || (!c.bad && !m.h.includes(b))) {
+            b === m.n || CqLdf(t, Wn[t], c.v);
             PlC = b;
             try {
               localStorage.removeItem("tb_bk_pt");
@@ -418,7 +468,7 @@ async function CqL(F) {
         Ie[t] = c.g;
         const u = CqU(e, b, c.bad),
           Q = CqQ[t] && CqQ[t].size;
-        u === 1 || (u === 0 && Q) ? CqW(t) : u === 0 ? CqC(t) : (Q && CqQ[t].clear(), CqT.delete(t), (CqB[t] = b), CqLo(t, e, c.bad));
+        u === 1 || (u === 0 && Q) ? CqW(t) : u === 0 ? CqC(t) : (Q && CqQ[t].clear(), CqT.delete(t), (CqB[t] = b), CqLo(t, e, c.bad, c.v));
       }
     }
   } catch (e) {

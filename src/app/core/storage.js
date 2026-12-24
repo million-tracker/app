@@ -59,14 +59,16 @@ const ns = (t, e) =>
         (s || ((CsWE = "timeout"), (CsWK = t)), i(!1));
       }, 12e3);
     }),
-  kn = async (t, e) => {
+  /* s = the running write of ss: a repeated write of the key itself looks at the cloud first (CqSf); chunks have names of their own, nobody else writes them */
+  kn = async (t, e, s) => {
     for (let n = 0; n < 3; n++) {
+      if (n && s && (await CqSf(t, s)) !== 1) return !1;
       if (await ns(t, e)) return !0;
       await new Promise(s => setTimeout(s, 700 * (n + 1)));
     }
     return !1;
   };
-async function as(t, e, n) {
+async function as(t, e, n, S) {
   const s = Ce[t] || 0,
     i = Ie[t] || "",
     l = () => {
@@ -76,7 +78,8 @@ async function as(t, e, n) {
     const r = Math.ceil(e.length / Ta),
       c = [];
     for (let h = 0; h < r; h++) c.push(e.slice(h * Ta, (h + 1) * Ta));
-    n.g || (n.g = Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 4));
+    n.g || ((n.at = Date.now()), (n.g = n.at.toString(36).slice(-6) + (Math.random().toString(36) + "00").slice(2, 4)), OsOw(n.g));
+    const T0 = Date.now();
     const p = n.g,
       d = [];
     for (let h = 0; h < r; h++) n.has(h) || d.push(h);
@@ -91,22 +94,37 @@ async function as(t, e, n) {
       )
         break;
     }
-    return u || !(await kn(t, Lt + r + ":" + p)) ? !1 : (l(), (Ce[t] = r), (Ie[t] = p), CpS(t, p, e), !0);
+    if (u) return !1;
+    /* the phone slept in the middle of the write: another phone's cleanup may take chunks older than an hour (OsNew) → a new generation */
+    if (Date.now() - n.at > 18e5) return (n.clear(), (n.g = ""), !1);
+    /* the chunks took long: the cloud may hold a newer value by now */
+    if (Date.now() - T0 > 3e3 && (await CqSf(t, S)) !== 1) return !1;
+    n.hd = 1;
+    return (await kn(t, Lt + r + ":" + p, S)) ? (l(), (Ce[t] = r), (Ie[t] = p), CpS(t, p, e), !0) : !1;
   }
-  return (await kn(t, e)) ? (l(), (Ce[t] = 0), (Ie[t] = ""), CpD(t), !0) : !1;
+  return (await kn(t, e, S)) ? (l(), (Ce[t] = 0), (Ie[t] = ""), CpD(t), !0) : !1;
 }
 function ss(t, e) {
   const n = xe[t];
-  if (n) return ((n.next = e), (n.dead = 0), n.wait);
-  const s = (xe[t] = { next: null, dead: 0 });
+  if (n) return ((n.next = e), (n.nat = Date.now()), (n.dead = 0), n.wait);
+  const s = (xe[t] = { next: null, dead: 0, at: Date.now() });
   return (s.wait = (async () => {
     let i = e,
       l = 0,
       r = (s.r = new Set()),
-      c = !1;
+      c = !1,
+      q = 1;
+    const wt = () => new Promise(d => setTimeout(d, 4e3 * l)),
+      /* the next value takes the place of i; chunks of a value no header was ever written for go away at once */
+      nx = () => {
+        OsDr(t, r);
+        ((i = s.next), (s.next = null), (l = 0), (r = s.r = new Set()));
+        ((s.at = s.nat), (s.ct = 0), (s.nw = 1));
+      };
     for (;;) {
+      s.nw = 0;
       CqSn(t, i);
-      const p = await as(t, i, r);
+      const p = await as(t, i, r, s);
       if (s.dead) {
         if (p) {
           se.removeItem(t, () => {});
@@ -115,21 +133,41 @@ function ss(t, e) {
         }
         break;
       }
-      if (s.next != null) {
-        ((i = s.next), (s.next = null), (l = 0), (r = s.r = new Set()));
-        continue;
-      }
       if (p) {
+        PkB[t] = PlH(i);
+        if (s.next != null) {
+          nx();
+          continue;
+        }
         c = !0;
         break;
       }
-      if (++l > 5) {
-        zs(t);
+      /* 24.12: a refused write is repeated only while the cloud holds what it held before it. Before, the old value was sent blindly for up to 1.5 minutes and went over what another device had written meanwhile */
+      if (s.next != null) nx();
+      else if (++l <= 5) await wt();
+      for (q = -1; l <= 5 && !s.dead && (q = await CqSf(t, s)) < 0;) ++l <= 5 && (await wt());
+      if (s.dead) {
+        OsDr(t, r);
         break;
       }
-      await new Promise(d => setTimeout(d, 4e3 * l));
+      /* a change made a moment ago wins, as with a good connection: not tried yet, or the other text was met within 5 s of it. The other device's text goes to the quarantine. A change that waited for the network yields (CqL) */
+      if (q === 0 && !/^pk(_|$)/.test(t) && (s.nw || s.next != null || s.ct - s.at < 5e3)) {
+        CqLdf(t, s.o, s.next != null ? s.next : i);
+        CqSn(t, s.o);
+        s.ct = 0;
+        q = 1;
+      }
+      if (q !== 1) {
+        OsDr(t, r);
+        q < 0 && zs(t);
+        break;
+      }
+      s.next != null && nx();
     }
-    return (delete xe[t], c);
+    delete xe[t];
+    /* another device wrote meanwhile: CqL compares and decides */
+    q === 0 && setTimeout(() => CqL(1), 300);
+    return c;
   })());
 }
 const _a = t => {
@@ -217,7 +255,7 @@ function zs(k) {
   try {
     localStorage.setItem("tb_csf", String(Date.now()));
   } catch {}
-  Date.now() - CsWT > 6e5 && ((CsWT = Date.now()), setTimeout(() => os(1), 500));
+  Date.now() - CsWT > 6e5 && ((CsWT = Date.now()), setTimeout(() => PrR().then(ok => ok && os(1)), 500));
   zs0(CqH(k));
 }
 function zs0(J) {
@@ -239,13 +277,9 @@ const xo = () => Object.keys(xe).length;
 async function DxC() {
   const D = {};
   if (se && se.getKeys) {
-    const ks = await new Promise(r => {
-      try {
-        se.getKeys((e, u) => r(e || !Array.isArray(u) ? [] : u));
-      } catch {
-        r([]);
-      }
-    });
+    /* no list of keys → no file: a part of the data must not look like all of it (24.12) */
+    const ks = await BrKeys();
+    if (!ks || (!ks.length && (o.hist.length || o.plans.length || BrKn().length))) throw new Error("cloud-read");
     await nt.get(["cfg"]);
     const L = new Set(ks.filter(k => !k.includes("__") && !/^pk(_|$)/.test(k)));
     for (const k in he) L.add(k);
@@ -267,20 +301,18 @@ async function DxC() {
     O[k] = v;
   }
   Array.isArray(O.cl) && (O.cl = O.cl.map(c => (c && typeof c == "object" && c.sh ? { ...c, sh: "•" } : c)));
+  /* access tokens inside the quarantined records too, whole or as text */
+  O.quar && (O.quar = zt(JSON.stringify(O.quar).replace(/(\\*"sh\\*":\s*\\*")[^"\\]+/g, "$1•"), []));
   return { app: "Million", v: Hi, at: new Date().toISOString(), lang: Q, coach: !!(typeof Se == "function" && Se()), data: O };
 }
+/* lost plans from the chunks of older generations. No answer of the cloud → throws «cloud-read» and is not marked as done (24.12): the next start tries again */
 async function Us(t) {
   if (!se || !se.getKeys || o.demo) return 0;
-  const n = (
-      await new Promise(p => {
-        try {
-          se.getKeys((d, u) => p(d || !Array.isArray(u) ? [] : u));
-        } catch {
-          p([]);
-        }
-      })
-    ).filter(p => /^plans__/.test(p)),
-    s = {};
+  const K = await BrKeys();
+  if (!K || (!K.length && (o.plans.length || BrKn().length))) throw new Error("cloud-read");
+  const n = K.filter(p => /^plans__/.test(p)),
+    s = {},
+    X = [];
   for (const p of n) {
     const d = p.slice(7),
       u = /^(?:([A-Za-z0-9]+)_)?(\d+)$/.exec(d);
@@ -288,15 +320,35 @@ async function Us(t) {
   }
   const i = p => p && typeof p.date == "string" && Array.isArray(p.items) && p.id,
     l = new Map();
+  let H = 0;
+  /* plans not sent yet: the list in the cloud and the chunks of this phone's own writes are older than the phone's list, a plan deleted here would come back from them */
+  const Q1 = CqH("plans");
   for (const p of Object.keys(s)) {
+    if (Q1 && (p === (Ie.plans || "") || OsOw(p, 1))) continue;
     const d = Object.keys(s[p])
         .map(Number)
         .sort((m, f) => m - f),
       u = await Ut(d.map(m => s[p][m]));
-    let h = "";
-    for (const m of d) h += u[s[p][m]] || "";
-    for (const m of Ca(h.startsWith("[") ? h : "[" + h, i) || []) l.has(m.id) || l.set(m.id, m);
+    /* runs of neighbouring chunks, each read apart: a plan is never glued from two halves (24.12) */
+    let f = -2;
+    for (const m of d) {
+      const x = u[s[p][m]];
+      if (!x) {
+        H = 1;
+        continue;
+      }
+      (m === f + 1 ? (X[X.length - 1].x += x) : X.push({ x, f: !m }), (f = m));
+    }
   }
+  if (H) {
+    /* a chunk from the list came empty: asked again on the next starts, the third time what is there is taken */
+    let c = 0;
+    try {
+      ((c = (+localStorage.getItem("tb_precn") || 0) + 1), localStorage.setItem("tb_precn", String(c)));
+    } catch {}
+    if (c && c < 3) throw new Error("cloud-read");
+  }
+  for (const p of X) for (const m of BrOb(p.x, p.f, i)) l.has(m.id) || l.set(m.id, m);
   try {
     for (const p of BkR("plans", new Set([...l.keys(), ...o.plans.map(p => p.id)]), i) || []) l.has(p.id) || l.set(p.id, p);
   } catch (e) {
@@ -307,9 +359,32 @@ async function Us(t) {
   for (const p of l.values()) !r.has(p.id) && !(p.done && p.who) && (p.items.forEach(Co), o.plans.push(p), c++);
   c ? (jt(), A(), tt(a("Восстановлено планов: ") + c)) : t && tt(a("Сохранённых частей списка планов не найдено"));
   try {
-    localStorage.setItem("tb_prec", "1");
+    (localStorage.setItem("tb_prec", "1"), localStorage.removeItem("tb_precn"));
   } catch {}
   return c;
+}
+/* the search for lost plans runs once per phone and before a cleanup, which removes the chunks it reads; → false = the cloud did not answer, later again */
+async function PrR() {
+  try {
+    localStorage.getItem("tb_prec") || (await Us(!1));
+    return !0;
+  } catch {
+    return !1;
+  }
+}
+/* generations started by this phone (the last 60): only they may be cleaned while younger than an hour */
+function OsOw(g, get) {
+  try {
+    const L = zt(localStorage.getItem("tb_mg"), null),
+      R = Array.isArray(L) ? L : [];
+    if (get) return R.includes(g);
+    localStorage.setItem("tb_mg", JSON.stringify([...R, g].slice(-60)));
+  } catch {}
+  return !1;
+}
+/* chunks of a write given up before its header was sent */
+function OsDr(t, r) {
+  if (r.g && !r.hd && r.g !== Ie[t]) for (const h of r) se.removeItem(xn(t, r.g, h), () => {});
 }
 /* a generation starts with its time (6 base-36 digits of Date.now(), 25 days a turn): younger than an hour = another phone may be writing it right now */
 function OsNew(g) {
@@ -370,7 +445,8 @@ function os(F) {
                       (!P2 || (f[1] || "") !== (Ie[u] || "") || +f[2] >= (Ce[u] || 0)) &&
                       !(xe[u] && xe[u].r && (f[1] || "") === xe[u].r.g)
                     ) {
-                      if (!PC && OsNew(f[1])) return !1;
+                      /* 24.12: also when the store is full: another phone may be writing these chunks, its header comes last */
+                      if (OsNew(f[1]) && !(PC && OsOw(f[1], 1))) return !1;
                       if (P2) return !0;
                       /* 24.12: this phone may not know the newest generation: the header decides below */
                       (NH[u] = NH[u] || []).push(c);
@@ -402,6 +478,8 @@ function os(F) {
                 if (d <= 0) continue;
                 const u = c.slice(0, d);
                 if (u in Ce || xe[u]) continue;
+                const gn = (/^([A-Za-z0-9]+)_\d+$/.exec(c.slice(d + 2)) || [])[1];
+                if (OsNew(gn) && !OsOw(gn, 1)) continue;
                 if (!B.has(u)) {
                   s.push(c);
                   continue;
@@ -620,6 +698,7 @@ const nt = {
             }
           }
         }
+        for (const s of t) /^pk(_|$)/.test(s) && (PkB[s] = PlH(e[s]));
         return e;
       }
     },

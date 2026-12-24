@@ -105,6 +105,7 @@ function PlB(r, cs, bad) {
       bk = localStorage.getItem("tb_bk_plans") || "",
       use = m.u === PjU() && PlH(bk) === m.n && (U || (bad ? Date.now() - m.at < 30 * 864e5 : [].concat(m.h).includes(PlC))) && PlC !== m.n;
     if (!use) {
+      PlC !== m.n && !bad && m.u === PjU() && PlH(bk) === m.n && CqLdf("plans", bk, cs);
       localStorage.removeItem("tb_bk_pt");
       return null;
     }

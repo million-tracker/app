@@ -14,21 +14,17 @@
     async plrec() {
       tt(a("Ищем…"));
       let t = 0,
-        e = "";
+        e = "",
+        E = 0;
       try {
         t = await Us(!1);
       } catch (s) {
+        E = 1;
         e = "err: " + (s && s.message) + " ";
       }
       const n = await Ag();
       try {
-        const s = await new Promise(i => {
-          try {
-            se.getKeys((l, r) => i(l || !Array.isArray(r) ? [] : r));
-          } catch {
-            i([]);
-          }
-        });
+        const s = (await BrKeys()) || [];
         e +=
           "v " +
           Hi +
@@ -41,7 +37,9 @@
           " · plans " +
           o.plans.length;
       } catch {}
-      H(Eg(n, t, e), "plrec");
+      n || (E = 1);
+      H(Eg(n, t, e, E), "plrec");
+      E && tt(a("Не удалось. Проверьте связь."));
     },
     plrestore() {
       const t = o._plg || [];

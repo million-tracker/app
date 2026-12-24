@@ -263,13 +263,7 @@ async function MnFxF() {
   try {
     K =
       se && se.getKeys
-        ? await new Promise(r => {
-            try {
-              se.getKeys((e, u) => r(e || !Array.isArray(u) ? [] : u));
-            } catch {
-              r([]);
-            }
-          })
+        ? (await BrKeys()) || []
         : Object.keys(localStorage)
             .filter(k => k.startsWith("tb_"))
             .map(k => k.slice(3));
