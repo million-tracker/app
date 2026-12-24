@@ -219,9 +219,11 @@ function _p() {
     s &&
       o._trash === void 0 &&
       ((o._trash = null),
-      Mi().then(S => {
-        S.length && o.tab === "hist" && A();
-      })),
+      Mi()
+        .then(S => {
+          S.length && o.tab === "hist" && A();
+        })
+        .catch(ErB)),
     s && !LK() && (n += '<button class="btn wide hplan" data-a="calplan">' + a("+ Запланировать тренировку") + "</button>"));
   const l = S => o.hf === "all" || o.hf === "reps" || (o.hf.startsWith("c:") && Qt(S) === o.hf.slice(2)),
     r = S => (S.who ? i && I(S.who, o.hf.slice(2)) : s),

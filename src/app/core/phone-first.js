@@ -49,6 +49,7 @@ function CqS(t, v) {
     localStorage.setItem(CqPf() + t, j);
   } catch {
     /* no room: an older copy must not win later */ CqD(t);
+    CpX(1);
     try {
       localStorage.setItem(CqPf() + t, j);
     } catch {
@@ -81,15 +82,11 @@ function CqSn(t, v) {
   try {
     if (t === "plans") {
       const m = JSON.parse(localStorage.getItem("tb_bk_pt") || "null");
-      m &&
-        m.u === PjU() &&
-        m.n !== void 0 &&
-        !m.h.includes(n) &&
-        ((m.h = CqN(m.h, n)), localStorage.setItem("tb_bk_pt", JSON.stringify(m)));
+      m && m.u === PjU() && m.n !== void 0 && !m.h.includes(n) && ((m.h = CqN(m.h, n)), LsW("tb_bk_pt", JSON.stringify(m)));
       return;
     }
     const e = CqG(t);
-    e && !e.h.includes(n) && ((e.h = CqN(e.h, n)), localStorage.setItem(CqPf() + t, JSON.stringify(e)));
+    e && !e.h.includes(n) && ((e.h = CqN(e.h, n)), LsW(CqPf() + t, JSON.stringify(e)));
   } catch {}
 }
 /* the cloud part of nt.set / nt.del for the current value; the phone copy goes away only after every answer. CqQ[t] = pack keys (pk, pk_<g>) that still have to lose a record taken out of a pack: they are written again until confirmed */
@@ -141,11 +138,11 @@ function CqO(t, c) {
   const b = PlH(c),
     e = CqG(t);
   CqB[t] = b;
-  if (!e) return c;
-  if (CqU(e, b, CqX[t]) !== 1) return (CqD(t), c);
+  if (!e) return CqX[t] ? BrF(t, c) : c;
+  if (CqU(e, b, CqX[t]) !== 1) return (CqD(t), CqX[t] ? BrF(t, c) : c);
   e.h = CqN(e.h, b);
   try {
-    localStorage.setItem(CqPf() + t, JSON.stringify(e));
+    LsW(CqPf() + t, JSON.stringify(e));
   } catch {}
   CqT.add(t);
   e.v === null ? delete Wn[t] : (Wn[t] = e.v);
@@ -153,7 +150,7 @@ function CqO(t, c) {
   CqTm = setTimeout(() => CqL(1), 500);
   return e.v ?? "";
 }
-/* read keys from the cloud without touching the state of the store: {key: {v, bad, n, g}}, null = no answer */
+/* read keys from the cloud without touching the state of the store: {key: {v, bad, n, g}}, null = no answer; bad = a chunk is missing: L its keys, S the runs of the chunks that came, f = the first run is the start */
 async function CqRd(L) {
   const R = {},
     H = await $s(L);
@@ -169,13 +166,25 @@ async function CqRd(L) {
     for (let i = 0; i < m.n; i++) K.push(xn(t, m.g, i));
     let x = "",
       bad = 0;
+    const M = [],
+      S = [];
     for (let i = 0; i < K.length; i += 50) {
       const p = K.slice(i, i + 50),
         d = await $s(p);
       if (!d) return null;
-      for (const k of p) (d[k] || (bad = 1), (x += d[k] || ""));
+      for (const k of p) {
+        if (!d[k]) {
+          bad = 1;
+          M.push(k);
+          S.length && S[S.length - 1] !== "" && S.push("");
+          continue;
+        }
+        S.length || S.push("");
+        S[S.length - 1] += d[k];
+        x += d[k];
+      }
     }
-    R[t] = { v: x, bad, n: m.n, g: m.g };
+    R[t] = { v: x, bad, n: m.n, g: m.g, ...(bad ? { L: M, S: S.filter(Boolean), f: M[0] !== K[0] } : {}) };
   }
   return R;
 }
@@ -294,6 +303,7 @@ async function CqA() {
       }
     }
     D.forEach(k => localStorage.removeItem(k));
+    CpX();
     const L = CqK().filter(t => !CqT.has(t));
     for (let i = 0; i < L.length; i += 40) await nt.get(L.slice(i, i + 40));
   } catch {}

@@ -75,12 +75,8 @@ const WQ = [
 let WL = null;
 async function WLg() {
   if (WL) return WL;
-  try {
-    const t = await nt.get(["cwell"]);
-    WL = zt(t.cwell, {});
-  } catch {
-    WL = null;
-  }
+  /* 24.12: a failed read is thrown, not «no answers yet»: the next save would replace what is stored */ const t = await nt.get(["cwell"]);
+  WL || (WL = zt(t.cwell, {}));
   return ((!WL || typeof WL != "object" || Array.isArray(WL)) && (WL = {}), CkA("w", WL) + CiRk(WL) && WLs(), CkQ("cwell"), WL);
 }
 function WLs() {
@@ -204,12 +200,8 @@ function WLv(t) {
 let MWL = null;
 async function MWg() {
   if (MWL) return MWL;
-  try {
-    const t = await nt.get(["mwell"]);
-    MWL = zt(t.mwell, []);
-  } catch {
-    MWL = null;
-  }
+  const t = await nt.get(["mwell"]);
+  MWL || (MWL = zt(t.mwell, []));
   return (Array.isArray(MWL) || (MWL = []), MWL);
 }
 function MWs() {

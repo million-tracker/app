@@ -26,7 +26,7 @@ node tools/build/same.js old.html new.html  # доказать, что два in
 
 | Папка | Отдел | Что внутри |
 |---|---|---|
-| `src/app/core/` | общее | `storage` (облако, `nt`, `o`), `load-save` (`jt`/`An`/`an`, журнал планов), `phone-first` (`Cq…`), `data-check` (`Dv…`), `format` (вес, единицы, слова), `sheets` (`H`, `bg`), `actions` и `actions-more` (`G` — обработчики кнопок), `tariff`, `errors`, `start` |
+| `src/app/core/` | общее | `storage` (облако, `nt`, `o`), `load-save` (`jt`/`An`/`an`, журнал планов), `phone-first` (`Cq…`), `broken` (`Br…`, `Cp…`: пропавшие части), `data-check` (`Dv…`), `format` (вес, единицы, слова), `sheets` (`H`, `bg`), `actions` и `actions-more` (`G` — обработчики кнопок), `tariff`, `errors`, `start` |
 | `src/app/i18n/` | дизайн и переводы | словари `g.uk` / `g.en` |
 | `src/app/generator/` | генератор | `exercises` (справочник, шаблоны), `program` (сборка, веса), `screen`, `exercise-picker` |
 | `src/app/workout/` | тренировка | `active`, `sets`, `set-rows`, `keyboard` (клавиатура Million), `name-fields`, `drag`, `reminders`, `lock-screen` |
