@@ -77,7 +77,7 @@ function PlW(t, w) {
     if (ok) {
       const u = PjU();
       let h = [PlC],
-        b = SyS(t, SyTx.plans);
+        b = SyBs(t);
       try {
         const m = JSON.parse(localStorage.getItem("tb_bk_pt") || "null");
         m && m.u === u && ((h = CqN(m.h, CqLs.plans || m.n)), (b = m.b));
@@ -88,7 +88,7 @@ function PlW(t, w) {
   Promise.resolve(w)
     .then(r => {
       try {
-        r && !xe.plans && ((PlC = PlH(Wn.plans)), (SyTx.plans = String(Wn.plans || "")), localStorage.removeItem("tb_bk_pt"));
+        r && !xe.plans && ((PlC = PlH(Wn.plans)), SyWr("plans", String(Wn.plans || "")), localStorage.removeItem("tb_bk_pt"));
       } catch {}
     })
     .catch(() => {});
@@ -126,6 +126,14 @@ function PlB(r, cs, bad) {
     if (Array.isArray(d)) {
       /* an empty answer without a proof: shown, sent by CqL after the cloud is asked again */
       U && ((Wn.plans = bk), setTimeout(() => CqL(1), 1500));
+      if (SyX && d.reduce((c, p) => c + SyFp(SyX, p.items), 0)) {
+        /* the exercises were joined while the app started: the copy gets the new numbers at once */
+        const j = JSON.stringify(d);
+        U && (Wn.plans = j);
+        BkS("plans", j);
+        m.n = PlH(j);
+        LsW("tb_bk_pt", JSON.stringify(m));
+      }
       return d;
     }
     localStorage.removeItem("tb_bk_pt");

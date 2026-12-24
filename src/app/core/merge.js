@@ -3,7 +3,9 @@
    - before a write the cloud is looked at (one short read, SyPre); it holds something else → both lists are joined record by record (SyM) against what the cloud held before the change (SyB);
    - a list another device changed is taken into memory too (SyMem): when the app is shown, once a minute and after every join.
    Rule for one record: changed on one device → that change; deleted on one and not touched on the other → deleted; deleted here and changed there → the changed one stays;
-   changed on both → the change made a moment ago wins, a change that waited for the network yields; the losing text goes to the quarantine. docs/zones/data.md «Two devices». */
+   changed on both → the change made a moment ago wins, a change that waited for the network yields; the losing text goes to the quarantine.
+   CloudStorage has no «write only if unchanged»: two writes within a fraction of a second go over each other. So after a confirmed write the start it was made from is kept for a minute (SyP),
+   the cloud is looked at 4 and 15 s later, and what went away is joined back. docs/zones/data.md «Two devices». */
 const SyK = /^(ex|plans|cl|idx|ridx|labs|clab|meas|cmeas|cwell|mwell|foods)$/,
   SyO = /^(clab|cmeas|cwell)$/ /* {client: list} */,
   SyTx = {} /* the cloud's text of a key as last read or confirmed */,
@@ -13,8 +15,12 @@ const SyK = /^(ex|plans|cl|idx|ridx|labs|clab|meas|cmeas|cwell|mwell|foods)$/,
     idx: new Set(),
     ridx: new Set(),
   } /* numbers of another device's workouts / reports that could not be read yet: they stay in the list */,
-  SyC = {};
-let SyX = null /* exercise numbers to move, found while the app starts: {old: new} */,
+  SyC = {},
+  SyP = {} /* own confirmed write: {b: the start before it, w: what it wrote (records), at} */,
+  SyTh =
+    new Set(); /* plans and workouts of another device with an exercise number this phone does not know yet: the number is the cloud's, it is never moved */
+let SyVt = 0,
+  SyX = null /* exercise numbers to move, found while the app starts: {old: new} */,
   SyT = 0;
 /* the records of a value: [[key, record]], null = not a list that can be joined */
 function SyL(t, v) {
@@ -42,7 +48,26 @@ function SyL(t, v) {
   }
   return L;
 }
-const SyH = r => PlH(JSON.stringify(r));
+const SyH = r => PlH(JSON.stringify(r)),
+  /* the record without the fields the app writes by itself: a deletion on the other device wins over a change of only these */
+  SyU = (t, r) => {
+    if (!DvO(r) || (t !== "plans" && t !== "cl")) return r;
+    const { got, ...p } = r,
+      { sh, shl, sno, at, ...y } = p;
+    return t === "cl" ? y : p;
+  },
+  /* a record in the start: its hash, and the one without the service fields when it differs */
+  SyHb = (t, r) => {
+    const h = SyH(r),
+      u = SyH(SyU(t, r));
+    return h === u ? h : h + "/" + u;
+  },
+  SyEq = (h, x) => h.split("/")[0] === SyH(x),
+  SyEu = (t, h, x) => h.split("/").pop() === SyH(SyU(t, x)),
+  SyPv = t => {
+    const p = SyP[t];
+    return p && Date.now() - p.at < 6e4 ? p : null;
+  };
 /* what an unsent copy remembers about the cloud's text before the change: {record key: hash}, for the exercises the names themselves */
 function SyS(t, v) {
   if (!SyK.test(t) || v == null) return null;
@@ -55,7 +80,7 @@ function SyS(t, v) {
     const L = SyL(t, v);
     if (L) {
       b = {};
-      for (const [k, r] of L) b[k] = SyH(r);
+      for (const [k, r] of L) b[k] = SyHb(t, r);
     }
   }
   SyC[t] = [v, b];
@@ -70,7 +95,28 @@ function SyB(t) {
     const e = CqG(t);
     if (e) return e.b || null;
   }
-  return SyS(t, SyTx[t]);
+  return SyBs(t);
+}
+/* the start for a change made now: before the own write of the last minute, which another device may have gone over without seeing it, else the last known text */
+function SyBs(t) {
+  const p = SyPv(t);
+  return p ? p.b : SyS(t, SyTx[t]);
+}
+/* the cloud has confirmed v. Called before SyTx moves */
+function SyWr(t, v) {
+  if (!SyK.test(t)) return;
+  if (t in SyTx && SyTx[t] !== v) {
+    const b = SyBs(t);
+    b && ((SyP[t] = { b, w: SyS(t, v), at: Date.now() }), SyVf());
+  }
+  SyTx[t] = v;
+}
+function SyVf() {
+  clearTimeout(SyVt);
+  SyVt = setTimeout(() => {
+    CqL(1);
+    SyVt = setTimeout(() => CqL(1), 11e3);
+  }, 4e3);
 }
 /* fields the app writes by itself do not make a conflict a person should know about */
 function SyD(t, x, z) {
@@ -82,8 +128,8 @@ function SyD(t, x, z) {
   };
   return c(x) !== c(z);
 }
-/* b = the start, m = this phone, c = the cloud, F = this phone's change was made a moment ago → {v: the joined text, q: the records that lost, f: exercise numbers to move}; null = cannot be joined */
-function SyM(t, b, m, c, F) {
+/* b = the start, m = this phone, c = the cloud, F = this phone's change was made a moment ago, w = what this phone wrote last (the cloud's record is the same = nobody else touched it) → {v: the joined text, q: the records that lost, f: exercise numbers to move}; null = cannot be joined */
+function SyM(t, b, m, c, F, w) {
   if (!b || !c) return null;
   if (t === "ex") return SyE(b, zt(m, null), zt(c, null));
   const M = SyL(t, m),
@@ -91,19 +137,18 @@ function SyM(t, b, m, c, F) {
   if (!M || !C || Array.isArray(b)) return null;
   const mm = new Map(M),
     cm = new Map(C),
-    has = k => Object.prototype.hasOwnProperty.call(b, k),
+    own = (O, k) => !!O && Object.prototype.hasOwnProperty.call(O, k),
+    has = k => own(b, k),
     q = [],
     R = [];
   for (const [k, x] of C) {
     if (!mm.has(k)) {
-      (!has(k) || SyH(x) !== b[k]) && R.push([k, x]);
+      (has(k) && SyEu(t, b[k], x)) || (own(w, k) && SyEu(t, w[k], x)) || R.push([k, x]);
       continue;
     }
-    const y = mm.get(k),
-      hx = SyH(x),
-      hy = SyH(y);
-    if (hx === hy || (has(k) && hy === b[k])) R.push([k, x]);
-    else if (has(k) && hx === b[k]) R.push([k, y]);
+    const y = mm.get(k);
+    if (SyH(x) === SyH(y) || (has(k) && SyEq(b[k], y))) R.push([k, x]);
+    else if ((has(k) && SyEq(b[k], x)) || (own(w, k) && SyEq(w[k], x))) R.push([k, y]);
     else {
       R.push([k, F ? y : x]);
       SyD(t, x, y) && q.push([k, F ? x : y]);
@@ -113,7 +158,7 @@ function SyM(t, b, m, c, F) {
   const P = t === "plans" ? new Set(C.filter(x => !has(x[0]) && DvO(x[1]) && x[1].cpid && !x[1].who).map(x => x[1].cpid)) : null,
     N = t === "cl" ? new Set(C.filter(x => DvO(x[1])).map(x => String(x[1].n).trim().toLowerCase())) : null,
     A = M.filter(([k, y]) => {
-      if (cm.has(k) || (has(k) && SyH(y) === b[k])) return !1;
+      if (cm.has(k) || (has(k) && SyEu(t, b[k], y))) return !1;
       if (!DvO(y) || has(k)) return !0;
       if (P && y.cpid && !y.who && P.has(y.cpid) && !(o.act && o.act.pid === y.id)) return !1;
       return !(N && y.v && N.has(String(y.n).trim().toLowerCase()));
@@ -159,7 +204,32 @@ const SyI = (f, x) => (x in f ? f[x] : x),
   SyKy = (f, O) => (DvO(O) ? Object.fromEntries(Object.entries(O).map(([k, v]) => [SyI(f, k), v])) : O);
 function SyFp(f, L) {
   let c = 0;
-  for (const i of Array.isArray(L) ? L : []) DvO(i) && i.x in f && ((i.x = f[i.x]), c++);
+  const S = new Set();
+  for (const i of Array.isArray(L) ? L : []) DvO(i) && !S.has(i) && (S.add(i), i.x in f) && ((i.x = f[i.x]), c++);
+  return c;
+}
+/* the generator: the days made by hand hold the numbers too (tb_gen, tb_genp, the open one) */
+function SyFg(f) {
+  const D = g => (DvO(g) && Array.isArray(g.man) ? g.man.reduce((c, d) => c + (DvO(d) ? SyFp(f, d.pi) : 0), 0) : 0);
+  o.gen && D(o.gen);
+  for (const k of ["tb_gen", "tb_genp"])
+    try {
+      const g = zt(localStorage.getItem(k), null);
+      DvO(g) && (k === "tb_gen" ? D(g) : Object.values(g).reduce((c, x) => c + D(x), 0)) && LsW(k, JSON.stringify(g));
+    } catch (e) {
+      ErB(e);
+    }
+}
+/* does the record hold an exercise number this phone's list does not have: it came from another device before its exercise */
+function SyTm(k, L) {
+  const n = (zt(SyTx.ex, null) || []).length;
+  n && Array.isArray(L) && L.some(i => (Array.isArray(i) ? i[0] : DvO(i) && i.x) >= n) && SyTh.add(k);
+}
+/* the start of the app, exercises joined (SyX): the plans list already in the cloud, this phone's own plans in it (the same as in its copy) get the new numbers */
+function SyPx(L) {
+  const M = new Map((zt(BkG("plans"), null) || []).filter(DvO).map(p => [p.id, JSON.stringify(p)]));
+  let c = 0;
+  for (const p of L) DvO(p) && M.get(p.id) === JSON.stringify(p) && (c += SyFp(SyX, p.items));
   return c;
 }
 /* a workout (history or running): every place that holds an exercise number */
@@ -174,15 +244,17 @@ function SyFw(f, h) {
   DvO(h.rj) && (h.rj = Object.fromEntries(Object.entries(h.rj).map(([k, v]) => [SyI(f, k), SyI(f, v)])));
   return j !== JSON.stringify(h);
 }
-/* st = while the app starts: the plans were moved before they were joined, a saved workout only when it has not been sent */
+/* st = while the app starts: the plans were moved before they were joined (PlB), a saved workout only when this phone wrote it lately (unsent, or in the journal tb_pj) */
 function SyF(f, st) {
+  const J = st ? PjR().k : {};
   if (!st) {
     let c = 0;
-    for (const p of o.plans) c += SyFp(f, p && p.items);
+    for (const p of o.plans) DvO(p) && !SyTh.has("p_" + p.id) && (c += SyFp(f, p.items));
     o.pe && SyFp(f, o.pe.items);
     c && jt();
   }
-  for (const h of o.hist) (!st || CqT.has("w_" + h.id)) && SyFw(f, h) && rs(h);
+  SyFg(f);
+  for (const h of o.hist) (st ? CqT.has("w_" + h.id) || "w_" + h.id in J : !SyTh.has("w_" + h.id)) && SyFw(f, h) && rs(h);
   if (o.act && SyFw(f, o.act)) It();
   o.draft && (o.draft = SyKy(f, o.draft));
   o.openEx != null && (o.openEx = SyI(f, o.openEx));
@@ -215,9 +287,23 @@ function SyMem(t, v, m0, f) {
   if (v === m0 && !f) return;
   try {
     if (t === "ex") {
-      SyR(o.ex, v);
-      f && SyF(f);
+      /* exercises put on the list in memory and not saved yet (a plan being made) stay, after the cloud's */
+      const L = zt(v, null),
+        b = zt(m0, []) || [];
+      if (!Array.isArray(L)) return;
+      f = { ...f };
+      o.ex.forEach((x, i) => {
+        if (i < b.length) return void (x !== b[i] && L[i] === b[i] && (L[i] = x));
+        let j = L.indexOf(x, b.length);
+        j < 0 && (j = L.push(x) - 1);
+        j !== i && (f[i] = j);
+      });
+      o.ex.splice(0, o.ex.length, ...L);
+      Object.keys(f).length && SyF(f);
+      SyTh.clear();
     } else if (t === "plans") {
+      const S = new Set((zt(m0, null) || []).map(x => JSON.stringify(x)));
+      for (const x of zt(v, null) || []) DvO(x) && !S.has(JSON.stringify(x)) && SyTm("p_" + x.id, x.items);
       o.plans = SyJ(t, o.plans, v, m0);
       o.plans.forEach(p => DvO(p) && Array.isArray(p.items) && p.items.forEach(x => DvO(x) && Co(x)));
     } else if (t === "cl") o.cl = SyJ(t, o.cl, v, m0);
@@ -228,7 +314,12 @@ function SyMem(t, v, m0, f) {
     else if (t === "cmeas") rt && SyR(rt, v);
     else if (t === "cwell") WL && SyR(WL, v);
     else if (t === "mwell") MWL && SyR(MWL, v);
-    else if (t === "foods") Array.isArray(o.foods) && SyR(o.foods, v);
+    else if (t === "foods") {
+      Array.isArray(o.foods) && SyR(o.foods, v);
+      /* the open list of products points to the places in o.foods */
+      const e = w("#fres");
+      e && (e.innerHTML = ws(o._fq || ""));
+    }
   } catch (e) {
     ErB(e);
   }
@@ -256,7 +347,7 @@ async function SyIx(t, v, m0) {
           u = u0 && (w ? DvW(u0, x) : DvR(u0, x));
         if (!u) continue;
         SyNl[t].delete(x);
-        o[K].some(z => z.id === x) || o[K].push(u);
+        o[K].some(z => z.id === x) || (o[K].push(u), w && (SyTm(p + x, u.sets), SyTm(p + x, u.plan)));
       }
     }
     N = N.filter(i => SyNl[t].has(i));
@@ -269,7 +360,7 @@ function SyA() {
   clearTimeout(SyT);
   SyT = setTimeout(() => {
     const e = document.activeElement;
-    if ((e && /^(INPUT|TEXTAREA)$/.test(e.tagName)) || (typeof Ht != "undefined" && Ht)) return SyA();
+    if (e && /^(INPUT|TEXTAREA)$/.test(e.tagName)) return SyA();
     A();
   }, 400);
 }
@@ -299,10 +390,10 @@ function SyPre(t) {
   });
 }
 /* the cloud holds c, this phone has an unsent change: → 0 = cannot be joined, 1 = the cloud's text is the result, 2 = the joined list is to be written */
-function SyGo(t, c, F) {
+function SyGo(t, c, F, b) {
   if (!SyK.test(t) || !(t in Wn)) return 0;
   const m0 = String(Wn[t]),
-    r = SyM(t, SyB(t), m0, c, F);
+    r = SyM(t, b || SyB(t), m0, c, F, (SyPv(t) || {}).w);
   if (!r) return 0;
   r.q.length && CqLq(t, JSON.stringify(r.q));
   SyKeep(t, r.v, c);
@@ -311,6 +402,7 @@ function SyGo(t, c, F) {
 }
 /* the phone's copies after a join: v is what the phone has, c what the cloud holds */
 function SyKeep(t, v, c) {
+  delete SyP[t];
   SyTx[t] = c;
   Wn[t] = v;
   CkQ(t);
@@ -335,6 +427,7 @@ function SyKeep(t, v, c) {
 function SyTk(t, c) {
   if (!SyK.test(t) || !c) return;
   const m0 = t in SyTx && !(t in Wn) ? SyTx[t] : String(Wn[t] ?? "");
+  delete SyP[t];
   SyTx[t] = c;
   if (t in Wn || t === "plans") Wn[t] = c;
   if (t === "plans" || t === "cl" || t === "labs")
@@ -343,7 +436,8 @@ function SyTk(t, c) {
     } catch {}
   SyMem(t, c, m0);
 }
-/* lists another device has changed while nothing waits here: only the first part of each is read, the whole one when it differs */
+/* lists another device has changed while nothing waits here: only the first part of each is read, the whole one when it differs.
+   An own write of the last minute that is not in the cloud any more (the other device wrote at the same moment, without seeing it) is joined back */
 async function SyRf() {
   const free = t => !CqT.has(t) && !xe[t] && !SyQ[t] && !(t === "plans" && CqH(t)),
     L = Object.keys(SyTx).filter(free);
@@ -352,18 +446,34 @@ async function SyRf() {
   if (!H) return;
   const D = L.filter(t => typeof H[t] == "string" && H[t] && free(t) && !SySame(t, H[t])),
     W = {};
+  for (const t of L) D.includes(t) || !H[t] || (SyP[t] && Date.now() - SyP[t].at > 12e3 && delete SyP[t]);
   if (!D.length) return;
-  /* exercises first: the plans hold their numbers */
+  /* exercises first: plans and workouts hold their numbers, without them they wait */
   D.sort((x, y) => (y === "ex") - (x === "ex"));
   for (const t of D) W[t] = SyTx[t];
   const R = await CqRd(D);
   if (!R) return;
   await CqOk(R);
+  let X = "ex" in SyTx && !free("ex");
   for (const t of D) {
     const c = R[t];
-    if (c.bad || c.no || !c.v || !free(t) || SyTx[t] !== W[t] || zt(c.v, null) == null) continue;
+    if (X && (t === "plans" || t === "idx")) continue;
+    if (c.bad || c.no || !c.v || !free(t) || SyTx[t] !== W[t] || zt(c.v, null) == null) {
+      t === "ex" && (X = !0);
+      continue;
+    }
     Ce[t] = c.n;
     Ie[t] = c.g;
+    /* the list of exercises only grows: a shorter one was written over ours */
+    const l = t === "ex" ? zt(c.v, []).length : 0,
+      m = t === "ex" ? zt(W[t], []) : [],
+      b = l < m.length ? m.slice(0, l) : null;
+    if (b || SyPv(t)) {
+      t in Wn || (Wn[t] = W[t]);
+      const G = SyGo(t, c.v, 0, b);
+      G === 2 && CqW(t);
+      if (G) continue;
+    }
     t === "plans" ? (PlC = PlH(c.v)) : (CqB[t] = PlH(c.v));
     SyTk(t, c.v);
   }

@@ -686,7 +686,10 @@ const nt = {
       {
         t.forEach(s => delete CqE[s]);
         let e = await Ut(t);
-        const n = [];
+        const n = [],
+          Z = {},
+          /* a list already known keeps its generation: SyRf compares the cloud with it (24.12) */
+          G = (s, l) => ((Z[s] = l), (SyK.test(s) && s in SyTx) || ((Ce[s] = l.n), (Ie[s] = l.g)));
         /* an empty answer for a list this phone knows, while the cloud lists it: asked again (24.12) */
         if (await BrEm(t.filter(s => !e[s]))) {
           await new Promise(s => setTimeout(s, 1500));
@@ -699,27 +702,27 @@ const nt = {
           i && i.length > 2 && BrL.includes(s) && BrKn(s);
           if (typeof i == "string" && i.startsWith(Lt)) {
             const l = es(i);
-            ((Ce[s] = l.n), (Ie[s] = l.g));
+            G(s, l);
             for (let r = 0; r < l.n; r++) n.push(xn(s, l.g, r));
-          } else ((Ce[s] = 0), (Ie[s] = ""), i && BrSeen(s, 0));
+          } else (G(s, { n: 0, g: "" }), i && BrSeen(s, 0));
         }
         if (n.length) {
           const s = {};
           for (let i = 0; i < n.length; i += 50) Object.assign(s, await Ut(n.slice(i, i + 50)));
           for (const i of t) {
-            const l = Ce[i];
+            const l = Z[i].n;
             if (l && typeof e[i] == "string" && e[i].startsWith(Lt)) {
               let r = "",
                 h = 0;
               for (let c = 0; c < l; c++) {
-                const x = s[xn(i, Ie[i], c)];
+                const x = s[xn(i, Z[i].g, c)];
                 (x || (h = 1), (r += x || ""));
               }
               if (h) {
                 const R = await BrRd(i);
-                ((r = R.v), (Ce[i] = R.n), (Ie[i] = R.g), R.bad && (CqX[i] = R));
+                ((r = R.v), G(i, R), R.bad && (CqX[i] = R));
               }
-              CqX[i] || (CpS(i, Ie[i], r), BrSeen(i, 0));
+              CqX[i] || (CpS(i, Z[i].g, r), BrSeen(i, 0));
               e[i] = r;
             }
           }

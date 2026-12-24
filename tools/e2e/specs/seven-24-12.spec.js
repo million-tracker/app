@@ -179,3 +179,67 @@ test(`1. two phones of one account${OLD ? ', one with an older version' : ''}: e
   const w = writes; for (let i = 0; i < 4; i++) { await online(a); await online(b); await a.waitForTimeout(700); } expect(writes).toBe(w);
   expect(await quar(a) + await quar(b)).toBe(''); expect([...a.errs, ...b.errs]).toEqual([]);
 });
+
+// what QA found in the joining itself
+const byName = p => p.evaluate(() => { const o = window.__o, g = k => localStorage.getItem('cs:' + k), e = JSON.parse(g('ex')), r = { mem: {}, cloud: {}, hist: {} }; for (const x of o.plans) r.mem[x.name] = o.ex[x.items[0].x]; for (const x of JSON.parse(g('plans'))) r.cloud[x.name] = e[x.items[0].x]; for (const h of o.hist) r.hist[h.id] = [o.ex[h.sets[0][0]], e[JSON.parse(g('w_' + h.id)).sets[0][0]]]; return r; });
+const pushEx = (p, n) => p.evaluate(n => { const o = window.__o; o.ex.push(n); window.__nt.set('ex', JSON.stringify(o.ex)); }, n);
+const EX3 = '["Жим лежачи","Присід","Їхня"]';
+test('1. the export reads every key once more: the next change still keeps what the other device added', async ({ phone }) => {
+  const A = { n: 'Аня', id: 'k1aaaaaa', at: 1 }, long = plan('p1', 'A', 1, 0, { items: [{ x: 0, s: [[40, 10]], c: 'к'.repeat(3000) }] });
+  const ch = (v, g) => { const n = Math.ceil(v.length / 2000), o = { 'cs:plans': `@@ch:${n}:${g}` }; for (let i = 0; i < n; i++) o[`cs:plans__${g}_${i}`] = v.slice(i * 2000, i * 2000 + 2000); return o; };
+  const p = await start(phone, { ...ch(J([long]), 'gena'), 'cs:cl': J([A]) }, { coach: true });
+  await ls(p, { ...ch(J([long, plan('p2', 'THEIRS', 2)]), 'genb'), 'cs:cl': J([A, { n: 'Оля', id: 'k2aaaaaa', at: 2 }]) });
+  await p.act('dexp'); await p.waitForTimeout(300);
+  await p.evaluate(() => { const o = window.__o; o.cl.push({ n: 'Ілонка', id: 'k3aaaaaa', at: 3 }); window.__nt.set('cl', JSON.stringify(o.cl)); o.plans[0].name = 'EDIT'; window.__nt.set('plans', JSON.stringify(o.plans)); });
+  await expect.poll(async () => JSON.parse(await cloud(p, 'cl')).map(c => c.n).sort()).toEqual(['Ілонка', 'Аня', 'Оля']);
+  await expect.poll(() => names(p)).toEqual(['EDIT', 'THEIRS']); expect(await p.evaluate(() => window.__o.cl.length)).toBe(3); expect(p.errs).toEqual([]);
+});
+test('1. an exercise added here does not change the exercises in the plans and workouts of the other device', async ({ phone }) => {
+  const W = (id, x, t) => J({ id, s: Date.now() - t, e: Date.now() - t + 1e6, sets: [[x, 60, 5, 0, 0]] });
+  const p = await start(phone, { 'cs:plans': J([plan('p1', 'A')]), 'cs:idx': '["k1"]', 'cs:w_k1': W('k1', 0, 9e7) });
+  await ls(p, { 'cs:ex': EX3, 'cs:plans': J([plan('p1', 'A'), plan('t1', 'THEIRS', 3, 2)]), 'cs:idx': '["k2","k1"]', 'cs:w_k2': W('k2', 2, 8e7) });
+  await pushEx(p, 'Моя');
+  await expect.poll(() => byName(p).then(J), { timeout: 10000 }).toBe(J({ mem: { A: 'Жим лежачи', THEIRS: 'Їхня' }, cloud: { A: 'Жим лежачи', THEIRS: 'Їхня' }, hist: { k2: ['Їхня', 'Їхня'], k1: ['Жим лежачи', 'Жим лежачи'] } }));
+});
+for (const sent of [false, true]) test(`1. a restart, the other device added only an exercise: my ${sent ? 'plan already sent' : 'unsent plan'} keeps its exercise`, async ({ phone }) => {
+  const p = await start(phone, { 'cs:plans': J([plan('p1', 'A')]) }); await ls(p, { OFF: '1' });
+  await pushEx(p, 'Моя'); await p.evaluate(m => { const o = window.__o; o.plans.push(m); window.__nt.set('plans', JSON.stringify(o.plans)); }, plan('m1', 'MINE', 2, 2));
+  await p.waitForTimeout(500);
+  if (sent) await p.evaluate(() => { localStorage.setItem('cs:plans', localStorage.getItem('tb_bk_plans')); localStorage.removeItem('tb_bk_pt'); });
+  await ls(p, { 'cs:ex': EX3, OFF: null }); await p.goto(URL0);
+  const by = J({ A: 'Жим лежачи', MINE: 'Моя' });
+  await expect.poll(() => byName(p).then(r => J([r.mem, r.cloud])).catch(() => ''), { timeout: 20000 }).toBe(`[${by},${by}]`);
+});
+test('1. the generator draft and an exercise not saved yet keep their numbers', async ({ phone }) => {
+  const p = await start(phone, { 'cs:plans': J([plan('p1', 'A')]) }); await p.act('genopen'); await p.waitForTimeout(300);
+  await p.evaluate(() => { const o = window.__o, man = [{ n: 'T', mg: [], pi: [{ x: 2, s: [[0, 10]] }] }]; o.ex.push('Моя'); o.gen.man = man; localStorage.setItem('tb_gen', JSON.stringify({ ...JSON.parse(localStorage.getItem('tb_gen') || '{}'), man })); localStorage.setItem('tb_genp', JSON.stringify({ '@me': { man } })); });
+  await ls(p, { 'cs:ex': EX3 }); await online(p);
+  await expect.poll(() => p.evaluate(() => { const o = window.__o, G = JSON.parse(localStorage.getItem('tb_gen')), P = JSON.parse(localStorage.getItem('tb_genp')); return [o.ex[2], ...[o.gen, G, P['@me']].map(g => o.ex[g.man[0].pi[0].x])]; })).toEqual(['Їхня', 'Моя', 'Моя', 'Моя']);
+});
+test('1. a plan deleted on the other device does not come back because the app marked it here («received»)', async ({ phone }) => {
+  const b = plan('p2', 'B', 2, 0, { who: 'Аня', cid: 'k1aaaaaa', sent: 1 });
+  const p = await start(phone, { 'cs:plans': J([plan('p1', 'A'), b]), 'cs:cl': J([{ n: 'Аня', id: 'k1aaaaaa', at: 1 }]) }, { coach: true }); await ls(p, { OFF: '1' });
+  await p.evaluate(() => { const o = window.__o; o.plans.find(q => q.id === 'p2').got = 123; window.__nt.set('plans', JSON.stringify(o.plans)); }); await p.waitForTimeout(500);
+  await ls(p, { 'cs:plans': J([plan('p1', 'A')]), OFF: null }); await online(p);
+  await expect.poll(() => names(p), { timeout: 15000 }).toEqual(['A']); await expect.poll(() => cnames(p)).toEqual(['A']);
+});
+for (const gap of [0, 150, 300]) test(`1. two phones, a slow network, both add a plan with a new exercise ${gap} ms apart: both plans stay, each with its own exercise`, async ({ phone }) => {
+  const M = new Map([['ok16', '1'], ['tos1', '1'], ['ex', '["Жим лежачи","Присід"]'], ['plans', J([plan('p1', 'A')])]]);
+  const dev = async () => {
+    const p = await phone({ html: NT, ls: { tb_gc3: '1', tb_prec: '1', tb_house: '2999-01-01', tb_exfix2: '1' } });
+    await p.exposeFunction('__cl', async (m, k, v) => {
+      const zz = () => new Promise(r => setTimeout(r, 200)); await zz(); let q = true;
+      if (m === 'setItem') M.set(k, v); else if (m === 'removeItem') M.delete(k); else if (m === 'removeItems') k.forEach(y => M.delete(y)); else if (m === 'getKeys') q = [...M.keys()]; else if (m === 'getItem') q = M.get(k) || ''; else q = Object.fromEntries(k.map(y => [y, M.get(y) || '']));
+      await zz(); return q;
+    });
+    await p.addInitScript(() => { const C = window.Telegram && Telegram.WebApp.CloudStorage; if (C) for (const m of Object.keys(C)) C[m] = (...a) => { const cb = typeof a[a.length - 1] === 'function' ? a.pop() : null; window.__cl(m, a[0], a[1]).then(r => cb && cb(null, r)); }; });
+    await p.open(); await p.waitForTimeout(6000); return p;
+  };
+  const [a, b] = await Promise.all([dev(), dev()]);
+  const add = (p, n, e) => p.evaluate(([x, e]) => { const o = window.__o; x.items[0].x = o.ex.push(e) - 1; window.__nt.set('ex', JSON.stringify(o.ex)); o.plans.push(x); window.__nt.set('plans', JSON.stringify(o.plans)); }, [plan(n, n, 3), e]);
+  await Promise.all([add(a, 'PA', 'ВпрА'), b.waitForTimeout(gap).then(() => add(b, 'PB', 'ВпрБ'))]);
+  const want = J([['A', 'Жим лежачи'], ['PA', 'ВпрА'], ['PB', 'ВпрБ']]), mem = p => p.evaluate(() => JSON.stringify(window.__o.plans.map(x => [x.name, window.__o.ex[x.items[0].x]]).sort()));
+  await expect.poll(() => { const e = JSON.parse(M.get('ex')); return J(JSON.parse(M.get('plans')).map(x => [x.name, e[x.items[0].x]]).sort()); }, { timeout: 25000 }).toBe(want);
+  await expect.poll(() => mem(a), { timeout: 25000 }).toBe(want); await expect.poll(() => mem(b), { timeout: 25000 }).toBe(want);
+  expect(await quar(a) + await quar(b)).toBe(''); expect([...a.errs, ...b.errs]).toEqual([]);
+});

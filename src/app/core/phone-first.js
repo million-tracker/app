@@ -55,7 +55,7 @@ function CqS(t, v) {
     h: e ? e.h : [t in CqB ? CqB[t] : "?"],
     n: PlH(v),
     v,
-    b: (e ? e.b : SyS(t, SyTx[t])) || void 0,
+    b: (e ? e.b : SyBs(t)) || void 0,
   });
   try {
     localStorage.setItem(CqPf() + t, j);
@@ -70,7 +70,7 @@ function CqS(t, v) {
   }
 }
 function CqC(t) {
-  CqT.has(t) && (CqT.delete(t), (CqB[t] = PlH(t in Wn ? Wn[t] : "")), SyK.test(t) && (SyTx[t] = t in Wn ? String(Wn[t]) : ""), CqD(t));
+  CqT.has(t) && (CqT.delete(t), (CqB[t] = PlH(t in Wn ? Wn[t] : "")), SyWr(t, t in Wn ? String(Wn[t]) : ""), CqD(t));
 }
 function CqRm(t) {
   return (xe[t] ? xe[t].wait : Promise.resolve()).then(() => (t in Wn ? !1 : RmK(t)));
@@ -199,6 +199,11 @@ function CqO(t, c) {
     e = CqG(t),
     X = CqX[t] || (!c && t in he) /* on the map, but not in its pack: the pack is lost, nobody deleted the record */,
     U = !c && CqE[t]; /* an empty answer without a proof: the phone's value is shown, CqL asks the cloud again before it writes */
+  if (!e && !X && SyK.test(t) && t in SyTx) {
+    /* read once more (the export, a screen): what this phone compares with stays, or the next write would go over the other device's records; CqL brings them into memory */
+    c && c !== SyTx[t] && (clearTimeout(CqTm), (CqTm = setTimeout(() => CqL(1), 500)));
+    return c;
+  }
   if (!U || !e) {
     CqB[t] = b;
     SyK.test(t) && !X && (SyTx[t] = c);

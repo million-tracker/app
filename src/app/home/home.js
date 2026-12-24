@@ -486,6 +486,7 @@ async function mp() {
             })());
       let p = Ca(t.plans, r) || [];
       const PB = PlB(r, t.plans, c);
+      SyX && !PB && !c && SyPx(p) && SyKeep("plans", JSON.stringify(p), t.plans);
       PB && ((p = PB), CqE.plans || setTimeout(() => jt(), 1500));
       if (c && !PB) {
         let d = null;
