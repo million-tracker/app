@@ -37,7 +37,8 @@
           " · plans " +
           o.plans.length;
       } catch {}
-      H(Eg(n, t, e), "plrec");
+      n || (E = 1);
+      H(Eg(n, t, e, E), "plrec");
       E && tt(a("Не удалось. Проверьте связь."));
     },
     plrestore() {

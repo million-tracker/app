@@ -84,7 +84,8 @@ for (const how of ['NOKEYS', 'HANG']) test(`4–5. the list of keys ${how === 'H
   await p.waitForTimeout(4000); expect(await names(p)).toEqual(['NOW']);
   expect(await p.evaluate(() => localStorage.getItem('tb_prec'))).toBeNull();
   await p.evaluate(() => { window.__t0 = Date.now(); }); await p.act('plrec');
-  await expect.poll(() => p.txt('#sheetBody'), { timeout: 30000 }).toMatch(/Пошук планів/);
+  await expect.poll(() => p.txt('#sheetBody'), { timeout: 30000 }).toMatch(/Пошук планів[^]*Не вдалося\. Перевірте зв’язок\./);
+  expect(await p.txt('#sheetBody')).not.toMatch(/не знайдено/);
   expect(await p.evaluate(() => document.getElementById('toast').textContent)).toBe('Не вдалося. Перевірте зв’язок.');
   if (SHOTS && how === 'NOKEYS') await p.screenshot({ path: `${SHOTS}/1-poshuk-planiv-nema-zviazku-uk.png` });
   await ls(p, { [how]: null }); await p.goto(URL0);

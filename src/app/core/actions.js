@@ -2933,7 +2933,8 @@ async function Ag() {
   }
   return n;
 }
-function Eg(t, e, n) {
+/* E = the cloud or the server did not answer: never said as «nothing found» */
+function Eg(t, e, n, E) {
   o._plg = t;
   const s = (o.cl || []).map(l => l.n);
   let i = "<h3>🔎 " + a("Поиск планов") + "</h3>" + (e ? "<p>" + a("Восстановлено планов: ") + e + "</p>" : "");
@@ -2976,7 +2977,7 @@ function Eg(t, e, n) {
           })
           .join("")),
         (i += '<button class="btn primary wide" data-a="plrestore">' + a("Восстановить") + "</button>"))
-      : e || (i += "<p>" + a("Сохранённых частей списка планов не найдено") + "</p>"),
+      : e || (i += "<p>" + a(E ? "Не удалось. Проверьте связь." : "Сохранённых частей списка планов не найдено") + "</p>"),
     (i +=
       '<p class="muted" style="font-size:12px;word-break:break-all;margin-top:12px">' +
       y(n || "") +
