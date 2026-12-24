@@ -1090,7 +1090,7 @@ function ig() {
       .map(s => s.date)
       .sort()
       .pop();
-    return !n || z(t) - z(n) > 21 * 864e5 || KbH("tb_genx", n)
+    return !n || Math.round((z(t) - z(n)) / 864e5) > 21 || KbH("tb_genx", n)
       ? ""
       : '<div class="kbnote kbc" style="margin:0 0 14px;border-color:var(--accent)">' +
           KbX("genendh", n) +

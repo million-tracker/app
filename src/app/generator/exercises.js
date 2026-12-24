@@ -157,7 +157,6 @@ const xs = {
     dl: "srdl",
     rdl: "srdl",
     drdl: "srdl",
-    gm: "srdl",
     bp: "pu",
     dbp: "pu",
     idb: "dcpu",

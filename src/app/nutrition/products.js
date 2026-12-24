@@ -631,7 +631,7 @@ function Io() {
     le.map(m => '<span class="wh">' + m + "</span>").join("");
   const d = [],
     u = t.sel || (c ? s : q(e)),
-    h = Math.floor((z(u) - n) / 864e5 / 7);
+    h = Math.floor(Math.round((z(u) - n) / 864e5) / 7);
   for (let m = 0; m < 42; m++) {
     const f = dt(n, m);
     if (m >= 35 && f.getMonth() !== t.m) break;

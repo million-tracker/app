@@ -779,7 +779,7 @@ async function hu(t, e) {
 function gu(PV) {
   const t = o._recvW,
     e = !PV && t.list.some(n => o.plans.some(s => s.date === n.d && !s.who));
-  const PG = t.list.length > 1 && (z(t.list[t.list.length - 1].d) - z(t.list[0].d)) / 864e5 > 7;
+  const PG = t.list.length > 1 && Math.round((z(t.list[t.list.length - 1].d) - z(t.list[0].d)) / 864e5) > 7;
   return (
     (PV ? a('<div class="demo"><span>Так план увидит клиент, когда откроет ссылку.</span></div>') : "") +
     '<div class="eyebrow">' +

@@ -586,7 +586,9 @@ function Yp(t, e, n, s) {
 }
 const Jp = t =>
   o.plans
-    .filter(e => e.id !== t.id && !e.done && (t.who ? I(e.who, t.who) : !e.who) && Math.abs(z(e.date) - z(t.date)) <= 21 * 864e5)
+    .filter(
+      e => e.id !== t.id && !e.done && (t.who ? I(e.who, t.who) : !e.who) && Math.round(Math.abs(z(e.date) - z(t.date)) / 864e5) <= 21,
+    )
     .sort((e, n) => (e.date < n.date ? -1 : 1));
 function Xp(t) {
   const e = Jp(t);
