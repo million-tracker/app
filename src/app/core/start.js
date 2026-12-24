@@ -144,9 +144,8 @@ try {
     mp().then(async () => {
       (await Mu(),
         setTimeout(async () => {
-          try {
-            localStorage.getItem("tb_prec") || (await Us(!1));
-          } catch {}
+          /* no answer about the lost plans: the cleanup would remove what the next start still has to read */
+          if (!(await PrR())) return;
           let G1 = 0;
           try {
             localStorage.getItem("tb_gc3") || (localStorage.setItem("tb_gc3", "1"), (G1 = 2));

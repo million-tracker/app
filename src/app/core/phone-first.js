@@ -7,6 +7,7 @@ const CqT = new Set(),
   CqQ = {},
   CqV = {},
   CqE = {},
+  PkB = {} /* hash of what the cloud holds in pk / pk_<g>, as read or confirmed */,
   CqF = new Set();
 let CqTm = 0,
   CqAt = 0,
@@ -94,6 +95,28 @@ function CqSn(t, v) {
     const e = CqG(t);
     e && !e.h.includes(n) && ((e.h = CqN(e.h, n)), LsW(CqPf() + t, JSON.stringify(e)));
   } catch {}
+}
+/* may the write S of key t be repeated: 1 = the cloud is as before it (or already has it), 0 = another device wrote something else, -1 = no reliable answer */
+async function CqSf(t, S) {
+  const R = await CqRd([t]);
+  if (!R) return -1;
+  const c = (await CqOk(R))[t];
+  if (c.no === 1) return -1;
+  if (c.bad) return 1;
+  const b = PlH(c.v);
+  let h = [CqLs[t]];
+  if (/^pk(_|$)/.test(t)) h.push(PkB[t] || PlH(""));
+  else if (t === "plans") {
+    const m = zt(localStorage.getItem("tb_bk_pt"), null);
+    h.push(PlC);
+    m && m.u === PjU() && (h = h.concat(m.h, m.n));
+  } else {
+    const e = CqG(t);
+    h = h.concat(e ? [...e.h, e.n] : t in CqB ? CqB[t] : "?");
+    /* never read before the write: what is there now is the start to compare with */
+    h.includes("?") && (S.b0 === void 0 && (S.b0 = b), h.push(S.b0));
+  }
+  return h.includes(b) ? 1 : c.no ? -1 : 0;
 }
 /* the cloud part of nt.set / nt.del for the current value; the phone copy goes away only after every answer. CqQ[t] = pack keys (pk, pk_<g>) that still have to lose a record taken out of a pack: they are written again until confirmed */
 function CqW(t) {
@@ -229,6 +252,7 @@ async function CqPm() {
   const c = (await CqOk(R)).pk,
     x = c.bad ? null : zt(c.v, null);
   if (xe.pk || c.no === 1 || (c.no && Object.keys(he).length)) return null;
+  PkB.pk = PlH(c.v);
   if (!x || typeof x != "object") return { ...he };
   Ce.pk = c.n;
   Ie.pk = c.g;
@@ -273,6 +297,7 @@ async function CqPk() {
       continue;
     }
     F.add(k);
+    PkB[k] = PlH(c.v);
     let x = c.bad ? null : zt(c.v, null);
     /* another device emptied and removed this pack; a pack that is still on the map but gone is written again from memory */
     if (!c.bad && !c.v && !Object.values(M).includes(g)) x = {};

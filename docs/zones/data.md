@@ -209,7 +209,7 @@ Case: a coach's client and her plans vanished after a restart. The coach's Cloud
 no `cl[].id` from step 2), so each start loaded the old cloud copy. Probable reason: Telegram keeps ≤1024 keys per user, and orphan chunk generations of `plans` / `cl`
 (writes cut short, e.g. the app closed while saving) were never removed — the daily cleanup `os()` skipped them on purpose (`Us()` reads old `plans__` generations to find lost plans).
 - `ns` keeps Telegram's error text of a failed `setItem` (`CsWE`, or `timeout`).
-- `ss` gives up after its retries → `zs(key)`: the key goes to `CsWF`, `localStorage.tb_csf` = time, at most every 10 min `os(1)`; the toast is `zs0()` (read failures call only `zs0`).
+- `ss` repeats a refused write up to 5 times (≈1.5 min), since 24.12 only after `CqSf` has read the cloud: as before the write → repeated; another value → the write stops and `CqL` compares; no answer → counted as a refusal. It gives up after its retries → `zs(key)`: the key goes to `CsWF`, `localStorage.tb_csf` = time, at most every 10 min `os(1)`; the toast is `zs0()` (read failures call only `zs0`).
 - `os(F)`: forced run (no daily mark) sends one report `cloud-save <error> keys <count rounded to 50>` to `/api/err` (owner: `/errors`), removes orphan generations of `plans` / `cl` too
   (also on the daily run when the store holds more than 600 keys), then writes every key of `CsWF` again. With more than 900 keys it also packs old reports / workouts beyond the newest 40 (`wi(1)`, normally beyond 250).
 - «Пропали запланированні тренування клієнтів? … Знайти втрачені плани» in the client list also shows for 14 days after a failed save (`CsWB`), not only when no client has a plan.
@@ -219,6 +219,14 @@ no `cl[].id` from step 2), so each start loaded the old cloud copy. Probable rea
 - 21.12 (owner: saves stopped after sending plans): the share window `$e` waits for every running CloudStorage write (`xe`, ≤4 s, toast «Зберігаю…») — Telegram minimizes the mini app when it opens, and a cut chunked write left orphan chunks (test `share-after-save`).
 - 21.12 (owner's phone: «cloud-keys keys 1050», the cleanup removed nothing): with many keys (`PC`) the cleanup also removes chunks of keys not read this session — base key missing → orphan; base present → its header `@@ch:N:gen` (read with `$s`) decides the live generation. The report adds the 5 biggest key groups (`plans~612 r_*102 …`, names only). Marker `tb_gc2` runs the first-start cleanup again.
 - 21.12 (owner after #360: «keys 1000 plans~771»): the cleanup skipped all chunks of a key whose write was running (`xe[u]`) — a write that keeps failing on a full store kept every old chunk forever. Now with `PC` only the running write's own generation (`xe[u].r.g`) stays. Removal goes 20 keys a call, each answer awaited; the report is sent after it: `keys N rm <removed>/<chosen> now <count> <groups>`. Marker `tb_gc3`.
+
+# Search for lost plans (`Us`, 24.12)
+
+Runs once per phone (`tb_prec`), before the first cleanup (`PrR`: no answer → no cleanup in this start), and from «Знайти втрачені плани». Test `storage-recovery.spec.js`.
+- The list of keys comes from `BrKeys` (12 s at most). An error, no answer or an empty list on a phone that has data → throws `cloud-read`, `tb_prec` is not set, the next start tries again; the button says «Не вдалося. Перевірте зв’язок.»
+- Chunks are joined only while their numbers are neighbours; each run is read apart (`BrOb`): a plan is never glued over a missing chunk. A listed chunk that came empty → again on the next start, the third time (`tb_precn`) what is there is taken.
+- The export `DxC` uses the same list: without it «Не вдалося надіслати файл», never a file with a part of the data.
+- Never call `se.getKeys` directly, use `BrKeys`: `null` = not known, it is not «no keys».
 
 # Phone first («сначала на телефон», 22.12, code review item 4)
 
@@ -254,7 +262,7 @@ A value longer than 2 000 characters is a header `@@ch:N:gen` + N chunks. Until 
 - `tb_bk_<key>` (`plans`, `labs`, `cl`) has an owner since 24.12: `tb_bk_own` = `{key: Telegram id}`; write with `BkS`, read with `BkG`. A backup without an owner is mixed in only when it shares a record with what is left in the cloud.
 - Data that must not be lost is written to localStorage with `LsW`: when there is no room, the copies `tb_cp_` go first.
 - The trash that could not be read is not replaced: the deleted workout waits in `tb_trp_<uid>`.
-- A likely source of lost chunks, fixed 24.12: the cleanup `os()` removed chunks of a generation this phone did not know — written by the person's other phone. Now the header in the cloud decides, and generations younger than an hour are left alone (not when the store is full).
+- A likely source of lost chunks, fixed 24.12: the cleanup `os()` removed chunks of a generation this phone did not know — written by the person's other phone. Now the header in the cloud decides, and generations younger than an hour are left alone, also when the store is full or after a refused write (24.12, second part): only the phone's own young generations (`localStorage.tb_mg`, the last 60) go then. A write that lasted longer than 30 min (the phone slept) starts a new generation.
 - Limit: the first start of this version has no `tb_cp_` copies yet.
 
 # Two accounts on one phone (24.12)

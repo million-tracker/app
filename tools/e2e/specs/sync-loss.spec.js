@@ -88,9 +88,10 @@ test('1–2. an edit of an old workout keeps what another device wrote into the 
   expect(p.errs).toEqual([]);
 });
 
-for (const re of [true, false]) test(`3. the same old workout changed on two devices: the newer one in the cloud stays, ours goes to the quarantine (${re ? 'restart' : 'the app stays open'})`, async ({ phone }) => {
+// 200 ms: the refused write is still being repeated when the network comes back (24.12: it went over the newer pack)
+for (const wait of [1500, 200]) for (const re of [true, false]) test(`3. the same old workout changed on two devices: the newer one in the cloud stays, ours goes to the quarantine (${re ? 'restart' : 'the app stays open'}, ${wait} ms)`, async ({ phone }) => {
   const p = await start(phone, PLS); await ls(p, { OFF: '1' });
-  await p.evaluate(([a, b]) => { window.__nt.set('w_k1', a); window.__nt.set('w_k3', b); }, [w(1, 'MINE1'), w(3, 'MINE3')]); await p.waitForTimeout(1500);
+  await p.evaluate(([a, b]) => { window.__nt.set('w_k1', a); window.__nt.set('w_k3', b); }, [w(1, 'MINE1'), w(3, 'MINE3')]); await p.waitForTimeout(wait);
   await ls(p, { OFF: null, 'cs:pk_g1': J({ ...PACK, w_k1: w(1, 'THEIRS') }) });
   if (re) await p.goto(URL0); else await online(p);
   await expect.poll(() => queue(p), { timeout: 20000 }).toEqual([]);
