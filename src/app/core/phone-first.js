@@ -333,12 +333,13 @@ function CqLo(t, e, bad, w) {
   CqD(t);
   e && (bad || e.h[0] === "?" || /^[wr]_/.test(t)) ? CqLq(t, e.v) : e && CqLdf(t, e.v, w);
 }
-/* two devices changed one record (24.12): what the losing text v has and the winning one w has not goes to the quarantine — records of a list, fields of an object. Only what a person entered, not indexes and settings */
+/* two devices changed one record (24.12): what the losing text v has and the winning one w has not goes to the quarantine — records of a list, fields of an object. Only what a person entered, not indexes and settings; the active workout has its own copy tb_actm. A client's access token never goes there */
 function CqLdf(t, v, w) {
-  if (v == null || !/^(plans|cl|labs|clab|foods|meas|cmeas|mwell|cfx|eat|eatt|eatn|fx|mpd|mpm|w|r)(_|$)/.test(t)) return;
+  if (v == null || !/^(plans|cl|labs|clab|foods|meas|cmeas|mwell|cwell|ex|mpidx|cfx|eat|eatt|eatn|fx|mpd|mpm|w|r)(_|$)/.test(t)) return;
   const a = zt(v, null),
     b = zt(w, null);
   if (!a || typeof a != "object") return;
+  if (t === "cl") for (const L of [a, b]) Array.isArray(L) && L.forEach(x => x && (delete x.sh, delete x.shl));
   let d;
   if (Array.isArray(a)) {
     const S = new Set((Array.isArray(b) ? b : []).map(x => JSON.stringify(x)));

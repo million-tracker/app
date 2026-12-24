@@ -301,6 +301,8 @@ async function DxC() {
     O[k] = v;
   }
   Array.isArray(O.cl) && (O.cl = O.cl.map(c => (c && typeof c == "object" && c.sh ? { ...c, sh: "•" } : c)));
+  /* access tokens inside the quarantined records too, whole or as text */
+  O.quar && (O.quar = zt(JSON.stringify(O.quar).replace(/(\\*"sh\\*":\s*\\*")[^"\\]+/g, "$1•"), []));
   return { app: "Million", v: Hi, at: new Date().toISOString(), lang: Q, coach: !!(typeof Se == "function" && Se()), data: O };
 }
 /* lost plans from the chunks of older generations. No answer of the cloud → throws «cloud-read» and is not marked as done (24.12): the next start tries again */
