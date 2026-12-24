@@ -2,7 +2,7 @@
 const { test, expect, URL0 } = require('../fixtures');
 const fs = require('fs'), path = require('path');
 const HTML = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
-const NT = HTML.replace('const DvD=', () => 'window.__nt=nt;window.__o=o;window.__L=()=>LbL();window.__M=()=>Os();const DvD=');
+const NT = HTML.replace('const DvD=', () => 'window.__nt=nt;window.__o=o;window.__L=()=>LbL();window.__M=()=>Os();window.__x={os,Mi,up};const DvD=');
 const J = JSON.stringify, day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const chunked = (key, v, miss = -1, g = 'gen1') => { const n = Math.ceil(v.length / 2000), o = { ['cs:' + key]: '@@ch:' + n + ':' + g }; for (let i = 0; i < n; i++) i === miss || (o['cs:' + key + '__' + g + '_' + i] = v.slice(i * 2000, (i + 1) * 2000)); return o; };
 const cloud = (p, k) => p.evaluate(k => { const v = localStorage.getItem('cs:' + k) || '', m = /^@@ch:(\d+):(.*)$/.exec(v); let s = v; if (m) { s = ''; for (let i = 0; i < +m[1]; i++) s += localStorage.getItem('cs:' + k + '__' + m[2] + '_' + i) || ''; } try { return JSON.parse(s); } catch { return 'broken'; } }, k);
@@ -81,4 +81,56 @@ test('packs of old workouts: a cut pack gives its whole workouts, a cut map is b
   await p.open(); await p.waitForTimeout(500);
   const n = await p.evaluate(() => window.__o.hist.length); expect(n).toBeGreaterThan(150); expect(n).toBeLessThan(180);
   expect(p.errs).toEqual([]);
+});
+
+// ---- QA 24.12: how the first version still lost data. localStorage.H = {hide: keys with an empty answer, err: keys whose read fails, keys: "empty" | "err" (getKeys)}
+const hook = p => p.addInitScript(() => { const C = window.Telegram && Telegram.WebApp.CloudStorage; if (!C) return; const g = C.getItems, k = C.getKeys, F = () => JSON.parse(localStorage.getItem('H') || '{}');
+  C.getItems = (K, cb) => (F().err || []).some(e => K.includes(e)) ? cb('ERR') : g(K, (e, o) => { for (const h of F().hide || []) if (h in o) o[h] = ''; cb(e, o); });
+  C.getKeys = cb => F().keys === 'empty' ? cb(null, []) : F().keys === 'err' ? cb('ERR') : k(cb); });
+const H = (p, h) => p.evaluate(h => localStorage.setItem('H', JSON.stringify(h)), h);
+const rd = p => p.evaluate(() => window.__L().then(x => x.length, e => e.message));
+const w1 = i => ({ id: 'wq' + i, s: Date.now() - (i + 1) * 864e5, e: Date.now() - (i + 1) * 864e5 + 3e6, sets: [[0, 60, 10, 0, 5]] });
+
+test('«does not come for a day» counts from the last whole read; an empty getKeys is not a proof', async ({ phone }) => {
+  const p = await phone({ html: NT, ls: { 'cs:labr': '1', ...chunked('labs', J(labs(0))) } }); await hook(p);
+  await p.open(); await H(p, { hide: ['labs__gen1_1'], keys: 'empty' }); expect(await rd(p)).toBe('cloud-read');
+  await H(p, {}); expect(await rd(p)).toBe(60);
+  expect(await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('tb_cpw_')))).toEqual([]);
+  expect(await cloud(p, 'labs')).toEqual(labs(0));
+});
+
+test('getKeys never answers and a chunk is lost: after a day the app opens', async ({ phone }) => {
+  const p = await phone({ html: NT, ls: { ...chunked('ex', J(EX), 1), H: J({ keys: 'err' }) } }); await hook(p);
+  await p.goto(URL0); await expect(p.locator('#bootRetry')).toBeVisible({ timeout: 20000 });
+  await p.evaluate(() => { for (const k in localStorage) k.startsWith('tb_cpw_') && localStorage.setItem(k, String(Date.now() - 2 * 864e5)); });
+  await p.open(); expect(await p.evaluate(() => window.__o.ex.length)).toBeGreaterThan(40);
+});
+
+test('a cut exercise list is not written when the same start fails later', async ({ phone }) => {
+  const w = { ...w1(1), sets: [[150, 60, 10, 0, 5]] };
+  const p = await phone({ html: NT, ls: { ...chunked('ex', J(EX), 1), 'cs:idx': J(['wq1']), 'cs:w_wq1': J(w), H: J({ err: ['w_wq1'] }) } }); await hook(p);
+  await p.goto(URL0); await expect(p.locator('#bootRetry')).toBeVisible({ timeout: 40000 });
+  expect(await p.evaluate(() => localStorage.getItem('cs:ex')), 'nothing was written').toMatch(/:gen1$/);
+  await H(p, {}); await p.open(); await p.waitForTimeout(800);
+  expect((await cloud(p, 'ex'))[150]).toBe('Вправа 151');
+});
+
+test('the trash could not be read: a new deletion is added to it later, nothing is replaced', async ({ phone }) => {
+  const p = await phone({ html: NT, ls: { 'cs:ex': J(['Жим']), 'cs:idx': J(['wq9', 'wq8']), 'cs:w_wq9': J(w1(9)), 'cs:w_wq8': J(w1(8)), 'cs:wtrash': J([1, 2, 3].map(i => ({ at: Date.now() - i * 1e6, w: w1(i) }))), H: J({ err: ['wtrash'] }) } }); await hook(p);
+  await p.open(); await p.evaluate(() => window.__x.up(window.__o.hist.find(x => x.id === 'wq9'))); await p.waitForTimeout(12000);
+  expect((await cloud(p, 'wtrash')).length).toBe(3);
+  await H(p, {}); await p.evaluate(() => window.__x.up(window.__o.hist.find(x => x.id === 'wq8'))); await p.waitForTimeout(800);
+  expect((await cloud(p, 'wtrash')).map(x => x.w.id)).toEqual(['wq8', 'wq9', 'wq1', 'wq2', 'wq3']);
+});
+
+test('a backup of another person is not mixed in', async ({ phone }) => {
+  const p = await phone({ html: NT, ls: { 'cs:labr': '1', ...chunked('labs', J(labs(0)), 1), tb_bk_labs: J(labs(0).slice(0, 5).map((x, i) => ({ ...x, id: 'other' + i }))) } });
+  await p.open(); expect((await p.evaluate(() => window.__L())).filter(x => /^other/.test(x.id))).toEqual([]);
+});
+
+test('the cleanup keeps chunks another phone wrote', async ({ phone }) => {
+  const p = await phone({ html: NT, ls: { 'cs:labr': '1', ...chunked('labs', J(labs(0).slice(0, 45))) } }); await p.open(); await rd(p);
+  await p.evaluate(n => { for (const k in localStorage) k.startsWith('cs:labs') && localStorage.removeItem(k); for (const k in n) localStorage.setItem(k, n[k]); localStorage.setItem('cs:labs__gen0_0', 'old'); window.__x.os(1); }, chunked('labs', J(labs(0)), -1, 'gen2'));
+  await p.waitForTimeout(3000); expect(await cloud(p, 'labs')).toEqual(labs(0));
+  expect(await p.evaluate(() => localStorage.getItem('cs:labs__gen0_0')), 'a real orphan goes').toBeNull();
 });

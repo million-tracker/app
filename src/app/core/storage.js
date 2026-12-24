@@ -301,6 +301,13 @@ async function Us(t) {
   } catch {}
   return c;
 }
+/* a generation starts with its time (6 base-36 digits of Date.now(), 25 days a turn): younger than an hour = another phone may be writing it right now */
+function OsNew(g) {
+  if (!/^[a-z0-9]{8}$/.test(g || "")) return !1;
+  const T = 36 ** 6,
+    a = (((Date.now() - parseInt(g.slice(0, 6), 36)) % T) + T) % T;
+  return a < 36e5 || a > T - 36e5;
+}
 function os(F) {
   if (!(!se || !se.getKeys || o.demo)) {
     try {
@@ -316,7 +323,8 @@ function os(F) {
         if (!(t || !Array.isArray(e)))
           try {
             const PC = F === 1 || e.length > 600;
-            const KG = {};
+            const KG = {},
+              NH = {};
             for (const c of e) {
               const d = c.indexOf("__"),
                 g = d > 0 ? c.slice(0, d).replace(/_[A-Za-z0-9-]+$/, "_*") + "~" : c.replace(/_.*$/, "_*");
@@ -330,7 +338,7 @@ function os(F) {
             const HH = (await $s(["plans", "cl"])) || {},
               HG = u => {
                 const t = HH[u];
-                return typeof t !== "string" ? null : t.startsWith(Lt) ? es(t) : { n: 0, g: "" };
+                return typeof t !== "string" || (!t && e.includes(u)) ? null : t.startsWith(Lt) ? es(t) : { n: 0, g: "" };
               };
             const n = q(dt(new Date(), -21)),
               s = e.filter(c => {
@@ -351,12 +359,29 @@ function os(F) {
                       ((f[1] || "") !== m || +f[2] >= (P2 ? +hg.n || 0 : Ce[u] || 0)) &&
                       (!P2 || (f[1] || "") !== (Ie[u] || "") || +f[2] >= (Ce[u] || 0)) &&
                       !(xe[u] && xe[u].r && (f[1] || "") === xe[u].r.g)
-                    )
-                      return !0;
+                    ) {
+                      if (!PC && OsNew(f[1])) return !1;
+                      if (P2) return !0;
+                      /* 24.12: this phone may not know the newest generation: the header decides below */
+                      (NH[u] = NH[u] || []).push(c);
+                    }
                   }
                 }
                 return /^[wr]_/.test(c) && c.split("__")[0] in he && !xe[c.split("__")[0]];
               });
+            for (let H = Object.keys(NH), i = 0; i < H.length; i += 40) {
+              const v = await $s(H.slice(i, i + 40));
+              if (!v) break;
+              for (const u of H.slice(i, i + 40)) {
+                /* an empty answer about a key the cloud lists proves nothing */
+                if (typeof v[u] !== "string" || (!v[u] && e.includes(u))) continue;
+                const m = v[u].startsWith(Lt) ? es(v[u]) : { n: 0, g: "" };
+                for (const c of NH[u]) {
+                  const f = /^(?:([A-Za-z0-9]+)_)?(\d+)$/.exec(c.slice(u.length + 2));
+                  ((f[1] || "") !== m.g || +f[2] >= m.n) && s.push(c);
+                }
+              }
+            }
             /* 21.12 (owner's phone: 1050 keys stayed after the cleanup): chunks whose base key is gone or was not read this session (old days, deleted keys) — base missing → orphan; base present → its meta says which generation is live */ if (
               PC
             ) {
@@ -379,7 +404,7 @@ function os(F) {
                 if (!v) break;
                 for (const u of U.slice(i, i + 40)) {
                   const t = v[u];
-                  if (typeof t !== "string" || xe[u]) continue;
+                  if (!t || typeof t !== "string" || xe[u]) continue;
                   const m = t.startsWith(Lt) ? es(t) : null;
                   for (const c of N[u]) {
                     const f = /^(?:([A-Za-z0-9]+)_)?(\d+)$/.exec(c.slice(u.length + 2));
@@ -524,8 +549,7 @@ const nt = {
               c = await nt.raw(r.map(p => "pk_" + p));
             for (const p of r) {
               const X = CqX["pk_" + p],
-                d = X ? BrPk(X) : zt(c["pk_" + p], null);
-              X && (BrT.lost++, DvN("pk.hole.fix"), clearTimeout(BrT.t), (BrT.t = setTimeout(BrM, 2500)));
+                d = X ? BrPw(p, X) : zt(c["pk_" + p], null);
               De[p] = d && typeof d == "object" ? d : {};
             }
           }
@@ -579,7 +603,7 @@ const nt = {
                 const R = await BrRd(i);
                 ((r = R.v), (Ce[i] = R.n), (Ie[i] = R.g), R.bad && (CqX[i] = R));
               }
-              CqX[i] || CpS(i, Ie[i], r);
+              CqX[i] || (CpS(i, Ie[i], r), BrSeen(i, 0));
               e[i] = r;
             }
           }
@@ -591,7 +615,7 @@ const nt = {
       CkQ(t);
       if (((Wn[t] = e), (e = String(e)), t === "plans" || t === "cl" || t === "labs"))
         try {
-          localStorage.setItem("tb_bk_" + t, e);
+          BkS(t, e);
         } catch {}
       if (se) (PjS(t, e), CqS(t, e), CqW(t));
       else

@@ -35,7 +35,7 @@ const He = () => nt.set("ex", JSON.stringify(o.ex)),
       const j = JSON.stringify(o.act);
       nt.set("act", j);
       try {
-        localStorage.setItem("tb_actm", j);
+        LsW("tb_actm", j);
       } catch {}
     } else {
       nt.del("act");
@@ -81,7 +81,7 @@ function PlW(t, w) {
         const m = JSON.parse(localStorage.getItem("tb_bk_pt") || "null");
         m && m.u === u && (h = CqN(m.h, CqLs.plans || m.n));
       } catch {}
-      localStorage.setItem("tb_bk_pt", JSON.stringify({ u, at: Date.now(), h, n: PlH(e) }));
+      LsW("tb_bk_pt", JSON.stringify({ u, at: Date.now(), h, n: PlH(e) }));
     } else localStorage.removeItem("tb_bk_pt");
   } catch {}
   Promise.resolve(w)
@@ -137,7 +137,7 @@ function PjW(j) {
     .slice(40)
     .forEach(x => delete j.k[x]);
   try {
-    localStorage.setItem("tb_pj", JSON.stringify(j));
+    LsW("tb_pj", JSON.stringify(j));
   } catch {
     try {
       ((j.k = {}), localStorage.setItem("tb_pj", JSON.stringify(j)));

@@ -82,15 +82,11 @@ function CqSn(t, v) {
   try {
     if (t === "plans") {
       const m = JSON.parse(localStorage.getItem("tb_bk_pt") || "null");
-      m &&
-        m.u === PjU() &&
-        m.n !== void 0 &&
-        !m.h.includes(n) &&
-        ((m.h = CqN(m.h, n)), localStorage.setItem("tb_bk_pt", JSON.stringify(m)));
+      m && m.u === PjU() && m.n !== void 0 && !m.h.includes(n) && ((m.h = CqN(m.h, n)), LsW("tb_bk_pt", JSON.stringify(m)));
       return;
     }
     const e = CqG(t);
-    e && !e.h.includes(n) && ((e.h = CqN(e.h, n)), localStorage.setItem(CqPf() + t, JSON.stringify(e)));
+    e && !e.h.includes(n) && ((e.h = CqN(e.h, n)), LsW(CqPf() + t, JSON.stringify(e)));
   } catch {}
 }
 /* the cloud part of nt.set / nt.del for the current value; the phone copy goes away only after every answer. CqQ[t] = pack keys (pk, pk_<g>) that still have to lose a record taken out of a pack: they are written again until confirmed */
@@ -146,7 +142,7 @@ function CqO(t, c) {
   if (CqU(e, b, CqX[t]) !== 1) return (CqD(t), CqX[t] ? BrF(t, c) : c);
   e.h = CqN(e.h, b);
   try {
-    localStorage.setItem(CqPf() + t, JSON.stringify(e));
+    LsW(CqPf() + t, JSON.stringify(e));
   } catch {}
   CqT.add(t);
   e.v === null ? delete Wn[t] : (Wn[t] = e.v);

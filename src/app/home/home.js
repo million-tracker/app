@@ -1,36 +1,47 @@
 function Mi() {
   return o._trash
     ? Promise.resolve(o._trash)
-    : nt
-        .get(["wtrash"])
-        .then(t => {
-          let e = zt(t.wtrash, null);
-          if (!Array.isArray(e))
-            try {
-              e = JSON.parse(localStorage.getItem("tb_bk_wtrash") || "[]");
-            } catch {
-              e = [];
-            }
-          return ((o._trash = (Array.isArray(e) ? e : []).filter(n => n && n.w && n.at > Date.now() - 30 * 864e5)), o._trash);
-        })
-        .catch(() => {
-          /* a failed read is not «empty»: the phone copy, or the next deletion would replace the list */
-          const e = zt(localStorage.getItem("tb_bk_wtrash"), []);
-          return (o._trash = o._trash || (Array.isArray(e) ? e.filter(n => n && n.w) : []));
-        });
+    : nt.get(["wtrash"]).then(t => {
+        let e = zt(t.wtrash, null);
+        if (!Array.isArray(e))
+          try {
+            e = JSON.parse(localStorage.getItem("tb_bk_wtrash") || "[]");
+          } catch {
+            e = [];
+          }
+        /* deleted while the list could not be read (up): added now */
+        e = [...TrP(), ...(Array.isArray(e) ? e : [])].filter(
+          (n, i, L) => n && n.w && L.findIndex(x => x && x.w && x.w.id === n.w.id) === i,
+        );
+        return ((o._trash = e.filter(n => n && n.w && n.at > Date.now() - 30 * 864e5)), o._trash);
+      });
 }
 function gr() {
   const t = JSON.stringify((o._trash || []).slice(0, 5));
   nt.set("wtrash", t);
   try {
+    localStorage.removeItem("tb_trp_" + PjU());
+  } catch {}
+  try {
     localStorage.setItem("tb_bk_wtrash", t);
   } catch {}
 }
 function up(t) {
-  Mi().then(e => {
-    ((o._trash = [{ at: Date.now(), w: t }, ...e.filter(n => n.w.id !== t.id)].slice(0, 5)), gr(), A());
-  });
+  Mi()
+    .then(e => {
+      ((o._trash = [{ at: Date.now(), w: t }, ...e.filter(n => n.w.id !== t.id)].slice(0, 5)), gr(), A());
+    })
+    .catch(() => {
+      /* the list could not be read: it is not replaced, the workout waits on the phone (24.12) */
+      try {
+        LsW("tb_trp_" + PjU(), JSON.stringify([{ at: Date.now(), w: t }, ...TrP()].slice(0, 5)));
+      } catch {}
+    });
 }
+const TrP = () => {
+  const L = zt(localStorage.getItem("tb_trp_" + PjU()), null);
+  return Array.isArray(L) ? L.filter(n => n && n.w && n.w.id) : [];
+};
 function mr() {
   const t = o._trash || [];
   return (

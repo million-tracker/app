@@ -59,38 +59,69 @@ function BrKeys() {
     }
   });
 }
-/* the first read of key t had a hole: → {v, n, g} whole after all, or {bad, S: runs of neighbouring chunks, f: the first run starts the value, …}; throws «cloud-read» while the cloud still has the chunks */
+/* the first read of key t had a hole: → {v, n, g} whole after all, or {bad, S: runs of neighbouring chunks, f: the first run starts the value, …}; throws «cloud-read» while the cloud still has the chunks.
+   The list of keys is believed only when it holds t itself (an empty list is not a proof); an empty value is believed only when a real list does not hold t */
 async function BrRd(t) {
-  let K = null;
+  let K = null,
+    last = null;
   for (let i = 0; i < 4; i++) {
     i && (await new Promise(r => setTimeout(r, 700 * i)));
     let R = await CqRd([t]);
     if (!R) continue;
-    if (!R[t].bad) return R[t];
+    if (R[t].v && !R[t].bad) return (BrSeen(t, 0), R[t]);
     K = await BrKeys();
-    if (!K || R[t].L.some(k => K.includes(k))) continue;
-    const g = R[t].g;
+    if (!R[t].bad) {
+      if (K && K.length && !K.includes(t)) return (BrSeen(t, 0), R[t]);
+      continue;
+    }
+    last = R[t];
+    if (!K || !K.includes(t) || last.L.some(k => K.includes(k))) continue;
+    const g = last.g;
     R = await CqRd([t]);
-    if (!R) continue;
-    if (!R[t].bad) return R[t];
-    if (R[t].g === g) return (BrSeen(t, 0), Object.assign(R[t], { K }));
+    if (R && R[t].bad && R[t].g === g) return (BrSeen(t, 0), Object.assign(R[t], { K }));
   }
-  /* listed by the cloud but unreadable for more than a day → treated as lost, or the app would never open */
-  if (K && BrSeen(t, 1)) {
-    const R = await CqRd([t]);
-    if (R) return R[t].bad ? Object.assign(R[t], { K }) : R[t];
-  }
+  /* unreadable for more than a day → treated as lost, or the app would never open */
+  if (last && BrSeen(t, 1)) return Object.assign(last, { K: K || [] });
   throw new Error("cloud-read");
 }
+/* mark «a chunk does not come»: since when; any whole read clears it */
 function BrSeen(t, on) {
   const k = "tb_cpw_" + PjU() + "_" + t;
   try {
     const a = +localStorage.getItem(k) || 0;
-    if (!on) return (localStorage.removeItem(k), !1);
+    if (!on) return (a && localStorage.removeItem(k), !1);
     a || localStorage.setItem(k, String(Date.now()));
     return !!a && Date.now() - a > 864e5;
   } catch {
     return !1;
+  }
+}
+/* localStorage for data that must not be lost: when there is no room the copies tb_cp_ give way */
+function LsW(k, v) {
+  try {
+    localStorage.setItem(k, v);
+  } catch (e) {
+    if (!CpX(1)) throw e;
+    localStorage.setItem(k, v);
+  }
+}
+/* the backups tb_bk_<key> have an owner (Telegram id) since 24.12: tb_bk_own {key: id}. BkG: the value only for its owner; u = 1: also a copy without an owner (made before 24.12), the caller checks that it is his */
+function BkOw() {
+  const x = zt(localStorage.getItem("tb_bk_own"), null);
+  return DvO(x) ? x : {};
+}
+function BkS(k, v) {
+  const u = PjU(),
+    O = BkOw();
+  LsW("tb_bk_" + k, v);
+  O[k] !== u && ((O[k] = u), LsW("tb_bk_own", JSON.stringify(O)));
+}
+function BkG(k, u) {
+  try {
+    const O = BkOw();
+    return (k in O ? O[k] === PjU() : u) ? localStorage.getItem("tb_bk_" + k) : null;
+  } catch {
+    return null;
   }
 }
 /* a list that this phone knows came back empty: true when the cloud still lists the key (a partial answer) */
@@ -156,10 +187,18 @@ function BrSv(t, X, old) {
   }
   return O;
 }
+/* the raw text goes to the quarantine; false = it is there already (the same hole on the next start: no second message) */
+function BrQ(t, c) {
+  if (t === "quar") return !0;
+  const n = DvQn();
+  DvQA(t, "hole", c);
+  return DvQn() !== n;
+}
 /* the value for the app instead of the broken one c; it is written to the cloud a moment later unless something newer was saved */
 function BrF(t, c) {
   const X = CqX[t];
-  if (!X || !X.S || t === "plans" || o.demo) return c;
+  /* one workout / report is judged where it is read (hist.json / reps.json in mp) */
+  if (!X || !X.S || t === "plans" || /^[wr]_/.test(t) || o.demo) return c;
   const cp = CpG(t);
   let v = null;
   if (cp && X.g && cp.g === X.g) {
@@ -168,18 +207,25 @@ function BrF(t, c) {
     DvN(t + ".hole.fix");
   } else {
     let old = cp ? cp.v : null;
-    if (!old && (t === "labs" || t === "cl"))
-      try {
-        old = localStorage.getItem("tb_bk_" + t);
-      } catch {}
-    t === "quar" || DvQA(t, "hole", c);
-    BrT.lost++;
+    if (!old && (t === "labs" || t === "cl")) {
+      old = BkG(t);
+      if (!old) {
+        /* a backup without an owner is taken only when it shares a record with what is left in the cloud */
+        const f = x => x && (x.id || x.n),
+          S = new Set(BrSv(t, X, null).map(f)),
+          U = zt(BkG(t, 1), null);
+        Array.isArray(U) && U.some(x => S.has(f(x))) && (old = JSON.stringify(U));
+      }
+    }
+    BrQ(t, c) && BrT.lost++;
     const L = BrSv(t, X, old);
     v = L == null ? null : JSON.stringify(L);
   }
   clearTimeout(BrT.t);
   BrT.t = setTimeout(BrM, 2500);
   if (v == null) return c;
+  /* the list of exercises without its copy is written by BrEx, when every number has a name: a start that stops halfway must find the hole again */
+  if (t === "ex" && !(cp && X.g && cp.g === X.g)) return v;
   const n = CqV[t] || 0;
   setTimeout(() => (CqV[t] || 0) === n && nt.set(t, v), 300);
   return v;
@@ -210,9 +256,15 @@ function BrEx() {
     (o.act.order || []).forEach(u);
     (o.act.plan || []).forEach(i => i && u(i.x));
   }
-  if (o.ex.length > m) return;
   while (o.ex.length <= m) o.ex.push(a("Упражнение") + " " + (o.ex.length + 1));
   He();
+}
+/* a cut pack: its text goes to the quarantine, its whole records stay and the pack is written again */
+function BrPw(p, X) {
+  const d = BrPk(X);
+  BrQ("pk_" + p, X.v) && (BrT.lost++, clearTimeout(BrT.t), (BrT.t = setTimeout(BrM, 2500)));
+  setTimeout(() => De[p] && !xe["pk_" + p] && qe(p), 1500);
+  return d;
 }
 /* packs of old workouts / reports: the map pk and the packs pk_<g> */
 function BrPk(X) {

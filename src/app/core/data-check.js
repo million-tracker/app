@@ -71,7 +71,7 @@ function DvQL(c) {
 function DvQS() {
   const j = JSON.stringify(DvQ || []);
   try {
-    localStorage.setItem("tb_quar", j);
+    LsW("tb_quar", j);
   } catch {}
   clearTimeout(DvQT);
   DvQT = setTimeout(() => {
@@ -323,7 +323,7 @@ function DvAct(t) {
     const j = JSON.stringify(t);
     nt.set("act", j);
     try {
-      localStorage.setItem("tb_actm", j);
+      LsW("tb_actm", j);
     } catch {}
   }
   return t;
