@@ -144,12 +144,15 @@ function BkR(k, S, ok) {
   const U = Ca(BkG(k, 1), ok);
   return U && U.some(x => x && x.id && S.has(x.id)) ? U : null;
 }
-/* a list that this phone knows, a pack on the map or a key with an unsent change came back empty: true when the cloud still lists the key (a partial answer); CqE = the list of keys did not come, nothing is proven */
+/* a list that this phone knows or a pack on the map came back empty: true when the cloud still lists the key (a partial answer), for a pack and a known list of plans also when the list of keys did not come.
+   A key with an unsent change is not checked here (getKeys may take 12 s, the start would wait): CqE = nothing is proven, CqO shows the phone's value, CqL checks before it writes */
 async function BrEm(L) {
-  const E = L.filter(t => ((BrL.includes(t) || t === "pk") && CpG(t)) || /^pk_/.test(t) || (t === "plans" ? CqH(t) : CqG(t)));
+  L.forEach(t => (t === "plans" ? CqH(t) : CqG(t)) && (CqE[t] = 1));
+  const P = t => t === "plans" && !CqE[t] && (BkG(t) || "").length > 2,
+    E = L.filter(t => ((BrL.includes(t) || t === "pk") && CpG(t)) || /^pk_/.test(t) || P(t));
   if (!E.length) return !1;
   const K = await BrKeys();
-  (K && K.length) || E.forEach(t => (CqE[t] = 1));
+  if (!(K && K.length) && E.some(t => /^pk_/.test(t) || (!K && P(t)))) return !0;
   return !!K && E.some(t => K.includes(t));
 }
 /* whole records of a run of chunks */

@@ -167,9 +167,11 @@ async function wi(F) {
       const M = await CqPm();
       for (let i = s.length; M && i--;) s[i] in he && s.splice(i, 1);
       for (let i = 0; (M && s.length && i + e <= s.length) || (M && i < s.length && i === 0); i += e) {
-        const l = s.slice(i, i + e),
+        /* changed or deleted since the packing began: next time */
+        const l = s.slice(i, i + e).filter(d => !ee.has(d)),
           r = Date.now().toString(36) + (i / e).toString(36),
           c = {};
+        if (!l.length) continue;
         for (const d of l) c[d] = JSON.stringify(n[d]);
         if (((De[r] = c), !(await qe(r)))) {
           (delete De[r], _a("pk_" + r));
@@ -181,11 +183,15 @@ async function wi(F) {
           (delete De[r], _a("pk_" + r));
           break;
         }
-        let p = !1;
-        for (const d of l) ee.has(d) && ((p = !0), d in Wn ? (c[d] = String(Wn[d])) : (delete c[d], delete he[d]));
-        p && (qe(r), la());
+        /* changed or deleted while its pack was being written: the pack holds the old text, the change waits on the phone and CqL puts it into the pack (24.12: a refused second write lost it) */
+        for (const d of l)
+          if (ee.has(d)) {
+            CqG(d) || (CqB[d] = PlH(c[d]));
+            CqS(d, d in Wn ? Wn[d] : null);
+            CqSn(d, c[d]);
+          }
         for (const d of l) (d in c && (CqB[d] = PlH(c[d])), _a(d));
-        ee.clear();
+        for (const d of l) ee.delete(d);
       }
     } catch (e) {
       ErB(e);

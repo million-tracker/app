@@ -150,3 +150,80 @@ test('5–6. a change 45 days old reaches the cloud, the one of another account 
   expect(await p.evaluate(() => [localStorage.getItem('tb_q_777_mwell'), localStorage.getItem('tb_q_777_bad')])).toEqual([other, null]);
   expect(p.errs).toEqual([]);
 });
+
+// ---- QA 24.12
+const queueSet = (p, k, v) => p.evaluate(([k, v]) => window.__nt.set(k, v), [k, v]);
+test('QA. a pack came empty and the list of keys did not come: the start stops, after «online» and a restart nothing is missing', async ({ phone }) => {
+  const p = await start(phone, PLS); await ls(p, { OFF: '1' });
+  await queueSet(p, 'w_k1', w(1, 'MINE')); await p.waitForTimeout(1500);
+  await ls(p, { OFF: null, HIDE: '["pk_g1"]', NOKEYS: '1' }); await p.goto(URL0); await p.waitForTimeout(6000);
+  expect(await cloud(p, 'idx')).toBe(PLS['cs:idx']); expect(await cloud(p, 'pk_g1')).toBe(J(PACK)); expect(await queue(p)).toContain('w_k1');
+  await ls(p, { HIDE: null, NOKEYS: null }); await p.goto(URL0);
+  await expect.poll(() => queue(p), { timeout: 20000 }).toEqual([]);
+  const c = JSON.parse(await cloud(p, 'pk_g1')); expect(Object.keys(c)).toEqual(Object.keys(PACK)); expect(c.w_k1).toContain('MINE');
+  expect(await cloud(p, 'idx')).toBe(PLS['cs:idx']);
+});
+
+test('QA. a list of keys that never answers does not hold the start', async ({ phone }) => {
+  const L = { 'cs:ex': '["Жим лежачи"]' }, id = [];
+  for (let i = 0; i < 100; i++) { i % 40 && (L['cs:w_k' + i] = w(i)); id.unshift('k' + i); }
+  const p = await phone({ html: NT, ls: { ...L, 'cs:idx': J(id) } }); await rig(p);
+  await p.addInitScript(() => { if (window.Telegram && localStorage.getItem('HANG')) Telegram.WebApp.CloudStorage.getKeys = () => {}; });
+  await p.goto(URL0); await p.waitForTimeout(1500);
+  await ls(p, { OFF: '1' }); for (const i of [0, 40, 80]) await queueSet(p, 'w_k' + i, w(i));
+  await ls(p, { HANG: '1' }); await p.goto(URL0);
+  await expect.poll(() => p.evaluate(() => window.__o.hist.length), { timeout: 5000 }).toBe(100);
+});
+
+test('QA. an old workout changed without network: the message says it is on the phone', async ({ phone }) => {
+  const p = await start(phone, PLS);
+  await p.evaluate(() => { Telegram.WebApp.CloudStorage.getItems = (k, cb) => cb('NETWORK'); }); await ls(p, { OFF: '1' });
+  await queueSet(p, 'w_k1', w(1, 'MINE'));
+  await expect.poll(() => p.evaluate(() => (document.getElementById('toast') || {}).textContent || ''), { timeout: 5000 }).toContain('Збережено на телефоні');
+});
+
+test('QA. the last change wins with a good connection; the other device\'s text is in the quarantine', async ({ phone }) => {
+  const p = await start(phone, PLS); await ls(p, { 'cs:pk_g1': J({ ...PACK, w_k1: w(1, 'THEIRS') }) });
+  await queueSet(p, 'w_k1', w(1, 'MINE'));
+  await expect.poll(() => queue(p), { timeout: 15000 }).toEqual([]);
+  expect(JSON.parse(await cloud(p, 'pk_g1')).w_k1).toContain('MINE');
+  await expect.poll(() => cloud(p, 'quar'), { timeout: 10000 }).toContain('THEIRS');
+});
+
+for (const refuse of [false, true]) test(`QA. a change and a deletion while old workouts are being packed${refuse ? ', the second write of the pack is refused' : ''}`, async ({ phone }) => {
+  const L = { 'cs:ex': '["Жим лежачи"]' }, id = [];
+  for (let i = 0; i < 330; i++) { L['cs:w_k' + i] = w(i).replace('{', '{ '); id.unshift('k' + i); }
+  const p = await phone({ html: NT, ls: { ...L, 'cs:idx': J(id), tb_house: '2999-01-01', tb_gc3: '1' } }); await rig(p); await p.open(); await p.waitForTimeout(2500);
+  // k79 is in the first portion of 30, k5 in the last one
+  await p.evaluate(async ([v, refuse]) => {
+    const C = Telegram.WebApp.CloudStorage, f = C.setItem; let n = 0, done = 0;
+    C.setItem = (k, x, cb) => {
+      if (/^pk_[^_]+(__|$)/.test(k) && !done) { done = 1; window.__nt.set('w_k79', v); window.__nt.del('w_k5'); window.__o.hist = window.__o.hist.filter(h => h.id !== 'k5'); }
+      if (refuse && done && k === 'pk') n++;
+      if (refuse && n > 0 && /^pk/.test(k) && k !== 'pk' && !localStorage.getItem('OK2')) return setTimeout(() => cb('NETWORK', false), 5);
+      return setTimeout(() => f(k, x, cb), 5);
+    };
+    await window.__wi();
+  }, [w(79, 'MINE'), refuse]);
+  await p.waitForTimeout(1000); await ls(p, { OK2: '1' }); await p.goto(URL0);
+  await expect.poll(() => queue(p), { timeout: 20000 }).toEqual([]);
+  expect(await read(p, 'w_k79')).toContain('MINE'); expect(await read(p, 'w_k5')).toBe(''); expect(await read(p, 'w_k78')).toContain('W78');
+  expect(await p.evaluate(() => window.__o.hist.length)).toBeGreaterThanOrEqual(329);
+  expect(await cloud(p, 'quar') || '').not.toContain('MINE');
+});
+
+test('QA. an older version wrote its old map: packs that are still in the cloud stay on it', async ({ phone }) => {
+  const p = await start(phone, { ...PLS, 'cs:pk': J({ g1: ['w_k0', 'w_k1'], g2: ['w_k2', 'w_k3'] }), 'cs:pk_g1': J({ w_k0: w(0), w_k1: w(1) }), 'cs:pk_g2': J({ w_k2: w(2), w_k3: w(3) }) });
+  await ls(p, { 'cs:pk': J({ g1: ['w_k0', 'w_k1'] }) }); await p.evaluate(() => window.__nt.del('w_k0'));
+  await expect.poll(() => queue(p), { timeout: 15000 }).toEqual([]);
+  expect(JSON.parse(await cloud(p, 'pk'))).toEqual({ g1: ['w_k1'], g2: ['w_k2', 'w_k3'] });
+});
+
+for (const nokeys of [false, true]) test(`QA. the calendar came empty, nothing unsent: not taken as «no plans» (${nokeys ? 'no list of keys' : 'the key is listed'})`, async ({ phone }) => {
+  const p = await start(phone, { 'cs:ex': '["Жим лежачи"]', 'cs:plans': plans('OLD') });
+  await queueSet(p, 'plans', plans('KNOWN')); await p.waitForTimeout(500);
+  await ls(p, { HIDE: '["plans"]', NOKEYS: nokeys ? '1' : null }); await p.goto(URL0); await p.waitForTimeout(6000);
+  expect(await cloud(p, 'plans')).toContain('KNOWN');
+  await ls(p, { HIDE: null, NOKEYS: null }); await p.goto(URL0); await p.waitForTimeout(1500);
+  expect(await p.evaluate(() => window.__o.plans.map(x => x.name))).toEqual(['KNOWN']);
+});

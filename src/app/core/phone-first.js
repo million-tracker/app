@@ -6,7 +6,8 @@ const CqT = new Set(),
   CqLs = {},
   CqQ = {},
   CqV = {},
-  CqE = {};
+  CqE = {},
+  CqF = new Set();
 let CqTm = 0,
   CqAt = 0,
   CqSt = 0,
@@ -143,12 +144,13 @@ function CqO(t, c) {
   if (CqT.has(t)) return t in Wn ? String(Wn[t]) : "";
   const b = PlH(c),
     e = CqG(t),
+    X = CqX[t] || (!c && t in he) /* on the map, but not in its pack: the pack is lost, nobody deleted the record */,
     U = !c && CqE[t]; /* an empty answer without a proof: the phone's value is shown, CqL asks the cloud again before it writes */
   if (!U || !e) CqB[t] = b;
   if (!e) return CqX[t] ? BrF(t, c) : c;
   if (!U) {
-    const u = CqU(e, b, CqX[t]);
-    if (u !== 1) return (u ? CqLo(t, e, CqX[t]) : CqD(t), CqX[t] ? BrF(t, c) : c);
+    const u = CqU(e, b, X);
+    if (u !== 1) return (u ? CqLo(t, e, X) : CqD(t), CqX[t] ? BrF(t, c) : c);
     e.h = CqN(e.h, b);
     try {
       LsW(CqPf() + t, JSON.stringify(e));
@@ -231,6 +233,13 @@ async function CqPm() {
   Ie.pk = c.g;
   const N = {};
   for (const g in x) if (Array.isArray(x[g])) for (const t of x[g]) N[t] = g;
+  /* a pack this phone knows is not on the map, but still in the cloud: an older version of the app wrote its own old map over it */
+  const Z = new Set(Object.values(he).filter(g => !(g in x)));
+  if (Z.size) {
+    const K = await BrKeys();
+    if (!K || !K.length || xe.pk) return null;
+    for (const t in he) Z.has(he[t]) && !(t in N) && K.includes("pk_" + he[t]) && (N[t] = he[t]);
+  }
   const H = { ...N };
   for (const t in CqQ) CqQ[t].has("pk") && delete H[t];
   for (const t in he) t in H || delete he[t];
@@ -241,7 +250,7 @@ const CqPq = t => !!(he[t] || (CqQ[t] && CqQ[t].size));
 /* before packs are written: take pk and the packs from the cloud (another device may have packed or edited more), the unsent records of this phone go on top one by one.
    S = records whose packs are fresh and free, V = what the cloud holds in the pack for a record, M = the map, W = running writes to wait for, no = the cloud did not answer */
 async function CqPk() {
-  const r = { S: new Set(), V: {}, M: {}, W: [], no: 0 };
+  const r = { S: new Set(), V: {}, M: {}, W: [], T: new Set(), no: 0 };
   if (![...CqT].some(t => /^[wr]_/.test(t) || CqPq(t))) return r;
   if (ee || xe.pk) return (xe.pk && r.W.push(xe.pk.wait), (r.no = 1), r);
   const M = await CqPm();
@@ -273,12 +282,17 @@ async function CqPk() {
     for (const t in CqQ) CqQ[t].has(k) && delete x[t];
     De[g] = x;
   }
+  r.T = new Set(T);
   for (const t of T) D(t).every(k => F.has(k)) && r.S.add(t);
   return r;
 }
 /* a record in a pack is never written from memory at once: the pack in memory is as old as the start of the app, and the whole pack would go over what another device wrote. CqL reads it first */
 function CqGo(t) {
-  if (!CqPq(t)) return CqW(t);
+  /* read as «empty» without a proof: the cloud is asked first */
+  const E = CqE[t] && (t === "plans" ? CqH(t) : CqT.has(t));
+  if (!E && !CqPq(t)) return CqW(t);
+  E && PlW(t, Promise.resolve(!1));
+  CqPq(t) && CqF.add(t);
   ee && ee.add(t);
   clearTimeout(CqTm);
   CqTm = setTimeout(() => CqL(1), 60);
@@ -286,9 +300,12 @@ function CqGo(t) {
 /* the cloud's version stays. A workout / report of this phone, or a value nobody could compare, goes to the quarantine, not away */
 function CqLo(t, e, bad) {
   CqD(t);
-  if (!e || e.v == null || t === "quar" || !(bad || e.h[0] === "?" || /^[wr]_/.test(t))) return;
+  e && (bad || e.h[0] === "?" || /^[wr]_/.test(t)) && CqLq(t, e.v);
+}
+function CqLq(t, v) {
+  if (v == null || t === "quar") return;
   try {
-    DvQA(/^w_/.test(t) ? "hist" : /^r_/.test(t) ? "reps" : t.replace(/_.*$/, "_*"), "unsent", { key: t, v: e.v });
+    DvQA(/^w_/.test(t) ? "hist" : /^r_/.test(t) ? "reps" : t.replace(/_.*$/, "_*"), "unsent", { key: t, v });
   } catch (x) {
     ErB(x);
   }
@@ -313,6 +330,11 @@ async function CqL(F) {
       PK = await CqPk(),
       Eg = t => CqG(t) || { at: Date.now(), h: [CqB[t] || "?"], n: PlH(t in Wn ? Wn[t] : ""), v: t in Wn ? String(Wn[t]) : null };
     W = PK.W;
+    if (PK.no && !W.length && !ee && CqF.size) {
+      /* the cloud did not answer about the packs: the change stays on the phone, said once */
+      CqF.clear();
+      zs0(!0);
+    }
     for (const t of [...CqT]) {
       const p = CqPq(t);
       if (xe[t]) {
@@ -325,11 +347,23 @@ async function CqL(F) {
         continue;
       }
       /* not in S: its pack is busy or did not come, or the record was changed during the reading */
-      if (!PK.S.has(t)) continue;
+      if (!PK.S.has(t)) {
+        !W.length && CqF.delete(t) && PK.T.has(t) && zs0(!0);
+        continue;
+      }
+      const F = CqF.delete(t);
       if (t in PK.V) {
         const e = Eg(t),
-          u = CqU(e, PlH(PK.V[t]), 0),
+          b = PlH(PK.V[t]),
           g = PK.M[t];
+        let u = CqU(e, b, 0);
+        if (u === 2 && F) {
+          /* changed here a moment ago = the last change, as with every other key; the text of the other device goes to the quarantine */
+          CqLq(t, PK.V[t]);
+          CqB[t] = b;
+          CqSn(t, PK.V[t]);
+          u = 1;
+        }
         if (u === 1 || (u === 0 && CqQ[t] && CqQ[t].size)) O.push(t);
         else if (u === 0) CqC(t);
         else {
@@ -354,6 +388,7 @@ async function CqL(F) {
       await CqOk(R);
       for (const t of P) {
         if (xe[t] || S[t] !== Wn[t] || R[t].no === 1) continue;
+        R[t].no || delete CqE[t];
         const c = R[t],
           b = PlH(c.v);
         if (t === "plans") {
