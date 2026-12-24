@@ -219,7 +219,7 @@ function LbL() {
         if (!s || bad) {
           let bk = null;
           try {
-            bk = zt(localStorage.getItem("tb_bk_labs"), null);
+            bk = BkR("labs", new Set(L.map(x => x && x.id)));
           } catch {}
           Array.isArray(bk) && LbRows(bk) > LbRows(L) && ((L = bk.filter(x => x && x.d && Array.isArray(x.it))), (sv = 1));
         }

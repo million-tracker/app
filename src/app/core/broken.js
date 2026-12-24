@@ -114,7 +114,19 @@ function BkS(k, v) {
   const u = PjU(),
     O = BkOw();
   /* another owner's mark goes away before the value changes hands */
-  O[k] !== u && ((O[k] = u), localStorage.removeItem("tb_bk_" + k), LsW("tb_bk_own", JSON.stringify(O)));
+  if (O[k] !== u) {
+    /* a backup whose owner is unknown is kept aside, not dropped */
+    const was = localStorage.getItem("tb_bk_" + k),
+      old = k in O ? "" : was || "";
+    localStorage.removeItem("tb_bk_" + k);
+    try {
+      old.length > 2 && old !== v && !localStorage.getItem("acc_0_tb_bk_" + k) && LsW("acc_0_tb_bk_" + k, old);
+      ((O[k] = u), LsW("tb_bk_own", JSON.stringify(O)));
+    } catch (e) {
+      was != null && localStorage.setItem("tb_bk_" + k, was);
+      throw e;
+    }
+  }
   LsW("tb_bk_" + k, v);
 }
 function BkG(k, u) {
@@ -124,6 +136,13 @@ function BkG(k, u) {
   } catch {
     return null;
   }
+}
+/* the backup of key k as a list: his own, or without an owner when it shares a record with S (ids known to be his) */
+function BkR(k, S, ok) {
+  const L = Ca(BkG(k), ok);
+  if (L) return L;
+  const U = Ca(BkG(k, 1), ok);
+  return U && U.some(x => x && x.id && S.has(x.id)) ? U : null;
 }
 /* a list that this phone knows came back empty: true when the cloud still lists the key (a partial answer) */
 async function BrEm(L) {

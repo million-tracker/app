@@ -250,3 +250,14 @@ A value longer than 2 000 characters is a header `@@ch:N:gen` + N chunks. Until 
 - The trash that could not be read is not replaced: the deleted workout waits in `tb_trp_<uid>`.
 - A likely source of lost chunks, fixed 24.12: the cleanup `os()` removed chunks of a generation this phone did not know — written by the person's other phone. Now the header in the cloud decides, and generations younger than an hour are left alone (not when the store is full).
 - Limit: the first start of this version has no `tb_cp_` copies yet.
+
+# Two accounts on one phone (24.12)
+
+Telegram accounts may share one localStorage. `src/app/core/account.js` (`AcRun`) runs before every other script of the app: `tb_acc` = the Telegram id the `tb_…` keys belong to. Another id opens the app → the keys of the previous one are renamed to `acc_<id>_tb_…`, his own come back. Nothing is deleted, nothing is sent.
+- A new `tb_…` key needs nothing: it is personal by default. A key of the device (language, theme, splash) → `AcD`; a key with the id in its name (`tb_q_<id>_…`, `tb_cp_<id>_…`) → `AcU`.
+- The first start of this version: the owner is known when `tb_pj`, `tb_bk_pt` or the unsent queue name exactly one id; not known → the keys stay, but a backup without an owner is not mixed into the cloud (`BkR`) and the trash without an owner is not shown.
+- `BkG` / `BkS` / `BkR` for every backup `tb_bk_…`; never read `localStorage.tb_bk_…` directly.
+- All or nothing: no room to put the records aside (after the copies `tb_cp_` were dropped) → everything returns to its place and this page works with its own `acc_<id>_tb_…` keys directly (`AcOwn` redirects `tb_…` in `Storage.prototype`).
+- A backup with an unknown owner that is about to be replaced is kept as `acc_0_tb_bk_<key>` (nobody sees it; for a manual recovery).
+- The app left open while the other account opened it: `AcOwn` at once (`storage`, `pagehide`, `visibilitychange`), so nothing is written under the other one's keys, and a reload when it is shown again. Limits: `acc_…` keys are never cleaned; on the first start everything goes to the account that used the old version last.
+- No Telegram id (a browser) → nothing is moved. Test: `tools/e2e/specs/two-accounts.spec.js`.
