@@ -128,8 +128,8 @@ function SyD(t, x, z) {
   };
   return c(x) !== c(z);
 }
-/* b = the start, m = this phone, c = the cloud, F = this phone's change was made a moment ago, w = what this phone wrote last (the cloud's record is the same = nobody else touched it) → {v: the joined text, q: the records that lost, f: exercise numbers to move}; null = cannot be joined */
-function SyM(t, b, m, c, F, w) {
+/* b = the start, m = this phone, c = the cloud, F = this phone's change was made a moment ago, P = {w, at} what this phone wrote last: the cloud's record is the same = nobody else touched it, ours is the same = not touched here since → {v: the joined text, q: the records that lost, f: exercise numbers to move}; null = cannot be joined */
+function SyM(t, b, m, c, F, P0) {
   if (!b || !c) return null;
   if (t === "ex") return SyE(b, zt(m, null), zt(c, null));
   const M = SyL(t, m),
@@ -139,6 +139,7 @@ function SyM(t, b, m, c, F, w) {
     cm = new Map(C),
     own = (O, k) => !!O && Object.prototype.hasOwnProperty.call(O, k),
     has = k => own(b, k),
+    w = P0 && P0.w,
     q = [],
     R = [];
   for (const [k, x] of C) {
@@ -149,7 +150,11 @@ function SyM(t, b, m, c, F, w) {
     const y = mm.get(k);
     if (SyH(x) === SyH(y) || (has(k) && SyEq(b[k], y))) R.push([k, x]);
     else if ((has(k) && SyEq(b[k], x)) || (own(w, k) && SyEq(w[k], x))) R.push([k, y]);
-    else {
+    else if (own(w, k) && SyEq(w[k], y)) {
+      /* the other device's change is the later one; written within the same seconds = it did not see ours, the losing text is kept */
+      R.push([k, x]);
+      Date.now() - P0.at < 5e3 && SyD(t, x, y) && q.push([k, y]);
+    } else {
       R.push([k, F ? y : x]);
       SyD(t, x, y) && q.push([k, F ? x : y]);
     }
@@ -315,10 +320,17 @@ function SyMem(t, v, m0, f) {
     else if (t === "cwell") WL && SyR(WL, v);
     else if (t === "mwell") MWL && SyR(MWL, v);
     else if (t === "foods") {
-      Array.isArray(o.foods) && SyR(o.foods, v);
-      /* the open list of products points to the places in o.foods */
-      const e = w("#fres");
-      e && (e.innerHTML = ws(o._fq || ""));
+      if (!Array.isArray(o.foods)) return;
+      /* the open sheet points to places in o.foods: the list on it and the product already chosen (o._fsrc) */
+      const s = String(o._fsrc || ""),
+        n = s[0] === "c" && o.foods[+s.slice(1)],
+        e = w("#fres");
+      SyR(o.foods, v);
+      if (n) {
+        const i = o.foods.findIndex(x => String(x[0]).toLowerCase() === String(n[0]).toLowerCase());
+        o._fsrc = i < 0 ? null : "c" + i;
+      }
+      e && e.querySelector('[data-x^="c"]') && (e.innerHTML = ws(o._fq || ""));
     }
   } catch (e) {
     ErB(e);
@@ -393,7 +405,7 @@ function SyPre(t) {
 function SyGo(t, c, F, b) {
   if (!SyK.test(t) || !(t in Wn)) return 0;
   const m0 = String(Wn[t]),
-    r = SyM(t, b || SyB(t), m0, c, F, (SyPv(t) || {}).w);
+    r = SyM(t, b || SyB(t), m0, c, F, SyPv(t));
   if (!r) return 0;
   r.q.length && CqLq(t, JSON.stringify(r.q));
   SyKeep(t, r.v, c);
@@ -464,11 +476,17 @@ async function SyRf() {
     }
     Ce[t] = c.n;
     Ie[t] = c.g;
-    /* the list of exercises only grows: a shorter one was written over ours */
-    const l = t === "ex" ? zt(c.v, []).length : 0,
-      m = t === "ex" ? zt(W[t], []) : [],
-      b = l < m.length ? m.slice(0, l) : null;
-    if (b || SyPv(t)) {
+    /* the list of exercises only grows: a shorter one was written over ours. The start is then the one before our write, or what both lists begin with */
+    const P = SyPv(t),
+      L1 = t === "ex" ? zt(c.v, []) : [],
+      m = t === "ex" ? zt(W[t], []) : [];
+    let b = null;
+    if (L1.length < m.length && !(P && Array.isArray(P.b) && P.b.length <= L1.length)) {
+      let i = 0;
+      while (i < L1.length && L1[i] === m[i]) i++;
+      b = m.slice(0, i);
+    }
+    if (b || P) {
       t in Wn || (Wn[t] = W[t]);
       const G = SyGo(t, c.v, 0, b);
       G === 2 && CqW(t);

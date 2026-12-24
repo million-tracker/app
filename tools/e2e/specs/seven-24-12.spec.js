@@ -223,8 +223,8 @@ test('1. a plan deleted on the other device does not come back because the app m
   await ls(p, { 'cs:plans': J([plan('p1', 'A')]), OFF: null }); await online(p);
   await expect.poll(() => names(p), { timeout: 15000 }).toEqual(['A']); await expect.poll(() => cnames(p)).toEqual(['A']);
 });
-for (const gap of [0, 150, 300]) test(`1. two phones, a slow network, both add a plan with a new exercise ${gap} ms apart: both plans stay, each with its own exercise`, async ({ phone }) => {
-  const M = new Map([['ok16', '1'], ['tos1', '1'], ['ex', '["Жим лежачи","Присід"]'], ['plans', J([plan('p1', 'A')])]]);
+const pair = async (phone, foods) => {
+  const M = new Map([...(foods ? [['foods', foods]] : []), ['ok16', '1'], ['tos1', '1'], ['ex', '["Жим лежачи","Присід"]'], ['plans', J([plan('p1', 'A')])]]);
   const dev = async () => {
     const p = await phone({ html: NT, ls: { tb_gc3: '1', tb_prec: '1', tb_house: '2999-01-01', tb_exfix2: '1' } });
     await p.exposeFunction('__cl', async (m, k, v) => {
@@ -236,10 +236,39 @@ for (const gap of [0, 150, 300]) test(`1. two phones, a slow network, both add a
     await p.open(); await p.waitForTimeout(6000); return p;
   };
   const [a, b] = await Promise.all([dev(), dev()]);
-  const add = (p, n, e) => p.evaluate(([x, e]) => { const o = window.__o; x.items[0].x = o.ex.push(e) - 1; window.__nt.set('ex', JSON.stringify(o.ex)); o.plans.push(x); window.__nt.set('plans', JSON.stringify(o.plans)); }, [plan(n, n, 3), e]);
-  await Promise.all([add(a, 'PA', 'ВпрА'), b.waitForTimeout(gap).then(() => add(b, 'PB', 'ВпрБ'))]);
-  const want = J([['A', 'Жим лежачи'], ['PA', 'ВпрА'], ['PB', 'ВпрБ']]), mem = p => p.evaluate(() => JSON.stringify(window.__o.plans.map(x => [x.name, window.__o.ex[x.items[0].x]]).sort()));
-  await expect.poll(() => { const e = JSON.parse(M.get('ex')); return J(JSON.parse(M.get('plans')).map(x => [x.name, e[x.items[0].x]]).sort()); }, { timeout: 25000 }).toBe(want);
-  await expect.poll(() => mem(a), { timeout: 25000 }).toBe(want); await expect.poll(() => mem(b), { timeout: 25000 }).toBe(want);
+  return [M, a, b];
+};
+const exOf = M => { const e = JSON.parse(M.get('ex')); return J(JSON.parse(M.get('plans')).map(x => [x.name, x.items.map(i => e[i.x]).join('+')]).sort()); };
+const exMem = p => p.evaluate(() => JSON.stringify(window.__o.plans.map(x => [x.name, x.items.map(i => window.__o.ex[i.x]).join('+')]).sort()));
+for (const [gap, ea] of [[0, ['ВпрА']], [150, ['ВпрА']], [300, ['ВпрА']], [0, ['А1', 'А2', 'А3']], [300, ['А1', 'А2', 'А3']]]) test(`1. two phones, a slow network, both add a plan with new exercises (${ea.length} and 1) ${gap} ms apart: both plans stay, each with its own exercises`, async ({ phone }) => {
+  const [M, a, b] = await pair(phone);
+  const add = (p, n, E) => p.evaluate(([x, E]) => { const o = window.__o; x.items = E.map(e => ({ x: o.ex.push(e) - 1, s: [[40, 10]] })); window.__nt.set('ex', JSON.stringify(o.ex)); o.plans.push(x); window.__nt.set('plans', JSON.stringify(o.plans)); }, [plan(n, n, 3), E]);
+  await Promise.all([add(a, 'PA', ea), b.waitForTimeout(gap).then(() => add(b, 'PB', ['ВпрБ']))]);
+  const want = J([['A', 'Жим лежачи'], ['PA', ea.join('+')], ['PB', 'ВпрБ']]);
+  await expect.poll(() => exOf(M), { timeout: 25000 }).toBe(want);
+  await expect.poll(() => exMem(a), { timeout: 25000 }).toBe(want); await expect.poll(() => exMem(b), { timeout: 25000 }).toBe(want);
   expect(await quar(a) + await quar(b)).toBe(''); expect([...a.errs, ...b.errs]).toEqual([]);
+});
+test('1. an older app wrote a shorter list of exercises over ours: ours go after it, the plans keep them', async ({ phone }) => {
+  const p = await start(phone, { 'cs:ex': '["Жим лежачи","Присід","Х","У"]', 'cs:plans': J([plan('p1', 'PX', 1, 2), plan('p2', 'PY', 2, 3)]) });
+  await ls(p, { 'cs:ex': EX3 }); await online(p);
+  const by = J({ PX: 'Х', PY: 'У' }); await expect.poll(() => byName(p).then(r => J([r.mem, r.cloud])), { timeout: 15000 }).toBe(`[${by},${by}]`);
+});
+test('1. in turn: the later change of the other phone stays when this one changes another plan right after', async ({ phone }) => {
+  const [M, a, b] = await pair(phone), N = () => JSON.parse(M.get('plans')).map(x => x.name).sort();
+  const ren = (p, id, n) => p.evaluate(([id, n]) => { const o = window.__o; o.plans.find(x => x.id === id).name = n; window.__nt.set('plans', JSON.stringify(o.plans)); }, [id, n]);
+  await a.evaluate(x => { window.__o.plans.push(x); window.__nt.set('plans', JSON.stringify(window.__o.plans)); }, plan('p2', 'B', 2)); await ren(a, 'p1', 'A-1');
+  await a.waitForTimeout(6500); await online(b); await expect.poll(() => names(b)).toEqual(['A-1', 'B']);
+  await ren(b, 'p1', 'B-later'); await expect.poll(N).toEqual(['B', 'B-later']); await b.close(); await ren(a, 'p2', 'B2');
+  await expect.poll(N, { timeout: 10000 }).toEqual(['B-later', 'B2']); await a.waitForTimeout(5000); expect(N()).toEqual(['B-later', 'B2']);
+  await expect.poll(() => names(a)).toEqual(['B-later', 'B2']); expect(await quar(a)).toBe('');
+});
+test('1. the product chosen on the open sheet stays the same when the list of the other phone comes', async ({ phone }) => {
+  const f = (n, k) => [n, k, 10, 5, 3, 0, 0], p = await start(phone, { 'cs:foods': J([f('Йогурт мій', 61), f('Сир мій', 222)]) });
+  await p.act('tab', 'food'); await p.waitForTimeout(300); if (!(await p.locator('#view [data-a=fadd][data-x="99"]').count())) { await p.act('mpcreate'); await p.waitForTimeout(500); } await p.act('fadd', '99'); await p.waitForTimeout(400); await p.locator('#fn').fill('Сир мій', { force: true, timeout: 8000 }); await p.waitForTimeout(400);
+  const src = await p.evaluate(() => window.__o._fsrc); expect(src).toBe('c1');
+  await ls(p, { 'cs:foods': J([f('Чужий', 999), f('Йогурт мій', 61), f('Сир мій', 222)]) }); await online(p);
+  await expect.poll(() => p.evaluate(() => window.__o._fsrc)).toBe('c2');
+  await p.act('fsave', '99'); await expect.poll(() => p.evaluate(() => Object.fromEntries(window.__o.foods.map(x => [x[0], x[1]])))).toEqual({ 'Чужий': 999, 'Йогурт мій': 61, 'Сир мій': 222 });
+  expect(await p.evaluate(() => window.__o.foods.length)).toBe(3); expect(p.errs).toEqual([]);
 });
