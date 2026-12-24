@@ -3,7 +3,7 @@
 const { test, expect, URL0 } = require('../fixtures');
 const fs = require('fs'), path = require('path');
 const HTML = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
-const NT = HTML.replace('const DvD=', () => 'window.__nt=nt;window.__o=o;window.__os=os;window.__xe=xe;const DvD=');
+const NT = HTML.replace('const DvL=', () => 'window.__nt=nt;window.__o=o;window.__os=os;window.__xe=xe;const DvL=');
 const J = JSON.stringify, DAY = 864e5, EX = { 'cs:ex': '["Жим лежачи"]' }, SHOTS = process.env.SHOTS;
 const iso = d => new Date(Date.now() + d * DAY).toISOString().slice(0, 10);
 const gen = min => (Date.now() - min * 6e4).toString(36).slice(-6) + 'zz';
@@ -147,10 +147,10 @@ test('4. a plan deleted here and not sent yet does not come back as a lost one',
 test('3. a client changed on two devices: the quarantine has no access token, the export masks the ones kept before; a client\'s wellbeing answers are kept', async ({ phone }) => {
   const cl = w => J([{ id: 'c1', n: 'Оля', w, sh: 'TOKSECRET123', shl: 1 }]);
   const was = [{ k: 'cl', w: 'n', at: Date.now(), h: 'q1', d: { n: '', sh: 'TOKSECRET456' } }, { k: 'cl', w: 'unsent', at: Date.now(), h: 'q2', d: { key: 'cl', v: cl('X').replace('123', '789') } }];
-  const p = await start(phone, { 'cs:cl': cl('OLD'), 'cs:cwell': '{"c1":["OLD"]}', 'cs:quar': J(was), tb_prec: '1' }, { coach: true }); await p.waitForTimeout(1500);
+  const p = await start(phone, { 'cs:cl': cl('OLD'), 'cs:cwell': '{"c1":[{"d":"2026-12-01","a":["OLD"]}]}', 'cs:quar': J(was), tb_prec: '1' }, { coach: true }); await p.waitForTimeout(1500);
   let body = ''; p.on('request', r => { if (r.url().endsWith('/api/export')) body = r.postData() || ''; });
-  await p.evaluate(() => window.__nt.get(['cl', 'cwell'])); await ls(p, { 'cs:cl': cl('THEIRS'), 'cs:cwell': '{"c1":["THEIRS_W"]}', OFF: '1' });
-  await p.evaluate(v => { window.__nt.set('cl', v); window.__nt.set('cwell', '{"c1":["MINE"]}'); }, cl('MINE')); await p.waitForTimeout(300); await ls(p, { OFF: null });
+  await p.evaluate(() => window.__nt.get(['cl', 'cwell'])); await ls(p, { 'cs:cl': cl('THEIRS'), 'cs:cwell': '{"c1":[{"d":"2026-12-01","a":["THEIRS_W"]}]}', OFF: '1' });
+  await p.evaluate(v => { window.__nt.set('cl', v); window.__nt.set('cwell', '{"c1":[{"d":"2026-12-01","a":["MINE"]}]}'); }, cl('MINE')); await p.waitForTimeout(300); await ls(p, { OFF: null });
   await expect.poll(async () => { const q = await quar(p); return /THEIRS\\?"/.test(q) && q.includes('THEIRS_W'); }, { timeout: 20000 }).toBe(true);
   expect(await quar(p)).not.toContain('TOKSECRET123'); expect(await cloud(p, 'cl')).toContain('TOKSECRET123');
   await p.act('dexp'); await expect.poll(() => body, { timeout: 15000 }).toContain('THEIRS_W');

@@ -3,7 +3,7 @@
 const { test, expect, URL0 } = require('../fixtures');
 const fs = require('fs'), path = require('path');
 const HTML = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
-const NT = HTML.replace('const DvD=', () => 'window.__nt=nt;window.__o=o;window.__wi=wi;const DvD=').replace('setTimeout(d,4e3*l)', 'setTimeout(d,20)').replace('setTimeout(s,700*(n+1))', 'setTimeout(s,10)');
+const NT = HTML.replace('const DvL=', () => 'window.__nt=nt;window.__o=o;window.__wi=wi;const DvL=').replace('setTimeout(d,4e3*l)', 'setTimeout(d,20)').replace('setTimeout(s,700*(n+1))', 'setTimeout(s,10)');
 const J = JSON.stringify, DAY = 864e5;
 // localStorage.OFF = writes refused; localStorage.HIDE = keys whose value comes empty although the cloud has them; localStorage.NOKEYS = the list of keys does not come
 const rig = p => p.addInitScript(() => {

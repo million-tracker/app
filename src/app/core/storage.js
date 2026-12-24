@@ -124,10 +124,13 @@ function ss(t, e) {
     for (;;) {
       s.nw = 0;
       CqSn(t, i);
-      const p = await as(t, i, r, s);
+      /* a removal of this key is still on its way: the write goes after it */
+      RmQ[t] && (await RmQ[t]);
+      /* the cloud did not answer before this write (SyPre): it is asked again first */
+      const p = s.dead || SyNo.delete(t) ? !1 : await as(t, i, r, s);
       if (s.dead) {
+        RmK(t);
         if (p) {
-          se.removeItem(t, () => {});
           for (let d = 0; d < (Ce[t] || 0); d++) se.removeItem(xn(t, Ie[t] || "", d), () => {});
           ((Ce[t] = 0), (Ie[t] = ""));
         }
@@ -151,7 +154,9 @@ function ss(t, e) {
         break;
       }
       /* a change made a moment ago wins, as with a good connection: not tried yet, or the other text was met within 5 s of it. The other device's text goes to the quarantine. A change that waited for the network yields (CqL) */
-      if (q === 0 && !/^pk(_|$)/.test(t) && (s.nw || s.next != null || s.ct - s.at < 5e3)) {
+      if (q === 0 && SyK.test(t) && t in Wn && t in SyTx)
+        (s.nw || s.next != null || s.ct - s.at < 5e3) && CqF.add(t); /* both lists are joined by CqL */
+      else if (q === 0 && !/^pk(_|$)/.test(t) && (s.nw || s.next != null || s.ct - s.at < 5e3)) {
         CqLdf(t, s.o, s.next != null ? s.next : i);
         CqSn(t, s.o);
         s.ct = 0;
@@ -171,7 +176,8 @@ function ss(t, e) {
   })());
 }
 const _a = t => {
-    (xe[t] && ((xe[t].next = null), (xe[t].dead = 1)), se.removeItem(t, () => {}));
+    /* a running write removes the key itself when it ends */
+    xe[t] ? ((xe[t].next = null), (xe[t].dead = 1)) : RmK(t);
     const e = Ce[t] || 0;
     for (let n = 0; n < e; n++) se.removeItem(xn(t, Ie[t] || "", n), () => {});
     ((Ce[t] = 0), (Ie[t] = ""), CpD(t));
@@ -273,7 +279,7 @@ function zs0(J) {
     } catch {}
   }
 }
-const xo = () => Object.keys(xe).length;
+const xo = () => Object.keys(xe).length + Object.keys(SyQ).length;
 async function DxC() {
   const D = {};
   if (se && se.getKeys) {
@@ -300,10 +306,30 @@ async function DxC() {
     } catch {}
     O[k] = v;
   }
+  /* plans not sent to the cloud yet: the file has what the person sees (24.12, owner's list of 7, item 5); another device's newer list goes next to it */
+  if (se && (xe.plans || CqH("plans"))) {
+    const m = zt(localStorage.getItem("tb_bk_pt"), null),
+      C0 = D.plans || "",
+      mine = "plans" in Wn ? String(Wn.plans) : BkG("plans"),
+      ok = "plans" in Wn || (m && m.u === PjU() && PlH(mine) === m.n);
+    if (ok && mine && mine !== C0) {
+      O.plans = zt(mine, []);
+      C0 && PlH(C0) !== PlC && !(m && [].concat(m.h).includes(PlH(C0))) && (O.plans_cloud = zt(C0, C0));
+    }
+  }
+  const U = se ? [...new Set([...CqK(), ...Object.keys(xe).filter(k => !/^pk/.test(k)), ...(CqH("plans") ? ["plans"] : [])])].sort() : [];
   Array.isArray(O.cl) && (O.cl = O.cl.map(c => (c && typeof c == "object" && c.sh ? { ...c, sh: "•" } : c)));
   /* access tokens inside the quarantined records too, whole or as text */
   O.quar && (O.quar = zt(JSON.stringify(O.quar).replace(/(\\*"sh\\*":\s*\\*")[^"\\]+/g, "$1•"), []));
-  return { app: "Million", v: Hi, at: new Date().toISOString(), lang: Q, coach: !!(typeof Se == "function" && Se()), data: O };
+  return {
+    app: "Million",
+    v: Hi,
+    at: new Date().toISOString(),
+    lang: Q,
+    coach: !!(typeof Se == "function" && Se()),
+    ...(U.length ? { unsent: U } : {}),
+    data: O,
+  };
 }
 /* lost plans from the chunks of older generations. No answer of the cloud → throws «cloud-read» and is not marked as done (24.12): the next start tries again */
 async function Us(t) {

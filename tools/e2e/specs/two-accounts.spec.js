@@ -3,7 +3,7 @@
 const { test, expect, URL0 } = require('../fixtures');
 const fs = require('fs'), path = require('path');
 const HTML = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
-const NT = HTML.replace('const DvD=', () => 'window.__nt=nt;window.__o=o;window.__L=()=>LbL();const DvD=');
+const NT = HTML.replace('const DvL=', () => 'window.__nt=nt;window.__o=o;window.__L=()=>LbL();const DvL=');
 const J = JSON.stringify, day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), now = Date.now();
 // __acc = B: another id and another CloudStorage (csB:), the same localStorage
 const accounts = p => p.addInitScript(() => {

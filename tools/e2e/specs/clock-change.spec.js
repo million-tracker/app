@@ -2,7 +2,7 @@
 const { test, expect } = require('../fixtures');
 const fs = require('fs'), path = require('path');
 const HTML = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
-const NT = HTML.replace('const DvD=', () => 'window.__f={get TipL(){return TipL},get RemS(){return RemS},get K(){return K},get gy(){return gy},get o(){return o}};const DvD=');
+const NT = HTML.replace('const DvL=', () => 'window.__f={get TipL(){return TipL},get RemS(){return RemS},get K(){return K},get gy(){return gy},get o(){return o}};const DvL=');
 const J = JSON.stringify, pl = (id, date) => ({ id, date, name: id, items: [{ x: 0, s: [[40, 10]] }] });
 const kyiv = t => new Date(t * 1000).toLocaleString('sv-SE', { timeZone: 'Europe/Kyiv' });
 test.use({ timezoneId: 'Europe/Kyiv' });

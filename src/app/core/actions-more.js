@@ -201,7 +201,9 @@ Object.assign(G, {
       try {
         await _t("/api/export", { d, l: Q });
         k("ok");
-        tt(a("Файл отправлен в чат с ботом"));
+        tt(
+          a("Файл отправлен в чат с ботом") + (D.unsent ? ". " + a("Последние изменения ещё не в облаке Telegram, в файл они вошли.") : ""),
+        );
       } catch (e) {
         const m = String(e && e.message);
         k("warn");

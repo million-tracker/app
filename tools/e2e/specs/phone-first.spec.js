@@ -5,7 +5,7 @@ const { test, expect, URL0 } = require('../fixtures');
 const H = require('../helpers');
 const fs = require('fs'), path = require('path');
 const HTML = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
-const NT = HTML.replace('const DvD=', () => 'window.__nt=nt;const DvD='); // the storage itself, for keys without a short UI path
+const NT = HTML.replace('const DvL=', () => 'window.__nt=nt;const DvL='); // the storage itself, for keys without a short UI path
 const SHOTS = process.env.SHOTS;
 const SAVED = { uk: 'Збережено на телефоні. У хмару Telegram надішлемо трохи пізніше.', ru: 'Сохранено на телефоне. В облако Telegram отправим чуть позже.', en: 'Saved on this phone. It will go to Telegram cloud a bit later.' };
 // CloudStorage without network: every write and removal is refused while window.__off
@@ -175,8 +175,8 @@ test('the answer to an older deletion does not clear the copy of a newer one', a
   await p.open(); await p.waitForTimeout(1500);
   await p.evaluate(async () => {
     const cs = Telegram.WebApp.CloudStorage, rm = cs.removeItem.bind(cs); let i = 0;
-    cs.removeItem = (k, cb) => { if (k !== 'cfx') return rm(k, cb); const n = ++i; if (n <= 2) { rm(k); setTimeout(() => cb && cb(null, true), 600); } else setTimeout(() => cb && cb('NETWORK', false), 5); };
-    const n = window.__nt; n.del('cfx'); await new Promise(r => setTimeout(r, 50)); n.set('cfx', '{"a":2}'); await new Promise(r => setTimeout(r, 100)); n.del('cfx');
+    cs.removeItem = (k, cb) => { if (k !== 'cfx') return rm(k, cb); const n = ++i; if (n <= 1) { rm(k); setTimeout(() => cb && cb(null, true), 600); } else setTimeout(() => cb && cb('NETWORK', false), 5); };
+    const n = window.__nt; n.del('cfx'); await new Promise(r => setTimeout(r, 50)); n.set('cfx', '{"a":2}'); /* waits for the removal */ await new Promise(r => setTimeout(r, 800)); n.del('cfx');
   });
   await p.waitForTimeout(1500);
   expect(await cloud(p, 'cfx')).toBe('{"a":2}'); expect(await waiting(p)).toContain('cfx');

@@ -64,7 +64,7 @@ function yp() {
     "</span></button>"
   );
 }
-const Hi = "24.12 · 16:27";
+const Hi = "24.12 · 19:35";
 function wp() {
   return (
     '<button class="bwrow" data-a="fbopen"><span class="bi">' +

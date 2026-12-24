@@ -2,7 +2,7 @@
 const { test, expect, URL0 } = require('../fixtures');
 const fs = require('fs'), path = require('path');
 const HTML = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
-const NT = HTML.replace('const DvD=', () => 'window.__nt=nt;window.__o=o;window.__L=()=>LbL();window.__M=()=>Os();window.__x={os,Mi,up};const DvD=');
+const NT = HTML.replace('const DvL=', () => 'window.__nt=nt;window.__o=o;window.__L=()=>LbL();window.__M=()=>Os();window.__x={os,Mi,up};const DvL=');
 const J = JSON.stringify, day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const chunked = (key, v, miss = -1, g = 'gen1') => { const n = Math.ceil(v.length / 2000), o = { ['cs:' + key]: '@@ch:' + n + ':' + g }; for (let i = 0; i < n; i++) i === miss || (o['cs:' + key + '__' + g + '_' + i] = v.slice(i * 2000, (i + 1) * 2000)); return o; };
 const cloud = (p, k) => p.evaluate(k => { const v = localStorage.getItem('cs:' + k) || '', m = /^@@ch:(\d+):(.*)$/.exec(v); let s = v; if (m) { s = ''; for (let i = 0; i < +m[1]; i++) s += localStorage.getItem('cs:' + k + '__' + m[2] + '_' + i) || ''; } try { return JSON.parse(s); } catch { return 'broken'; } }, k);

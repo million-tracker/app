@@ -1226,7 +1226,7 @@ const G = {
     const t = o.pe.who,
       PD = o.plans.find(e => e.id === o.pe.id);
     PD && !PD.who && RdAdd(PD);
-    ((o.plans = o.plans.filter(e => e.id !== o.pe.id)), jt(), (o.pe = null), Fs(), W(), A(), t && jo(t));
+    (PlX(o.pe.id), jt(), (o.pe = null), Fs(), W(), A(), t && jo(t));
     PD && PD.who && (LkA(PD).length ? PDel(PD) : /* its first send is still on its way */ JPdel([PD]));
   },
   kcvsw() {
@@ -1252,7 +1252,7 @@ const G = {
       return;
     }
     e.who || RdAdd(e);
-    ((o.plans = o.plans.filter(n => n.id !== t)), jt(), k("light"), G.psave());
+    (PlX(t), jt(), k("light"), G.psave());
   },
   pswap(t) {
     const e = o.plans.find(n => n.id === t);
@@ -1345,7 +1345,7 @@ const G = {
     const d = Object.fromEntries(i.items.filter(u => u.c).map(u => [u.x, u.c]));
     (Object.keys(d).length && (p.pc = d),
       o.bw && ((p.bw = o.bw), (p.met = o.met)),
-      (o.plans = o.plans.filter(u => u.id !== i.id)),
+      PlX(i.id),
       jt(),
       o.hist.push(p),
       o.hist.sort((u, h) => h.s - u.s),
@@ -2223,7 +2223,7 @@ const G = {
       A();
       return;
     }
-    (t.pid && ((o.plans = o.plans.filter(s => s.id !== t.pid)), jt()), t.pa && ((t.pt = (t.pt || 0) + (Date.now() - t.pa)), delete t.pa));
+    (t.pid && (PlX(t.pid), jt()), t.pa && ((t.pt = (t.pt || 0) + (Date.now() - t.pa)), delete t.pa));
     const e = { id: t.id, s: t.s, e: Date.now() - (t.pt || 0), sets: t.sets },
       n = Object.fromEntries(Object.entries(t.notes || {}).filter(([, s]) => s));
     (Object.keys(n).length && (e.notes = n),

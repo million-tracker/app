@@ -3,8 +3,7 @@
    A record that can be repaired without guessing is repaired in place; anything else is MOVED to the quarantine tb_quar
    (localStorage + CloudStorage key "quar", 30 days, part of «Вивантажити мої дані»), never dropped silently.
    Correct records are never touched. What was repaired goes to the phone error report (/api/err) as counters only: entity.field.action=N. */
-const DvD = /^\d{4}-\d{1,2}-\d{1,2}$/,
-  DvL = {},
+const DvL = {},
   DvQD = 30 * 864e5;
 let DvT = 0,
   DvQ = null,
@@ -55,12 +54,13 @@ function DvQL(c) {
     try {
       L = JSON.parse(localStorage.getItem("tb_quar") || "null");
     } catch {}
-    DvQ = Array.isArray(L) ? L : [];
+    /* a damaged entry (null, a string) must not stop the start (24.12) */
+    DvQ = (Array.isArray(L) ? L : []).filter(DvO);
   }
-  let w = 0;
+  let w = DvQ.reduce((n, x) => n + DvQK(x), 0);
   if (c) {
     const C = zt(c, null);
-    if (Array.isArray(C)) for (const x of C) DvO(x) && x.h && !DvQ.some(y => y.h === x.h) && (DvQ.push(x), (w = 1));
+    if (Array.isArray(C)) for (const x of C) DvO(x) && (DvQK(x) && (w = 1), x.h) && !DvQ.some(y => y.h === x.h) && (DvQ.push(x), (w = 1));
   }
   const t = Date.now(),
     n = DvQ.length;
@@ -80,8 +80,26 @@ function DvQS() {
     } catch {}
   }, 800);
 }
+/* a client's access token (and its mark) is never kept in the quarantine: in a record, in a list, in a text with a hole (24.12, one place for every way in) */
+function DvSh(d) {
+  if (typeof d == "string")
+    return d.replace(/(\\*)"shl?\1":\s*(?:\1"(?:[^"\\]|\\(?!"))*(?:\1"|$)|[\w.-]*)\s*,?/g, "").replace(/,(\s*[}\]])/g, "$1");
+  if (Array.isArray(d)) return d.map(DvSh);
+  if (!DvO(d)) return d;
+  const r = {};
+  for (const k in d) k === "sh" || k === "shl" || (r[k] = DvSh(d[k]));
+  return r;
+}
+/* an entry kept before: → 1 = the token was taken out */
+function DvQK(x) {
+  if (x.k !== "cl" || !/\\*"shl?\\*":/.test(JSON.stringify(x.d ?? null))) return 0;
+  x.d = DvSh(x.d);
+  x.h = DvH("cl|" + JSON.stringify(x.d));
+  return 1;
+}
 /* k = entity, w = field that is wrong, d = the record as it was */
 function DvQA(k, w, d) {
+  k === "cl" && (d = DvSh(d));
   const L = DvQL(),
     j = JSON.stringify(d === void 0 ? null : d),
     h = DvH(k + "|" + j);
@@ -96,12 +114,13 @@ const DvQn = () => {
     return 0;
   }
 };
-/* a date: "YYYY-MM-DD" stays; an ISO date-time or a millisecond time becomes its day; anything else = null */
+/* a date: "YYYY-MM-DD" stays; "YYYY-M-D" gets its zeros; an ISO date-time or a millisecond time becomes its day; anything else, also a day no calendar has (31 February), = null */
 function DvDt(v) {
   if (typeof v == "string") {
-    if (DvD.test(v)) return v;
-    if (/^\d{4}-\d{2}-\d{2}T/.test(v)) return v.slice(0, 10);
-    return null;
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v) || /^(\d{4})-(\d{2})-(\d{2})T/.exec(v);
+    if (!m || +m[1] < 1900) return null;
+    const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3]));
+    return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3] ? d.toISOString().slice(0, 10) : null;
   }
   if (typeof v == "number" && v > 1e12 && v < 4e12) return q(new Date(v));
   return null;
@@ -120,6 +139,27 @@ function DvNum(a, w) {
   c && DvN(w);
   return c;
 }
+/* two different plans with one id (24.12): the one that was sent / has a link keeps it (reports, links and the running workout point to it), else the first; the other gets an id made of its own content, the same on every device */
+function DvPd(s, p, S) {
+  const L = x => !!(x.sent || x.sid || x.wsid || x.cpid || x.pg || x.pgk),
+    x = !L(s) && L(p) ? s : p,
+    y = x === s ? p : s,
+    id = p.id;
+  let n = "p" + DvH(id + "|" + JSON.stringify(x));
+  while (S.has(n)) n += "x";
+  /* one workout of a server program belongs to one plan */
+  for (const f of ["pg", "pgk"])
+    DvO(x[f]) && DvO(y[f]) && x[f].i === y[f].i && x[f].w === y[f].w && (DvQA("plans." + f, "dup", { pid: n, v: x[f] }), delete x[f]);
+  x.id = n;
+  S.set(n, x);
+  S.set(id, y);
+  DvN1("plans.id.dup");
+}
+/* delete ONE plan by its id */
+function PlX(id) {
+  const i = o.plans.findIndex(p => p && p.id === id);
+  i >= 0 && (o.plans = o.plans.filter((p, j) => j !== i));
+}
 /* plans (o.plans, key "plans"): in place; returns the number of changes */
 function DvPl(L) {
   if (!Array.isArray(L)) return 0;
@@ -133,7 +173,7 @@ function DvPl(L) {
       if (typeof p.id == "number") ((p.id = String(p.id)), DvN("plans.id.fix"), c++);
       else if (typeof p.id != "string" || !p.id)
         ((p.id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), DvN("plans.id.fix"), c++);
-      if (typeof p.date != "string" || !DvD.test(p.date)) {
+      if (typeof p.date != "string" || DvDt(p.date) !== p.date) {
         const d = DvDt(p.date) || DvDn(p.done);
         d ? ((p.date = d), DvN("plans.date.fix"), c++) : (b = "date");
       }
@@ -170,7 +210,7 @@ function DvPl(L) {
         ) {
           DvO(p.pg) && DvNs(p.pg.v) && ((p.pg.v = +p.pg.v), DvN("plans.pg.fix"), c++);
           /* 22.12: a broken agreed date alone does not cost the link, JPr fills it in again */
-          DvO(p.pg) && p.pg.d != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(p.pg.d)) && (delete p.pg.d, DvN("plans.pg.fix"), c++);
+          DvO(p.pg) && p.pg.d != null && DvDt(p.pg.d) !== p.pg.d && (delete p.pg.d, DvN("plans.pg.fix"), c++);
           JPok(p.pg) || (DvQA("plans.pg", "pg", { pid: p.id, v: p.pg }), delete p.pg, c++);
         }
         /* 20.12 step 3 part 3: link of a client copy to the server program (JKok); numeric strings → numbers; any other wrong shape or a plan with who → field to the quarantine (the old way goes on) */ if (
@@ -181,7 +221,8 @@ function DvPl(L) {
         }
         const s = S.get(p.id);
         if (s) {
-          JSON.stringify(s) === JSON.stringify(p) ? (b = "dup") : DvN1("plans.id.dup");
+          if (JSON.stringify(s) === JSON.stringify(p)) b = "dup";
+          else (DvPd(s, p, S), c++);
         } else S.set(p.id, p);
       }
     }
@@ -225,7 +266,7 @@ function DvR(u, k) {
   if (!Array.isArray(u.e)) return Q("e");
   typeof u.c == "number" && ((u.c = String(u.c)), DvN("reps.c.fix"), c++);
   if (typeof u.c != "string" || !u.c.trim()) return Q("c");
-  if (typeof u.d != "string" || !DvD.test(u.d)) {
+  if (typeof u.d != "string" || DvDt(u.d) !== u.d) {
     const d = DvDt(u.d) || DvDt(+u.at || u.at);
     if (!d) return Q("d");
     ((u.d = d), DvN("reps.d.fix"), c++);
@@ -368,12 +409,14 @@ function DvMr(L, k) {
   let c = 0;
   for (let i = 0; i < L.length; i++) {
     const r = L[i];
-    if (!Array.isArray(r) || typeof r[0] != "string" || !DvD.test(r[0].slice(0, 10))) {
+    const d = Array.isArray(r) && typeof r[0] == "string" ? DvDt(r[0]) || DvDt(r[0].slice(0, 10)) : null;
+    if (!d) {
       DvQA(k, "row", r);
       L.splice(i--, 1);
       c++;
       continue;
     }
+    d !== r[0].slice(0, 10) && ((r[0] = d), c++);
     for (let j = 1; j < r.length; j++) DvNs(r[j]) && ((r[j] = +r[j]), c++);
   }
   return c;

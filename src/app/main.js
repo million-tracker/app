@@ -23,6 +23,7 @@
       /* @include app/core/format.js */
       /* @include app/core/load-save.js */
       /* @include app/core/phone-first.js */
+      /* @include app/core/merge.js */
       /* @include app/core/data-check.js */
       /* @include app/core/broken.js */
       /* @include app/home/home.js */

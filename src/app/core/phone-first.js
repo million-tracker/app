@@ -49,7 +49,14 @@ function CqS(t, v) {
   CqT.add(t);
   CqV[t] = (CqV[t] || 0) + 1;
   v = v == null ? null : String(v);
-  const j = JSON.stringify({ at: Date.now(), h: e ? e.h : [t in CqB ? CqB[t] : "?"], n: PlH(v), v });
+  /* b = the records the cloud held before the first unfinished write (merge.js) */
+  const j = JSON.stringify({
+    at: Date.now(),
+    h: e ? e.h : [t in CqB ? CqB[t] : "?"],
+    n: PlH(v),
+    v,
+    b: (e ? e.b : SyS(t, SyTx[t])) || void 0,
+  });
   try {
     localStorage.setItem(CqPf() + t, j);
   } catch {
@@ -63,25 +70,42 @@ function CqS(t, v) {
   }
 }
 function CqC(t) {
-  CqT.has(t) && (CqT.delete(t), (CqB[t] = PlH(t in Wn ? Wn[t] : "")), CqD(t));
+  CqT.has(t) && (CqT.delete(t), (CqB[t] = PlH(t in Wn ? Wn[t] : "")), SyK.test(t) && (SyTx[t] = t in Wn ? String(Wn[t]) : ""), CqD(t));
 }
 function CqRm(t) {
-  return (xe[t] ? xe[t].wait : Promise.resolve()).then(() =>
-    t in Wn
-      ? !1
-      : new Promise(r => {
-          const T = setTimeout(() => r(!1), 12e3);
-          try {
-            /* 24.12: «no error» with false is not a success: the record would be back after a restart. A key that is not in the cloud any more is */
-            se.removeItem(t, (x, ok) => {
-              clearTimeout(T);
-              x || ok !== !1 ? r(!x) : BrKeys().then(K => r(!!K && K.length > 0 && !K.includes(t)));
-            });
-          } catch {
-            (clearTimeout(T), r(!1));
-          }
-        }),
-  );
+  return (xe[t] ? xe[t].wait : Promise.resolve()).then(() => (t in Wn ? !1 : RmK(t)));
+}
+/* the only place that removes a key itself (its chunks have names of their own). One removal of a key at a time, and the next write of that key waits for its answer (ss):
+   Telegram sends every call apart, a removal that came later than the write took the new record away (24.12, owner's list of 7, item 2). No answer for 12 s → the write goes on;
+   an answer after that → the record is sent once more */
+const RmQ = {};
+function RmK(t) {
+  if (RmQ[t]) return RmQ[t];
+  let late = 0;
+  const p = new Promise(r => {
+    const T = setTimeout(() => ((late = 1), r(!1)), 12e3),
+      f = v => {
+        clearTimeout(T);
+        r(v);
+        late && RmLt(t);
+      };
+    try {
+      /* 24.12: «no error» with false is not a success: the record would be back after a restart. A key that is not in the cloud any more is */
+      se.removeItem(t, (x, ok) => (x || ok !== !1 ? f(!x) : BrKeys().then(K => f(!!K && K.length > 0 && !K.includes(t)))));
+    } catch {
+      f(!1);
+    }
+  });
+  RmQ[t] = p;
+  return p.finally(() => {
+    RmQ[t] === p && delete RmQ[t];
+  });
+}
+function RmLt(t) {
+  if (/^pk(_|$)/.test(t)) return void (t === "pk" ? la() : De[t.slice(3)] && qe(t.slice(3)));
+  if (!(t in Wn) || he[t]) return;
+  CqS(t, Wn[t]);
+  CqW(t);
 }
 /* called with every value really handed to CloudStorage: only such a value can turn up there later, so only these hashes are kept */
 function CqSn(t, v) {
@@ -175,10 +199,24 @@ function CqO(t, c) {
     e = CqG(t),
     X = CqX[t] || (!c && t in he) /* on the map, but not in its pack: the pack is lost, nobody deleted the record */,
     U = !c && CqE[t]; /* an empty answer without a proof: the phone's value is shown, CqL asks the cloud again before it writes */
-  if (!U || !e) CqB[t] = b;
+  if (!U || !e) {
+    CqB[t] = b;
+    SyK.test(t) && !X && (SyTx[t] = c);
+  }
   if (!e) return CqX[t] ? BrF(t, c) : c;
   if (!U) {
     const u = CqU(e, b, X);
+    if (u === 2 && !X && SyK.test(t) && e.v !== null) {
+      /* changed here and on another device since: both changes stay */
+      const r = SyM(t, e.b, e.v, c, 0);
+      if (r) {
+        r.q.length && CqLq(t, JSON.stringify(r.q));
+        r.f && (SyX = r.f);
+        SyKeep(t, r.v, c);
+        r.v === c ? delete Wn[t] : (clearTimeout(CqTm), (CqTm = setTimeout(() => CqL(1), 500)));
+        return r.v;
+      }
+    }
     if (u !== 1) return (u ? CqLo(t, e, X, c) : CqD(t), CqX[t] ? BrF(t, c) : c);
     e.h = CqN(e.h, b);
     try {
@@ -321,7 +359,7 @@ async function CqPk() {
 function CqGo(t) {
   /* read as «empty» without a proof: the cloud is asked first */
   const E = CqE[t] && (t === "plans" ? CqH(t) : CqT.has(t));
-  if (!E && !CqPq(t)) return CqW(t);
+  if (!E && !CqPq(t)) return SyK.test(t) && t in Wn ? SyPre(t) : CqW(t);
   E && (PlW(t, Promise.resolve(!1)), CqH(t) || zs0());
   CqPq(t) && CqF.add(t);
   ee && ee.add(t);
@@ -374,6 +412,7 @@ async function CqL(F) {
   CqLd();
   let W = [];
   try {
+    await SyRf();
     const L = [],
       O = [],
       E0 = PlH(""),
@@ -431,18 +470,26 @@ async function CqL(F) {
     /* packs were put back on the map: the map is written too */
     CqZ && !PK.no && !ee && ((CqZ = 0), la());
     "plans" in Wn && !xe.plans && CqH("plans") && L.push("plans");
-    for (let i = 0; i < L.length; i += 40) {
-      const P = L.slice(i, i + 40),
+    /* exercises alone and first: the plans hold their numbers */
+    const X0 = L.indexOf("ex");
+    X0 >= 0 && (L.splice(X0, 1), L.unshift("ex"));
+    for (let i = 0; i < L.length; i += X0 >= 0 && !i ? 1 : 40) {
+      const P = L.slice(i, X0 >= 0 && !i ? 1 : i + 40),
         S = {};
       for (const t of P) S[t] = Wn[t];
       const R = await CqRd(P);
-      if (!R) break;
+      if (!R) {
+        L.some(t => SyK.test(t) && CqF.delete(t)) && zs0(!0);
+        break;
+      }
       await CqOk(R);
       for (const t of P) {
         if (xe[t] || S[t] !== Wn[t] || R[t].no === 1) continue;
         R[t].no || delete CqE[t];
         const c = R[t],
-          b = PlH(c.v);
+          b = PlH(c.v),
+          /* changed here a moment ago = the last change */
+          N = SyK.test(t) && CqF.delete(t);
         if (t === "plans") {
           let m = null;
           try {
@@ -451,8 +498,11 @@ async function CqL(F) {
           if (!m || (c.no && !m.h.includes(b))) continue;
           Ce[t] = c.n;
           Ie[t] = c.g;
-          if ((!c.bad && b === m.n) || (!c.bad && !m.h.includes(b))) {
-            b === m.n || CqLdf(t, Wn[t], c.v);
+          const G = !c.bad && !c.no && b !== m.n && !m.h.includes(b) ? SyGo(t, c.v, N) : 0;
+          if (G) G === 2 && CqW(t);
+          else if (!c.bad && N && b !== m.n && !m.h.includes(b)) (CqLdf(t, c.v, Wn[t]), CqSn(t, c.v), CqW(t));
+          else if ((!c.bad && b === m.n) || (!c.bad && !m.h.includes(b))) {
+            b === m.n ? (SyTx[t] = c.v) : (CqLdf(t, Wn[t], c.v), SyTk(t, c.v));
             PlC = b;
             try {
               localStorage.removeItem("tb_bk_pt");
@@ -468,7 +518,20 @@ async function CqL(F) {
         Ie[t] = c.g;
         const u = CqU(e, b, c.bad),
           Q = CqQ[t] && CqQ[t].size;
-        u === 1 || (u === 0 && Q) ? CqW(t) : u === 0 ? CqC(t) : (Q && CqQ[t].clear(), CqT.delete(t), (CqB[t] = b), CqLo(t, e, c.bad, c.v));
+        if (u === 2 && !c.bad && !c.no && !Q) {
+          const G = SyGo(t, c.v, N);
+          G === 2 && CqW(t);
+          if (G) continue;
+          if (N) {
+            (CqLdf(t, c.v, Wn[t]), (CqB[t] = b), CqSn(t, c.v), CqW(t));
+            continue;
+          }
+        }
+        u === 1 || (u === 0 && Q)
+          ? CqW(t)
+          : u === 0
+            ? CqC(t)
+            : (Q && CqQ[t].clear(), CqT.delete(t), (CqB[t] = b), CqLo(t, e, c.bad, c.v), c.bad || SyTk(t, c.v));
       }
     }
   } catch (e) {

@@ -2,7 +2,7 @@
 const { test, expect, URL0 } = require('../fixtures');
 const fs = require('fs'), path = require('path');
 const HTML = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
-const NT = HTML.replace('const DvD=', () => 'window.__nt=nt;window.__o=o;const DvD=');
+const NT = HTML.replace('const DvL=', () => 'window.__nt=nt;window.__o=o;const DvL=');
 const J = JSON.stringify, s = Date.now() - 864e5;
 const LS = { 'cs:ex': J(['Жим']), 'cs:idx': J(['wx']), 'cs:w_wx': J({ id: 'wx', s, e: s + 3e6, sets: [[0, 60, 10, 0, 5]] }), 'cs:fx_2026-12-30': '{"m":{},"x":[1]}' };
 const refuse = p => p.addInitScript(() => { const C = window.Telegram && Telegram.WebApp.CloudStorage; if (!C) return; for (const m of ['removeItem', 'removeItems']) { const f = C[m]; C[m] = (k, cb) => localStorage.getItem('refuse') ? void (cb && setTimeout(() => cb(null, false), 5)) : f(k, cb); } });

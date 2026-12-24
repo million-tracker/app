@@ -439,7 +439,12 @@ function rs(t) {
 }
 async function mp() {
   const t = await nt.get(["ex", "idx", "act", "cfg", "plans", "seen", "ridx", "cl", "cfx", "quar", "cik"]);
-  (DvQL(t.quar), DvGen());
+  for (const f of [() => DvQL(t.quar), DvGen])
+    try {
+      f();
+    } catch (x) {
+      ErB(x); /* the quarantine is for broken records, it never stops the start (24.12) */
+    }
   ((CK = CkP(t.cik, ["m", "w", "l", "a"])), (CKJ = JSON.stringify(CK)));
   ((o.ex = zt(t.ex, [])),
     (o.cfx = (() => {
@@ -568,6 +573,7 @@ async function mp() {
   ),
     (o.reps = l.sort((r, c) => c.at - r.at)));
   DvR.q && ((DvR.q = 0), setTimeout(Gs, 1500));
+  SyX && (SyF(SyX, 1), (SyX = null));
   DvPl(o.plans) && setTimeout(jt, 1500);
   BrEx();
   try {
