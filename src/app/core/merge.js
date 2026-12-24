@@ -17,6 +17,7 @@ const SyK = /^(ex|plans|cl|idx|ridx|labs|clab|meas|cmeas|cwell|mwell|foods)$/,
   } /* numbers of another device's workouts / reports that could not be read yet: they stay in the list */,
   SyC = {},
   SyP = {} /* own confirmed write: {b: the start before it, w: what it wrote (records), at} */,
+  SyHi = {} /* own texts of the last minute [{at, w}], also after a join: the other device may write one of them back with its list */,
   SyTh =
     new Set(); /* plans and workouts of another device with an exercise number this phone does not know yet: the number is the cloud's, it is never moved */
 let SyVt = 0,
@@ -107,7 +108,10 @@ function SyWr(t, v) {
   if (!SyK.test(t)) return;
   if (t in SyTx && SyTx[t] !== v) {
     const b = SyBs(t);
-    b && ((SyP[t] = { b, w: SyS(t, v), at: Date.now() }), SyVf());
+    const w = SyS(t, v),
+      at = Date.now();
+    b && ((SyP[t] = { b, w, at }), SyVf());
+    w && t !== "ex" && (SyHi[t] = [...(SyHi[t] || []).filter(x => at - x.at < 6e4).slice(-19), { at, w }]);
   }
   SyTx[t] = v;
 }
@@ -128,6 +132,9 @@ function SyD(t, x, z) {
   };
   return c(x) !== c(z);
 }
+/* the text x of record k was written by this phone itself */
+const SyMn = (t, k, x) =>
+  (SyHi[t] || []).some(h => Date.now() - h.at < 6e4 && Object.prototype.hasOwnProperty.call(h.w, k) && SyEq(h.w[k], x));
 /* b = the start, m = this phone, c = the cloud, F = this phone's change was made a moment ago, P = {w, at} what this phone wrote last: the cloud's record is the same = nobody else touched it, ours is the same = not touched here since → {v: the joined text, q: the records that lost, f: exercise numbers to move}; null = cannot be joined */
 function SyM(t, b, m, c, F, P0) {
   if (!b || !c) return null;
@@ -144,12 +151,12 @@ function SyM(t, b, m, c, F, P0) {
     R = [];
   for (const [k, x] of C) {
     if (!mm.has(k)) {
-      (has(k) && SyEu(t, b[k], x)) || (own(w, k) && SyEu(t, w[k], x)) || R.push([k, x]);
+      (has(k) && SyEu(t, b[k], x)) || SyMn(t, k, x) || R.push([k, x]);
       continue;
     }
     const y = mm.get(k);
     if (SyH(x) === SyH(y) || (has(k) && SyEq(b[k], y))) R.push([k, x]);
-    else if ((has(k) && SyEq(b[k], x)) || (own(w, k) && SyEq(w[k], x))) R.push([k, y]);
+    else if ((has(k) && SyEq(b[k], x)) || SyMn(t, k, x)) R.push([k, y]);
     else if (own(w, k) && SyEq(w[k], y)) {
       /* the other device's change is the later one; written within the same seconds = it did not see ours, the losing text is kept */
       R.push([k, x]);
@@ -225,9 +232,10 @@ function SyFg(f) {
       ErB(e);
     }
 }
-/* does the record hold an exercise number this phone's list does not have: it came from another device before its exercise */
+/* does the record hold an exercise number past the list both devices agreed on: it came from another device before its exercise */
 function SyTm(k, L) {
-  const n = (zt(SyTx.ex, null) || []).length;
+  const P = SyPv("ex"),
+    n = Math.min((zt(SyTx.ex, null) || []).length, P && Array.isArray(P.b) ? P.b.length : 1 / 0);
   n && Array.isArray(L) && L.some(i => (Array.isArray(i) ? i[0] : DvO(i) && i.x) >= n) && SyTh.add(k);
 }
 /* the start of the app, exercises joined (SyX): the plans list already in the cloud, this phone's own plans in it (the same as in its copy) get the new numbers */
@@ -308,7 +316,7 @@ function SyMem(t, v, m0, f) {
       SyTh.clear();
     } else if (t === "plans") {
       const S = new Set((zt(m0, null) || []).map(x => JSON.stringify(x)));
-      for (const x of zt(v, null) || []) DvO(x) && !S.has(JSON.stringify(x)) && SyTm("p_" + x.id, x.items);
+      for (const x of zt(v, null) || []) DvO(x) && !S.has(JSON.stringify(x)) && !SyMn(t, x.id, x) && SyTm("p_" + x.id, x.items);
       o.plans = SyJ(t, o.plans, v, m0);
       o.plans.forEach(p => DvO(p) && Array.isArray(p.items) && p.items.forEach(x => DvO(x) && Co(x)));
     } else if (t === "cl") o.cl = SyJ(t, o.cl, v, m0);

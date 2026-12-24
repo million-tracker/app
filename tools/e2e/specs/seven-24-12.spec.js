@@ -223,10 +223,10 @@ test('1. a plan deleted on the other device does not come back because the app m
   await ls(p, { 'cs:plans': J([plan('p1', 'A')]), OFF: null }); await online(p);
   await expect.poll(() => names(p), { timeout: 15000 }).toEqual(['A']); await expect.poll(() => cnames(p)).toEqual(['A']);
 });
-const pair = async (phone, foods) => {
+const pair = async (phone, foods, opt = {}) => {
   const M = new Map([...(foods ? [['foods', foods]] : []), ['ok16', '1'], ['tos1', '1'], ['ex', '["Жим лежачи","Присід"]'], ['plans', J([plan('p1', 'A')])]]);
   const dev = async () => {
-    const p = await phone({ html: NT, ls: { tb_gc3: '1', tb_prec: '1', tb_house: '2999-01-01', tb_exfix2: '1' } });
+    const p = await phone({ html: NT, ls: { tb_gc3: '1', tb_prec: '1', tb_house: '2999-01-01', tb_exfix2: '1' }, ...opt });
     await p.exposeFunction('__cl', async (m, k, v) => {
       const zz = () => new Promise(r => setTimeout(r, 200)); await zz(); let q = true;
       if (m === 'setItem') M.set(k, v); else if (m === 'removeItem') M.delete(k); else if (m === 'removeItems') k.forEach(y => M.delete(y)); else if (m === 'getKeys') q = [...M.keys()]; else if (m === 'getItem') q = M.get(k) || ''; else q = Object.fromEntries(k.map(y => [y, M.get(y) || '']));
@@ -271,4 +271,12 @@ test('1. the product chosen on the open sheet stays the same when the list of th
   await expect.poll(() => p.evaluate(() => window.__o._fsrc)).toBe('c2');
   await p.act('fsave', '99'); await expect.poll(() => p.evaluate(() => Object.fromEntries(window.__o.foods.map(x => [x[0], x[1]])))).toEqual({ 'Чужий': 999, 'Йогурт мій': 61, 'Сир мій': 222 });
   expect(await p.evaluate(() => window.__o.foods.length)).toBe(3); expect(p.errs).toEqual([]);
+});
+test('1. two phones, both add one plan with a new exercise after another: every plan keeps its own exercise, the writes stop', async ({ phone }) => {
+  const [M, a, b] = await pair(phone);
+  const run = async (p, t) => { for (let i = 0; i < 8; i++) { await p.evaluate(([t, i]) => { const o = window.__o, n = t + 'ex' + i, x = o.ex.push(n) - 1; window.__nt.set('ex', JSON.stringify(o.ex)); o.plans.push({ id: t + 'p' + i, date: '2027-01-0' + (i + 1), name: n, items: [{ x, s: [[1, 1]] }] }); window.__nt.set('plans', JSON.stringify(o.plans)); }, [t, i]); await p.waitForTimeout(200 + ((i * 397 + t.charCodeAt(0) * 131) % 1400)); } };
+  await Promise.all([run(a, 'a'), run(b, 'b')]);
+  const want = J([['A', 'Жим лежачи'], ...['a', 'b'].flatMap(t => [...Array(8)].map((_, i) => [t + 'ex' + i, t + 'ex' + i]))]);
+  await expect.poll(() => exOf(M), { timeout: 40000 }).toBe(want); await a.waitForTimeout(5000);
+  await online(a); await online(b); await expect.poll(() => exMem(a), { timeout: 20000 }).toBe(want); await expect.poll(() => exMem(b), { timeout: 20000 }).toBe(want); expect(exOf(M)).toBe(want);
 });
