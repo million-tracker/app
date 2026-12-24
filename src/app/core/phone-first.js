@@ -544,6 +544,7 @@ async function CqL(F) {
   }
   const z = CqLr;
   CqLr = 0;
+  SyNf();
   /* a pack was being written: its other records go after it */
   W.length && Promise.all(W).then(() => CqL(1));
   z === 2 && setTimeout(() => CqL(1), 300);

@@ -132,6 +132,9 @@ function SyD(t, x, z) {
   };
   return c(x) !== c(z);
 }
+/* a plan without the numbers of its exercises: they move by themselves, a difference in them alone is not a person's change */
+const SyNx = (t, r) =>
+  t === "plans" && DvO(r) && Array.isArray(r.items) ? { ...r, items: r.items.map(i => (DvO(i) ? { ...i, x: 0 } : i)) } : r;
 /* the text x of record k was written by this phone itself */
 const SyMn = (t, k, x) =>
   (SyHi[t] || []).some(h => Date.now() - h.at < 6e4 && Object.prototype.hasOwnProperty.call(h.w, k) && SyEq(h.w[k], x));
@@ -156,8 +159,12 @@ function SyM(t, b, m, c, F, P0) {
     }
     const y = mm.get(k);
     if (SyH(x) === SyH(y) || (has(k) && SyEq(b[k], y))) R.push([k, x]);
-    else if ((has(k) && SyEq(b[k], x)) || SyMn(t, k, x)) R.push([k, y]);
-    else if (own(w, k) && SyEq(w[k], y)) {
+    else if (has(k) && SyEq(b[k], x)) R.push([k, y]);
+    else if (SyMn(t, k, x)) {
+      R.push([k, y]);
+      /* an earlier text of ours, not the last one: written back by a list made before it, or the person put it back on purpose. Not known which: it is kept */
+      !(own(w, k) && SyEq(w[k], x)) && SyD(t, SyNx(t, x), SyNx(t, y)) && q.push([k, x]);
+    } else if (own(w, k) && SyEq(w[k], y)) {
       /* the other device's change is the later one; written within the same seconds = it did not see ours, the losing text is kept */
       R.push([k, x]);
       Date.now() - P0.at < 5e3 && SyD(t, x, y) && q.push([k, y]);
@@ -238,6 +245,55 @@ function SyTm(k, L) {
     n = Math.min((zt(SyTx.ex, null) || []).length, P && Array.isArray(P.b) ? P.b.length : 1 / 0);
   n && Array.isArray(L) && L.some(i => (Array.isArray(i) ? i[0] : DvO(i) && i.x) >= n) && SyTh.add(k);
 }
+/* The check after all the joins: a plan changed here within the last two minutes must still hold the exercises the person chose. SyNm = {plan id: {at, n: names, x: [numbers this phone has written for each]}}.
+   Two devices that add exercises one after another write lists that cross, and an older number of ours may come back with the other one's list */
+const SyNm = {};
+let SyMv = 0;
+function SyNw(v, v0) {
+  const L = zt(v, null),
+    S = new Set((zt(v0, null) || []).map(x => JSON.stringify(x))),
+    at = Date.now();
+  for (const id in SyNm) at - SyNm[id].at > 12e4 && delete SyNm[id];
+  for (const p of Array.isArray(L) ? L : []) {
+    if (!DvO(p) || !p.id || !Array.isArray(p.items) || S.has(JSON.stringify(p))) continue;
+    const e = SyNm[p.id],
+      X = p.items.map(i => (DvO(i) ? i.x : null));
+    if (SyMv) {
+      /* only the numbers were moved: the names stay */
+      e && e.x.length === X.length && e.x.forEach((s, i) => s.add(X[i]));
+      continue;
+    }
+    const n = X.map(x => o.ex[x]),
+      same = e && JSON.stringify(e.n) === JSON.stringify(n);
+    SyNm[p.id] = { at, n, x: X.map((x, i) => (same ? e.x[i].add(x) : new Set([x]))) };
+  }
+}
+function SyNf() {
+  if (CqT.has("ex") || xe.ex || SyQ.ex) return;
+  let c = 0;
+  for (const p of o.plans) {
+    const e = DvO(p) && SyNm[p.id];
+    if (!e || Date.now() - e.at > 12e4 || !Array.isArray(p.items) || p.items.length !== e.n.length) continue;
+    p.items.forEach((i, k) => {
+      /* a number this phone never wrote here = the other person's choice */
+      if (!DvO(i) || !e.n[k] || o.ex[i.x] === e.n[k] || !e.x[k].has(i.x)) return;
+      const j = o.ex.indexOf(e.n[k]);
+      j >= 0 && ((i.x = j), c++);
+    });
+  }
+  if (!c) return;
+  SyJt();
+  SyA();
+}
+/* the plans are written with moved numbers */
+function SyJt() {
+  SyMv = 1;
+  try {
+    jt();
+  } finally {
+    SyMv = 0;
+  }
+}
 /* the start of the app, exercises joined (SyX): the plans list already in the cloud, this phone's own plans in it (the same as in its copy) get the new numbers */
 function SyPx(L) {
   const M = new Map((zt(BkG("plans"), null) || []).filter(DvO).map(p => [p.id, JSON.stringify(p)]));
@@ -264,7 +320,7 @@ function SyF(f, st) {
     let c = 0;
     for (const p of o.plans) DvO(p) && !SyTh.has("p_" + p.id) && (c += SyFp(f, p.items));
     o.pe && SyFp(f, o.pe.items);
-    c && jt();
+    c && SyJt();
   }
   SyFg(f);
   for (const h of o.hist) (st ? CqT.has("w_" + h.id) || "w_" + h.id in J : !SyTh.has("w_" + h.id)) && SyFw(f, h) && rs(h);
@@ -466,7 +522,7 @@ async function SyRf() {
   if (!H) return;
   const D = L.filter(t => typeof H[t] == "string" && H[t] && free(t) && !SySame(t, H[t])),
     W = {};
-  for (const t of L) D.includes(t) || !H[t] || (SyP[t] && Date.now() - SyP[t].at > 12e3 && delete SyP[t]);
+  for (const t of L) D.includes(t) || !H[t] || (SyP[t] && Date.now() - SyP[t].at > 12e3 && (delete SyP[t], t === "ex" && SyTh.clear()));
   if (!D.length) return;
   /* exercises first: plans and workouts hold their numbers, without them they wait */
   D.sort((x, y) => (y === "ex") - (x === "ex"));

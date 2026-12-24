@@ -280,3 +280,13 @@ test('1. two phones, both add one plan with a new exercise after another: every 
   await expect.poll(() => exOf(M), { timeout: 40000 }).toBe(want); await a.waitForTimeout(5000);
   await online(a); await online(b); await expect.poll(() => exMem(a), { timeout: 20000 }).toBe(want); await expect.poll(() => exMem(b), { timeout: 20000 }).toBe(want); expect(exOf(M)).toBe(want);
 });
+test('1. a plan the other phone changed right after a new exercise takes one more new exercise later: both stay in it', async ({ phone }) => {
+  const [M, a, b] = await pair(phone), off = (p, v) => p.evaluate(v => { const C = Telegram.WebApp.CloudStorage; if (v) { window.__gs = C.getItems; window.__ss = C.setItem; C.getItems = (k, cb) => setTimeout(() => cb('NETWORK'), 5); C.setItem = (k, x, cb) => setTimeout(() => cb && cb('NETWORK', false), 5); } else { C.getItems = window.__gs; C.setItem = window.__ss; } }, v);
+  const add = (p, id, e) => p.evaluate(([id, e]) => { const o = window.__o, x = o.ex.push(e) - 1; let q = o.plans.find(z => z.id === id); q || o.plans.push((q = { id, date: '2027-01-05', name: id, items: [] })); q.items.push({ x, s: [[1, 1]] }); window.__nt.set('ex', JSON.stringify(o.ex)); window.__nt.set('plans', JSON.stringify(o.plans)); }, [id, e]);
+  await add(a, 'PA', 'E1'); await expect.poll(() => exOf(M)).toContain('E1'); await online(b); await expect.poll(() => exMem(b)).toContain('E1');
+  await b.evaluate(() => { const o = window.__o; o.plans.find(x => x.id === 'PA').items[0].s = [[9, 9]]; window.__nt.set('plans', JSON.stringify(o.plans)); });
+  await expect.poll(() => M.get('plans')).toContain('[[9,9]]'); await online(a); await a.waitForTimeout(18000);
+  await off(a, 1); await add(a, 'PA', 'E2'); await add(b, 'PB', 'X9'); await expect.poll(() => exOf(M)).toContain('X9'); await off(a, 0); await online(a);
+  const want = J([['A', 'Жим лежачи'], ['PA', 'E1+E2'], ['PB', 'X9']]);
+  await expect.poll(() => exOf(M), { timeout: 20000 }).toBe(want); await expect.poll(() => exMem(a)).toBe(want);
+});
