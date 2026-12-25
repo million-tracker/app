@@ -1755,7 +1755,7 @@ async function ZapCl(t) {
     /* a consent sheet or a person who closed it: do not open over something else */
     if (Jt !== "zaplk") return;
     ((o.home = "me"), W(), (fe = null), A());
-    Object.assign(ZapX(), { co: 0, cl: m.cl });
+    (Object.assign(ZapX(), { co: 0, cl: m.cl, ln: 0 }), (o.confirm = null));
     ZapO("zapme");
     r.dup || tt(a("Запись к тренеру открыта"));
     return;
@@ -1990,12 +1990,13 @@ const ZapG = {
     if (!C) return;
     /* what was chosen now: the next taps change X while the answer is on its way (25.12) */
     const t = X.t,
-      fr = X.fr;
+      fr = X.fr,
+      cl = X.cl;
     return ZapDo(async () => {
-      const r = await ZapQ("book", { cl: X.cl, t0: t });
+      const r = await ZapQ("book", { cl, t0: t });
       await ZapSy();
       /* the sheet may be closed by now: the result is told anyway, only the screens do not change (25.12) */
-      const op = Jt === "zapok";
+      const op = Jt === "zapok" && X.t === t && X.cl === cl;
       if (!r.ok) {
         ZapFi(r);
         if (!op) return;
@@ -2036,7 +2037,7 @@ const ZapG = {
         return;
       }
       await ZapSy();
-      const op = Jt === "zapcan";
+      const op = Jt === "zapcan" && X.b === id;
       ZapFi(r, a(r.st === "l" && !r.inf ? "Запись отменена, списано 1 занятие" : "Запись отменена, занятие не списано"));
       op && (r.ok || r.s) && ZapO("zapme");
     });
@@ -2049,13 +2050,15 @@ const ZapG = {
   },
   zapsend() {
     const X = ZapX(),
-      m = ZapMe(X.cl),
-      p = m && m.packs.find(x => x.id === X.pk);
+      cl = X.cl,
+      pk = X.pk,
+      m = ZapMe(cl),
+      p = m && m.packs.find(x => x.id === pk);
     if (!p) return;
     return ZapDo(async () => {
-      const r = await ZapQ("buy", { cl: X.cl, pack: X.pk });
+      const r = await ZapQ("buy", { cl, pack: pk });
       await ZapSy();
-      const op = Jt === "zappay";
+      const op = Jt === "zappay" && X.cl === cl && X.pk === pk;
       if (!r.ok) {
         ZapFi(r);
         op && r.error === "pack" && ZapO("zapbuy");
@@ -2091,14 +2094,17 @@ const ZapG = {
     ZapTw("zapleave", () =>
       ZapDo(async () => {
         const r = await ZapQ("leave", Object.assign({ cl: id }, X.ln ? { late: 1 } : {}));
+        /* another coach may be open by now: his question and his number of lessons are his own (25.12) */
+        const op = Jt === "zapme" && X.cl === id;
         if (r.error === "late") {
+          if (!op) return (k("warn"), tt(a("Вы не отключились: за позднюю отмену спишется занятие"), 5e3));
           ((X.ln = +r.n || 1), (X.li = r.inf ? 1 : 0), (o.confirm = "zapleave"), k("warn"));
           return;
         }
-        X.ln = 0;
+        X.cl === id && (X.ln = 0);
         r.ok && ((ZapS().me = ZapS().me.filter(x => x.cl !== id)), ZapSv());
         await ZapSy();
-        if (r.ok && Jt === "zapme") W();
+        if (r.ok && Jt === "zapme" && X.cl === id) W();
         (A(), ZapFi(r, a("Вы отключились от записи")));
       }),
     );
