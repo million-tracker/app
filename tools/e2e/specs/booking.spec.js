@@ -320,6 +320,8 @@ test('two coaches: the answer about one never asks or charges for the other', as
   // leaving the second coach asks with his own number
   api.slow = null; await m.act('zapleave', id2); expect(await txt()).not.toContain('спишемо'); await m.act('zapleave', id2);
   await expect.poll(txt).toContain('спишемо 2'); expect(api.bk.bal(id2)).toBe(bal);
+  // the question went away unanswered: the next tap starts from the beginning, without the old number
+  await expect.poll(txt, { timeout: 12000 }).not.toContain('спишемо'); await m.act('zapleave', id2); expect(await txt()).not.toContain('спишемо');
   // and a confirmed leave of the first coach does not close the sheet of the second one
   await m.act('zapme', id); await m.act('zapleave', id); await m.act('zapleave', id); await expect.poll(txt).toContain('спишемо 1');
   api.slow = { '/api/bk/leave': 1200 }; await m.act('zapleave', id); await m.evaluate(() => document.querySelector('#sheet [data-a=close]').click()); await m.act('zapme', id2);

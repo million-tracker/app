@@ -1817,7 +1817,7 @@
     "Запись есть: ": "Booked: ",
     "Запись отменена, списано 1 занятие": "Booking cancelled, 1 session charged",
     "Не отменено: бесплатная отмена уже закончилась": "Not cancelled: free cancellation is already over",
-    "Вы не отключились: за позднюю отмену спишется занятие": "You are not disconnected: a late cancellation uses a lesson",
+    "Вы не отключились: за позднюю отмену спишется занятие": "You are not disconnected: 1 session is charged for a late cancellation",
     "Запись отменена, занятие не списано": "Booking cancelled, no session charged",
     "Тренер изменил условия. Проверьте заявку.": "The terms have changed. Check your request.",
     "Заявка отправлена. Ждём подтверждения тренера.": "Request sent. Waiting for the coach to confirm.",

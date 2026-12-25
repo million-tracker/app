@@ -1769,13 +1769,19 @@ async function ZapCl(t) {
 const ZapLk = c => Ye("book_" + c.bk.i + "_" + c.bk.k);
 
 /* ---------- buttons ---------- */
-const ZapTw = (id, f) => {
-  /* the first tap asks, the second does; the question goes away in 4 s */
-  if (o.confirm === id) return ((o.confirm = null), f());
-  ((o.confirm = id), k("light"), ZapR());
-  setTimeout(() => {
+let ZapTi = 0;
+/* the question `id` goes away in `ms`; one timer, so the end of an earlier question does not remove this one */
+const ZapAs = (id, ms) => {
+  o.confirm = id;
+  clearTimeout(ZapTi);
+  ZapTi = setTimeout(() => {
     o.confirm === id && ((o.confirm = null), ZapR());
-  }, 4e3);
+  }, ms);
+};
+const ZapTw = (id, f) => {
+  /* the first tap asks, the second does */
+  if (o.confirm === id) return ((o.confirm = null), f());
+  (ZapAs(id, 4e3), k("light"), ZapR());
 };
 const ZapG = {
   zapopen() {
@@ -2091,6 +2097,8 @@ const ZapG = {
   },
   zapleave(id) {
     const X = ZapX();
+    /* a new question: the number of the earlier one may be old, the server counts again */
+    o.confirm === "zapleave" || (X.ln = 0);
     ZapTw("zapleave", () =>
       ZapDo(async () => {
         const r = await ZapQ("leave", Object.assign({ cl: id }, X.ln ? { late: 1 } : {}));
@@ -2098,7 +2106,7 @@ const ZapG = {
         const op = Jt === "zapme" && X.cl === id;
         if (r.error === "late") {
           if (!op) return (k("warn"), tt(a("Вы не отключились: за позднюю отмену спишется занятие"), 5e3));
-          ((X.ln = +r.n || 1), (X.li = r.inf ? 1 : 0), (o.confirm = "zapleave"), k("warn"));
+          ((X.ln = +r.n || 1), (X.li = r.inf ? 1 : 0), ZapAs("zapleave", 8e3), k("warn"));
           return;
         }
         X.cl === id && (X.ln = 0);
