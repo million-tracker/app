@@ -500,18 +500,16 @@ function ZapPy(c, R, S, W0) {
   if (P && !P.bk && H0[0] && !H0[0][5] && P.prev !== undefined) {
     const v = P.prev || null,
       V = ZapZp(v, pks);
-    H0[0] = H0[0]
-      .slice(0, 5)
-      .concat({
-        s: ZapEs(P, pks),
-        m: Math.min(H0[0][0], Date.now() - 1),
-        k: (v && v.pk) || "",
-        b: 1,
-        u: V.u,
-        t: V.t,
-        e: V.e,
-        l: Math.max(0, V.n),
-      });
+    H0[0] = H0[0].slice(0, 5).concat({
+      s: ZapEs(P, pks),
+      m: Math.min(H0[0][0], Date.now() - 1),
+      k: (v && v.pk) || "",
+      b: 1,
+      u: V.u,
+      t: V.t,
+      e: V.e,
+      l: Math.max(0, V.n),
+    });
   }
   const O = S.co.ord
       .filter(x => x.cl === R.id && x.st === "p" && !c.bk.o.includes(x.id) && !H0.some(h => DvO(h[5]) && h[5].o === x.id))
@@ -729,8 +727,8 @@ function ZapR() {
     p = w(".panel"),
     y0 = p ? p.scrollTop : 0;
   if (!b || w("#sheet").hidden) return;
-  if (Jt === "clcard" && o._cln && b.querySelector("#clcardmark:not([data-list])")) b.innerHTML = sn(o._cln);
-  else if (ZapVw[Jt]) {
+  if (Jt === "clcard" && o._cln && b.querySelector("#clcardmark:not([data-list])")) return CdRe();
+  if (ZapVw[Jt]) {
     const f = document.activeElement;
     if (Jt === "zapset" || (f && b.contains(f) && /^(INPUT|TEXTAREA)$/.test(f.tagName))) return;
     /* what is typed in «another time» stays */
@@ -740,7 +738,7 @@ function ZapR() {
     (ct && ct.value && (X.ct = ct.value), cd && cd.value !== cd.defaultValue && (X.cd = cd.value));
     b.innerHTML = ZapVw[Jt]();
   } else return;
-  p && (p.scrollTop = y0);
+  (Hd(b), p && (p.scrollTop = y0));
 }
 function ZapUi() {
   const f = document.activeElement,
@@ -1993,9 +1991,11 @@ const ZapG = {
     return ZapDo(async () => {
       const r = await ZapQ("book", { cl: X.cl, t0: X.t });
       await ZapSy();
-      if (Jt !== "zapok") return;
+      /* the sheet may be closed by now: the result is told anyway, only the screens do not change (25.12) */
+      const op = Jt === "zapok";
       if (!r.ok) {
         ZapFi(r);
+        if (!op) return;
         ["taken", "slot", "past"].includes(r.error)
           ? (ZapO("zapcal"), ZapLd())
           : ["balance", "until", "closed", "ended"].includes(r.error) && !C.co && ZapO("zapme");
@@ -2009,7 +2009,7 @@ const ZapG = {
           (r.late
             ? a("Отменить без списания уже нельзя")
             : ZapF("Отменить без списания можно до {t}.", { t: ZapWh(C.tz, X.t - r.cut * 3600) }));
-      C.co ? (X.fr ? G.clcardh(X.fr) : ZapO("zapco")) : ZapO("zapme");
+      op && (C.co ? (X.fr ? G.clcardh(X.fr) : ZapO("zapco")) : ZapO("zapme"));
       (k("ok"), tt(tx, tx.length > 40 ? 5e3 : 2600));
     });
   },
@@ -2028,12 +2028,13 @@ const ZapG = {
       if (r.error === "late") {
         /* the free time ended while the sheet was open: nothing has changed on the server, ask again with the warning */
         ((X.lt = { cut: +r.cut || 0, inf: r.inf ? 1 : 0 }), k("warn"));
+        Jt !== "zapcan" && tt(a("Не отменено: бесплатная отмена уже закончилась"), 5e3);
         return;
       }
       await ZapSy();
-      if (Jt !== "zapcan") return;
+      const op = Jt === "zapcan";
       ZapFi(r, a(r.st === "l" && !r.inf ? "Запись отменена, списано 1 занятие" : "Запись отменена, занятие не списано"));
-      (r.ok || r.s) && ZapO("zapme");
+      op && (r.ok || r.s) && ZapO("zapme");
     });
   },
   zapbuy(id) {
@@ -2050,14 +2051,14 @@ const ZapG = {
     return ZapDo(async () => {
       const r = await ZapQ("buy", { cl: X.cl, pack: X.pk });
       await ZapSy();
-      if (Jt !== "zappay") return;
+      const op = Jt === "zappay";
       if (!r.ok) {
         ZapFi(r);
-        r.error === "pack" && ZapO("zapbuy");
+        op && r.error === "pack" && ZapO("zapbuy");
         return;
       }
       const n = (r.ord && r.ord.pack) || p;
-      ZapO("zapme");
+      op && ZapO("zapme");
       ZapFi(
         r,
         n.price !== p.price || n.s !== p.s || n.days !== p.days

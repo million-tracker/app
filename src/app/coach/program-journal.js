@@ -416,18 +416,19 @@ function JCap(id, R, EV) {
   }
   return { ch, M };
 }
+/* the open client card is drawn again without moving under the finger (25.12, like bug 12.12 in A): the help of the screen stays,
+   the button hints come at once, not 60 ms later, then the scroll is put back */
+function CdRe() {
+  const b = w("#sheetBody"),
+    p = w(".panel"),
+    y0 = p ? p.scrollTop : 0,
+    h = b.querySelector("#helpbox");
+  b.innerHTML = sn(o._cln);
+  h && b.prepend(h);
+  (Hd(b), p && (p.scrollTop = y0));
+}
 function JCui(who) {
-  w("#sheet").hidden
-    ? A()
-    : Jt === "clcard" &&
-      o._cln &&
-      (!who || I(o._cln, who)) &&
-      (() => {
-        const pn = w(".panel"),
-          sc = pn ? pn.scrollTop : 0;
-        w("#sheetBody").innerHTML = sn(o._cln);
-        pn && (pn.scrollTop = sc);
-      })();
+  w("#sheet").hidden ? A() : Jt === "clcard" && o._cln && (!who || I(o._cln, who)) && CdRe();
 }
 async function JCsy() {
   if (JCsy._b) return JCsy._p;

@@ -281,6 +281,24 @@ test('the client chose another membership: the old order is not paid by mistake;
   noErr(c, m);
 });
 
+test('hints on: the client card does not jump when it is drawn again; a closed sheet still tells the result', async ({ phone, api }) => {
+  const { c, m, id } = await linked(phone, api, { pay: { ...PAY, left: 6 }, ls: { tb_hints: '1' } });
+  const at = BK.utc('Europe/Kyiv', kyiv(4), '10:00'); await api.bk.call('book', { cl: id, t0: at }, c.uid, '', true); await refresh(c);
+  await c.act('clcardh', 'Олена'); await c.act('clsec', 'train'); await expect.poll(() => c.locator('#sheetBody .uhint').count()).toBeGreaterThan(0);
+  const row = '#sheetBody .zaprow .zapmain', y = () => c.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().top), row);
+  // the background sync brings a new booking below the first one: the row under the finger stays where it is, in every frame
+  await c.evaluate(s => { const p = document.querySelector('.panel'); p.scrollTop += document.querySelector(s).getBoundingClientRect().top - 300; }, row); await c.waitForTimeout(400);
+  const y0 = await y(); await c.evaluate(s => { window.__ys = []; const f = () => { const e = document.querySelector(s); e && window.__ys.push(Math.round(e.getBoundingClientRect().top)); window.__yr = requestAnimationFrame(f); }; f(); }, row);
+  await api.bk.call('book', { cl: id, t0: at + 86400 }, c.uid, '', true); await refresh(c); await expect.poll(() => c.locator('#sheetBody .zaprow').count()).toBe(2);
+  const ys = await c.evaluate(() => { cancelAnimationFrame(window.__yr); return window.__ys; }); expect(Math.max(...ys.map(v => Math.abs(v - y0)))).toBeLessThanOrEqual(2);
+  await c.locator(row).first().tap(); await c.waitForTimeout(400); const v = await y(); expect(v).toBeGreaterThan(0); expect(v).toBeLessThan(600); // opened and on the screen
+  // slow answer, the sheet is closed meanwhile
+  await refresh(m); api.slow = { '/api/bk/book': 1500 }; await m.act('zapbook'); await expect.poll(() => m.evaluate(() => document.querySelectorAll('#sheetBody [data-a=zaptime]').length)).toBeGreaterThan(0);
+  await m.act('zaptime', String(BK.utc('Europe/Kyiv', kyiv(5), '11:00'))); await m.act('zapgo'); await m.evaluate(() => document.querySelector('#sheet .scrim, #sheet [data-a=close]')?.click());
+  await expect.poll(() => m.txt('#toast'), { timeout: 8000 }).toContain('Запис є'); expect(await m.evaluate(() => document.querySelector('#sheet').hidden)).toBe(true);
+  noErr(c, m);
+});
+
 test('old server, no D1, unlinked client: everything as before', async ({ phone, api }) => {
   test.setTimeout(150000);
   const go = async (n, bk, off) => {
