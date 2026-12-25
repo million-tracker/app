@@ -720,7 +720,11 @@ const ZapVw = {
   zapbuy: () => ZapBuV(),
   zappay: () => ZapPaV(),
 };
-const ZapO = k => H(ZapVw[k](), k);
+/* a sheet opens without an earlier question «tap again»: what it was about may have changed (25.12) */
+const ZapO = k => {
+  o.confirm = null;
+  H(ZapVw[k](), k);
+};
 /* the open sheet draws itself again and stays where it was; a form is never drawn over what the person types */
 function ZapR() {
   const b = w("#sheetBody"),

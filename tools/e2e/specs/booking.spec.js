@@ -322,6 +322,10 @@ test('two coaches: the answer about one never asks or charges for the other', as
   await expect.poll(txt).toContain('спишемо 2'); expect(api.bk.bal(id2)).toBe(bal);
   // the question went away unanswered: the next tap starts from the beginning, without the old number
   await expect.poll(txt, { timeout: 12000 }).not.toContain('спишемо'); await m.act('zapleave', id2); expect(await txt()).not.toContain('спишемо');
+  // the question is on, one more late lesson is booked at once: back on the sheet nothing is asked with the old number
+  await m.act('zapleave', id2); await expect.poll(txt).toContain('спишемо 2'); await m.act('zapbook'); await expect.poll(() => m.evaluate(() => document.querySelectorAll('#sheetBody [data-a=zaptime]').length)).toBeGreaterThan(0);
+  await m.act('zaptime', await m.evaluate(() => document.querySelector('#sheetBody [data-a=zaptime]').dataset.x)); await m.act('zapgo');
+  await expect.poll(() => m.evaluate(() => !!document.querySelector('#sheetBody .zapbal')), { timeout: 8000 }).toBe(true); expect(await txt()).toBe(calm); expect(api.bk.bal(id2)).toBe(bal);
   // and a confirmed leave of the first coach does not close the sheet of the second one
   await m.act('zapme', id); await m.act('zapleave', id); await m.act('zapleave', id); await expect.poll(txt).toContain('спишемо 1');
   api.slow = { '/api/bk/leave': 1200 }; await m.act('zapleave', id); await m.evaluate(() => document.querySelector('#sheet [data-a=close]').click()); await m.act('zapme', id2);
