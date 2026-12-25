@@ -22,6 +22,14 @@ function mockApi() {
   const now = () => Math.floor(Date.now() / 1000);
   const api = { kv, log, pg: new Map(), pgLog: [], noInbox: false, noMenuInbox: false, noT0: false }; // noT0 = server before api 14.12 (share/get without t0) // noMenuInbox = server before api 12.12 (inbox only for s/x)
   const handle = (p, body, uid) => {
+    // client booking (24.12): bk-mock.js as on the live server; api.bk = null → old server (404), api.bkOff = no D1 (503); requests in api.bkLog
+    if (p.startsWith('/api/bk/')) {
+      if (api.bk === undefined) api.bk = require('./bk-mock').make();
+      if (!api.bk) return [404, { error: 'not found' }];
+      if (api.bkOff) return [503, { error: 'off' }];
+      const op = p.slice(8); (api.bkLog = api.bkLog || []).push({ uid, op, body: { ...body, initData: undefined } });
+      return api.bk.call(op, body, uid, (JSON.parse(new URLSearchParams(body.initData || '').get('user') || '{}')).first_name || '', api.bkCo ? api.bkCo.has(uid) : false);
+    }
     // username → account (like KV un:<username>, written by /api/status on the real server)
     try { const u = JSON.parse(new URLSearchParams(body.initData || '').get('user') || '{}'); if (u.username) kv.set('un:' + String(u.username).toLowerCase(), uid); } catch {}
     if (api.noInbox && p.startsWith('/api/inbox/')) return [404, { error: 'not found' }];
@@ -178,13 +186,13 @@ function tgInit([u, ls]) {
 let uidSeq = 5000;
 const test = base.test.extend({
   api: async ({}, use) => { await use(mockApi()); },
-  // phone({first, un, lang, coach, ls, tg:false, html}) → page with helpers. tg:false = plain browser (no Telegram, no server).
+  // phone({first, un, lang, coach, ls, tg:false, html}) → page with helpers. tz = time zone of the phone; tg:false = plain browser (no Telegram, no server).
   // html = another app version for this phone (e.g. an older client app), as a string.
   phone: async ({ browser, api }, use) => {
     const ctxs = [];
-    const make = async ({ first = 'Тест', un, lang = 'uk', coach = false, ls = {}, tg = true, html } = {}) => {
-      const uid = ++uidSeq, BODY = html ? noTg(html) : HTML;
-      const ctx = await browser.newContext({ ...base.devices['iPhone 13'], locale: lang === 'en' ? 'en-GB' : lang === 'ru' ? 'ru-RU' : 'uk-UA', timezoneId: 'Europe/Kyiv' });
+    const make = async ({ first = 'Тест', un, lang = 'uk', coach = false, ls = {}, tg = true, html, tz = 'Europe/Kyiv' } = {}) => {
+      const uid = ++uidSeq; coach && (api.bkCo = api.bkCo || new Set()).add(uid); const BODY = html ? noTg(html) : HTML;
+      const ctx = await browser.newContext({ ...base.devices['iPhone 13'], locale: lang === 'en' ? 'en-GB' : lang === 'ru' ? 'ru-RU' : 'uk-UA', timezoneId: tz });
       ctxs.push(ctx);
       await ctx.route('**/*', async r => {
         const u = r.request().url();
@@ -200,7 +208,7 @@ const test = base.test.extend({
           try { body = JSON.parse(q.postData() || '{}'); } catch {}
           if (api.down && (api.down === true || api.down.includes(p))) return r.abort('internetdisconnected'); // no network to the server: true = every endpoint, or a list of paths
           if (api.slow && api.slow[p]) await new Promise(f => setTimeout(f, api.slow[p])); // a slow network for one endpoint, e.g. { '/api/inbox/get': 1500 }
-          let out = api.handle(p, body, uid), st = 200;
+          let out = await api.handle(p, body, uid), st = 200;
           if (Array.isArray(out)) [st, out] = out;
           api.log.push(body.fn ? { uid, p, st, fn: body.fn } : { uid, p, st });
           return r.fulfill({ status: st, body: JSON.stringify(out), headers: { 'content-type': 'application/json', 'access-control-allow-origin': ORIGIN } });

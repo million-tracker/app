@@ -39,6 +39,7 @@
       /* @include app/coach/plan-inbox.js */
       /* @include app/coach/program-journal.js */
       /* @include app/coach/plan-accept.js */
+      /* @include app/coach/booking.js */
       /* @include app/coach/coach-link.js */
       /* @include app/home/settings.js */
       /* @include app/nutrition/products.js */

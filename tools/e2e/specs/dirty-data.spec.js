@@ -77,6 +77,7 @@ for (const [lang, coach] of [['uk', false], ['uk', true], ['ru', false], ['en', 
   const cl = await p.store('cl');
   // «олег» = «Олег» (one name, no access token / username of its own): one client, the copy is in the quarantine (step 2)
   expect(cl.map(c => c.n)).toEqual(['Олег', '7']);
+  expect(cl[1].bk).toBeUndefined(); // 24.12: a broken booking link — only the field goes
   expect(new Set(cl.map(c => c.id)).size).toBe(2);
   expect(await raw(p, 'act')).toBeFalsy();
   expect(await p.store('mpd_me_0')).toEqual([]);

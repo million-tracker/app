@@ -50,11 +50,21 @@ function SyL(t, v) {
   return L;
 }
 const SyH = r => PlH(JSON.stringify(r)),
+  /* online booking (booking.js): the link with the server and the numbers of the membership that every device takes from the server by itself. Payments (hist) stay a person's change */
+  SyZp = r => {
+    if (!DvO(r) || !r.bk) return r;
+    const { bk, ...y } = r;
+    if (DvO(y.pay) && y.pay.bk) {
+      const { left, tot, until, z, ...e } = y.pay;
+      y.pay = e;
+    }
+    return y;
+  },
   /* the record without the fields the app writes by itself: a deletion on the other device wins over a change of only these */
   SyU = (t, r) => {
     if (!DvO(r) || (t !== "plans" && t !== "cl")) return r;
     const { got, ...p } = r,
-      { sh, shl, sno, at, ...y } = p;
+      { sh, shl, sno, at, ...y } = SyZp(p);
     return t === "cl" ? y : p;
   },
   /* a record in the start: its hash, and the one without the service fields when it differs */
@@ -127,7 +137,7 @@ function SyD(t, x, z) {
   const c = r => {
     if (!DvO(r)) return JSON.stringify(r);
     if (t === "plans") return JSON.stringify([r.date, r.name || "", r.items, r.who || "", r.done || "", r.st || ""]);
-    const { sh, shl, sno, at, ...y } = r;
+    const { sh, shl, sno, at, ...y } = SyZp(r);
     return JSON.stringify(t === "cl" ? y : r);
   };
   return c(x) !== c(z);

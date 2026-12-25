@@ -954,7 +954,10 @@ const ou = [
   { id: "m", n: "Месяц онлайн", s: 0, price: 2500, days: 30 },
   { id: "one", n: "Разовое", s: 1, price: 700, days: 7 },
 ];
-function fa() {
+/* t = a client: a linked one (booking) has the memberships of the coach's schedule */
+function fa(t) {
+  const z0 = t && ZapPks(t);
+  if (z0) return z0;
   try {
     const t = JSON.parse(localStorage.getItem("tb_packs") || "null");
     if (Array.isArray(t) && t.length) return t;
@@ -963,7 +966,7 @@ function fa() {
 }
 function Ui(t) {
   const e = Fe(t);
-  return (e && e.pay) || null;
+  return (e && ZapNx(e.pay)) || null;
 }
 const Ki = (t, e) => (t && t.tot != null ? t.tot : (e && e.s) || 0),
   iu = (t, e) => {
@@ -976,15 +979,32 @@ const Ki = (t, e) => (t && t.tot != null ? t.tot : (e && e.s) || 0),
   };
 function Po(t) {
   const e = Ui(t);
-  if (!e) return { cls: "", t: a("Оплата не ведётся"), s: "", none: 1 };
-  const n = fa().find(l => l.id === e.pk) || { s: 0, n: e.pn || "" },
+  if (!e || (e.bk && e.tot == null && !(e.left < 0) && !e.until)) return { cls: "", t: a("Оплата не ведётся"), s: "", none: 1 };
+  const n = fa(t).find(l => l.id === e.pk) || { s: 0, n: e.pn || "" },
     s = { s: Ki(e, n), n: n.n },
-    i = Math.round((z(e.until) - z(mt())) / 864e5);
+    i = e.bk && !e.until ? 1 / 0 : Math.round((z(e.until) - z(mt())) / 864e5),
+    g = i >= 0 && ZapP2(e);
+  /* booking: an unlimited membership and lessons beside it; l = both parts in full */
+  if (g)
+    return {
+      cls: g.n < 0 || (i <= 3 && !g.on) ? "warn" : "ok",
+      t: g.s,
+      l: [g.t, g.l],
+      /* the payment to remind about: the lessons when they go on after the unlimited one */
+      nx: g.on ? { until: e.z.e, left: g.n } : e,
+      s: g.n < 0 ? a("Примите оплату") : i <= 3 && !g.on ? a("Напомните об оплате") : "",
+      dl: i,
+    };
   return e.left < 0 || i < 0
     ? { cls: "bad", t: e.left < 0 ? a("Долг: ") + TrN(-e.left) : a("Оплата просрочена"), s: a("Примите оплату"), dl: i }
     : (s.s && e.left <= 2) || i <= 3
       ? { cls: "warn", t: s.s ? a("Осталось ") + TrN(e.left) : a("Заканчивается ") + R(z(e.until)), s: a("Напомните об оплате"), dl: i }
-      : { cls: "ok", t: s.s ? e.left + " " + a("из") + " " + TrN(s.s) : a("Оплачено до ") + R(z(e.until)), s: "", dl: i };
+      : {
+          cls: "ok",
+          t: s.s ? e.left + " " + a("из") + " " + TrN(s.s) : e.until ? a("Оплачено до ") + R(z(e.until)) : a("Без лимита занятий"),
+          s: "",
+          dl: i,
+        };
 }
 const Vr = t => {
   const e = Fe(t);
@@ -1185,7 +1205,9 @@ function sn(t) {
             e.pl ? TrN(e.pl) : a("нет"),
           ],
           ["clrepsc", Rt.c_clip, a("Отчёты"), e.rp ? String(e.rp) : a("нет")],
-        ]) + ru(t)));
+        ]) +
+        ZapC(t) +
+        ru(t)));
   else if (i === "food") {
     const c = ((o.mp && o.mp.list) || []).find(u => I(u.who, t)),
       p = (c && c.t) || {},
@@ -1451,10 +1473,13 @@ function cu(t, e, n) {
   );
 }
 function du(t, e) {
-  const n = Ui(t),
-    s = Po(t),
-    i = n && (fa().find(p => p.id === n.pk) || { n: n.pn || "", s: 0, price: 0 }),
-    l = i && { n: i.n, s: Ki(n, i), price: (n.hist && n.hist[0] && n.hist[0][1]) || i.price },
+  const s = Po(t),
+    n0 = Ui(t),
+    n = n0 && n0.bk && s.none ? null : n0,
+    i = n && (fa(t).find(p => p.id === n.pk) || { n: n.pn || "", s: 0, price: 0 }),
+    /* booking: the last payment may belong to the other membership than the one drawn here */
+    ot = n && n.bk && n.hist && n.hist[0] && n.hist[0][5] && !n.hist[0][5].s !== (n.tot === 0),
+    l = i && { n: i.n, s: Ki(n, i), price: ot ? 0 : (n.hist && n.hist[0] && n.hist[0][1]) || i.price },
     r = l && l.s ? l.s - n.left : 0;
   let c = e
     ? ""
@@ -1473,8 +1498,9 @@ function du(t, e) {
           '"><div class="eyebrow">' +
           a("Абонемент") +
           '</div><h3 style="margin:4px 0 8px">' +
-          y(iu(n, i)) +
+          y(s.l ? s.l[0] : n.bk && n.tot === 0 ? a("Без лимита занятий") : ot ? ZapN(n.tot) : iu(n, i)) +
           "</h3>" +
+          (s.l ? '<p class="zapnx">' + y(s.l[1]) + "</p>" : "") +
           (l.s
             ? '<div class="row" style="display:flex;justify-content:space-between"><span class="muted">' +
               a("Использовано ") +
@@ -1492,12 +1518,13 @@ function du(t, e) {
               '%"></i></div>'
             : "") +
           '<p class="muted" style="margin:8px 0 0">' +
-          (n.from ? a("Оплачено ") + R(z(n.from)) + " · " : "") +
-          a("действует до ") +
-          "<b>" +
-          R(z(n.until)) +
-          "</b>" +
-          (l.price ? " · " + at(l.price) + " " + a("грн") : "") +
+          [
+            n.from && !ot && a("Оплачено ") + R(z(n.from)),
+            !s.l && (n.bk && !n.until ? a("без срока") : a("действует до ") + "<b>" + R(z(n.until)) + "</b>"),
+            l.price && at(l.price) + " " + a("грн"),
+          ]
+            .filter(Boolean)
+            .join(" · ") +
           "</p></div>")
       : (c +=
           '<div class="kbnote" style="margin:0 0 12px"><p>' +
@@ -1505,7 +1532,8 @@ function du(t, e) {
             "Оплата этого клиента ещё не ведётся. Примите первую оплату — Million начнёт считать занятия и срок абонемента и напомнит, когда пора платить.",
           ) +
           "</p></div>"),
-    n && (c += cu(n, l, s)),
+    (c += ZapWn(Fe(t))),
+    n && ((s.nx || n).until || !n.bk) && (c += cu(s.nx || n, s.nx && s.nx !== n ? { s: 1 } : l, s)),
     (c +=
       '<div class="btnrow" style="margin-top:10px"><button class="btn primary" data-a="clpayadd" data-x="' +
       y(t) +
@@ -1518,14 +1546,14 @@ function du(t, e) {
         "Каждая офлайн-тренировка с клиентом («Начать с клиентом») списывает одно занятие. Когда остаётся 2 занятия или 3 дня — Million подсвечивает клиента в списке.",
       ) +
       "</p>"),
-    n &&
-      n.hist &&
-      n.hist.length &&
+    n0 &&
+      n0.hist &&
+      n0.hist.length &&
       (c +=
         '<h2 style="margin-top:16px">' +
         a("История оплат") +
         '</h2><div class="stack" style="gap:6px">' +
-        n.hist
+        n0.hist
           .map((p, d) => {
             const u = "pd" + d,
               h = o.confirm === u;
@@ -1561,7 +1589,7 @@ function du(t, e) {
         '</p></div><p class="muted" style="margin:8px 2px 0;font-size:13px">' +
         a("Всего: ") +
         "<b>" +
-        at(n.hist.reduce((p, d) => p + (+d[1] || 0), 0)) +
+        at(n0.hist.reduce((p, d) => p + (+d[1] || 0), 0)) +
         " " +
         a("грн") +
         "</b></p>"),
@@ -1570,8 +1598,8 @@ function du(t, e) {
 }
 function qi(t) {
   const e = Ui(t),
-    n = fa(),
-    s = o._pk || (e && e.pk) || n[1].id,
+    n = fa(t),
+    s = o._pk || (e && e.pk) || (n[1] || n[0]).id,
     i = n.find(l => l.id === s) || n[0];
   return (
     '<button class="link" data-a="clpay" data-x="' +
@@ -1610,7 +1638,7 @@ function qi(t) {
       const l = o._ps != null ? o._ps : i.s,
         r = o._pdy != null ? o._pdy : i.days,
         c = o._pd || mt(),
-        p = o._pu || q(dt(z(c), r));
+        p = o._pu || ZapTo(t, c, r, l);
       return (
         '<div class="fform payf" style="grid-template-columns:1fr 1fr;margin-top:12px"><label><span class="flabel">' +
         a("Тренировок") +
@@ -1633,7 +1661,11 @@ function qi(t) {
         '</span><input class="field" type="date" id="puntil" value="' +
         p +
         '"></label></div><p class="muted" style="font-size:12.5px;margin:4px 2px 0">' +
-        a("«Действует до» = дата оплаты + дни. Можно выбрать дату вручную — дни пересчитаются.") +
+        a(
+          p !== q(dt(z(c), r)) && !o._puE
+            ? "Срок считается с учётом текущего абонемента. Дату можно изменить."
+            : "«Действует до» = дата оплаты + дни. Можно выбрать дату вручную — дни пересчитаются.",
+        ) +
         "</p>"
       );
     })() +
@@ -1650,7 +1682,12 @@ function qi(t) {
       )
       .join("") +
     "</div>" +
-    (e && e.left < 0 ? '<p class="note">' + a("Долг ") + -e.left + " " + a("трен. вычтется из нового абонемента.") + "</p>" : "") +
+    (e && e.bk && e.z && e.z.n > 0 && i.s
+      ? '<p class="note">' + a("Осталось ") + TrN(e.z.n) + ". " + a("Они прибавятся к новому абонементу.") + "</p>"
+      : "") +
+    (e && (e.bk && e.z ? e.z.n : e.left) < 0
+      ? '<p class="note">' + a("Долг ") + -(e.bk && e.z ? e.z.n : e.left) + " " + a("трен. вычтется из нового абонемента.") + "</p>"
+      : "") +
     '<button class="btn primary wide" style="margin-top:14px" data-a="clpaysave" data-x="' +
     y(t) +
     '">' +

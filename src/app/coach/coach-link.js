@@ -178,6 +178,8 @@ async function fu() {
     }
   }
   const t = B.initDataUnsafe && B.initDataUnsafe.start_param;
+  /* before the one-letter codes: "b…" is a measurement request */
+  if (/^book_/.test(t || "")) return ZapCl(t);
   if (!t || /^(?:ig|collab|olx|seo|tt|tg)(?:[_-]|$)/.test(t) || !/^[zjrmgsqcbkyxuhavnpwef]/.test(t)) return;
   if (/^coach/.test(t)) return CoL(t);
   if (t[0] === "f") return CsF0(t);

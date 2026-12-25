@@ -2266,7 +2266,8 @@ const G = {
       (i && ((i.done = s.id), jt()), Qi(t.who, "", 1));
       const l = Fe(t.who);
       let r = "";
-      if (l && l.pay) {
+      if (ZapL(l)) r = ZapUs(l, t);
+      else if (l && Ui(l.n)) {
         const c = fa().find(p => p.id === l.pay.pk) || { s: 0 };
         c.s &&
           (l.pay.left--,

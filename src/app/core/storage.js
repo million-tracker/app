@@ -318,7 +318,8 @@ async function DxC() {
     }
   }
   const U = se ? [...new Set([...CqK(), ...Object.keys(xe).filter(k => !/^pk/.test(k)), ...(CqH("plans") ? ["plans"] : [])])].sort() : [];
-  Array.isArray(O.cl) && (O.cl = O.cl.map(c => (c && typeof c == "object" && c.sh ? { ...c, sh: "•" } : c)));
+  Array.isArray(O.cl) &&
+    (O.cl = O.cl.map(c => (c && typeof c == "object" ? { ...c, ...(c.sh && { sh: "•" }), ...(c.bk && { bk: { ...c.bk, k: "•" } }) } : c)));
   /* access tokens inside the quarantined records too, whole or as text */
   O.quar && (O.quar = zt(JSON.stringify(O.quar).replace(/(\\*"sh\\*":\s*\\*")[^"\\]+/g, "$1•"), []));
   return {
