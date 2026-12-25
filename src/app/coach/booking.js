@@ -1988,8 +1988,11 @@ const ZapG = {
     const X = ZapX(),
       C = ZapCtx();
     if (!C) return;
+    /* what was chosen now: the next taps change X while the answer is on its way (25.12) */
+    const t = X.t,
+      fr = X.fr;
     return ZapDo(async () => {
-      const r = await ZapQ("book", { cl: X.cl, t0: X.t });
+      const r = await ZapQ("book", { cl: X.cl, t0: t });
       await ZapSy();
       /* the sheet may be closed by now: the result is told anyway, only the screens do not change (25.12) */
       const op = Jt === "zapok";
@@ -2001,15 +2004,15 @@ const ZapG = {
           : ["balance", "until", "closed", "ended"].includes(r.error) && !C.co && ZapO("zapme");
         return;
       }
-      let tx = a("Запись есть: ") + ZapWh(C.tz, X.t);
+      let tx = a("Запись есть: ") + ZapWh(C.tz, t);
       /* the coach has changed the hours of a free cancel while the sheet was open: the booking has the new ones */
       if (!C.co && r.cut !== undefined && r.cut !== C.cut)
         tx +=
           ". " +
           (r.late
             ? a("Отменить без списания уже нельзя")
-            : ZapF("Отменить без списания можно до {t}.", { t: ZapWh(C.tz, X.t - r.cut * 3600) }));
-      op && (C.co ? (X.fr ? G.clcardh(X.fr) : ZapO("zapco")) : ZapO("zapme"));
+            : ZapF("Отменить без списания можно до {t}.", { t: ZapWh(C.tz, t - r.cut * 3600) }));
+      op && (C.co ? (fr ? G.clcardh(fr) : ZapO("zapco")) : ZapO("zapme"));
       (k("ok"), tt(tx, tx.length > 40 ? 5e3 : 2600));
     });
   },
@@ -2022,13 +2025,14 @@ const ZapG = {
     (Object.assign(ZapX(), { b: id, lt: 0 }), k("light"), ZapO("zapcan"));
   },
   zapcango(t) {
-    const X = ZapX();
+    const X = ZapX(),
+      id = X.b;
     return ZapDo(async () => {
-      const r = await ZapQ("cancel", Object.assign({ id: X.b }, +t ? { late: 1 } : {}));
+      const r = await ZapQ("cancel", Object.assign({ id }, +t ? { late: 1 } : {}));
       if (r.error === "late") {
         /* the free time ended while the sheet was open: nothing has changed on the server, ask again with the warning */
-        ((X.lt = { cut: +r.cut || 0, inf: r.inf ? 1 : 0 }), k("warn"));
-        Jt !== "zapcan" && tt(a("Не отменено: бесплатная отмена уже закончилась"), 5e3);
+        (X.b === id && (X.lt = { cut: +r.cut || 0, inf: r.inf ? 1 : 0 }), k("warn"));
+        (Jt !== "zapcan" || X.b !== id) && tt(a("Не отменено: бесплатная отмена уже закончилась"), 5e3);
         return;
       }
       await ZapSy();

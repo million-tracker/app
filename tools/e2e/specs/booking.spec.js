@@ -296,6 +296,10 @@ test('hints on: the client card does not jump when it is drawn again; a closed s
   await refresh(m); api.slow = { '/api/bk/book': 1500 }; await m.act('zapbook'); await expect.poll(() => m.evaluate(() => document.querySelectorAll('#sheetBody [data-a=zaptime]').length)).toBeGreaterThan(0);
   await m.act('zaptime', String(BK.utc('Europe/Kyiv', kyiv(5), '11:00'))); await m.act('zapgo'); await m.evaluate(() => document.querySelector('#sheet .scrim, #sheet [data-a=close]')?.click());
   await expect.poll(() => m.txt('#toast'), { timeout: 8000 }).toContain('Запис є'); expect(await m.evaluate(() => document.querySelector('#sheet').hidden)).toBe(true);
+  // the calendar is opened again while the answer is on its way: the message has the time that was booked, not what is chosen now
+  await m.evaluate(() => { document.getElementById('toast').textContent = ''; }); await m.act('zapbook'); await expect.poll(() => m.evaluate(() => document.querySelectorAll('#sheetBody [data-a=zaptime]').length)).toBeGreaterThan(0);
+  await m.act('zaptime', String(BK.utc('Europe/Kyiv', kyiv(6), '12:00'))); await m.act('zapgo'); await m.evaluate(() => document.querySelector('#sheet [data-a=close]').click()); await m.act('zapbook');
+  await expect.poll(() => m.txt('#toast'), { timeout: 8000 }).toMatch(/Запис є.*12:00/);
   noErr(c, m);
 });
 
