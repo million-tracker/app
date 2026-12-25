@@ -55,7 +55,7 @@ const SyH = r => PlH(JSON.stringify(r)),
     if (!DvO(r) || !r.bk) return r;
     const { bk, ...y } = r;
     if (DvO(y.pay) && y.pay.bk) {
-      const { left, tot, until, ...e } = y.pay;
+      const { left, tot, until, z, ...e } = y.pay;
       y.pay = e;
     }
     return y;

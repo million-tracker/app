@@ -1,5 +1,6 @@
 // Client booking (24.12, docs/zones/coach-client.md «Booking»): coach and client on two phones, the server is tools/e2e/bk-mock.js (API_DIR=<api checkout> → the real Worker module).
 // The whole path: schedule → «Открыть запись» → link → order → «Оплата получена» → booking → free / late cancel → no-show → «Начать с клиентом» on the day of a booking (one lesson, not two);
+// two memberships side by side (lessons and unlimited), deleting each payment, two phones of the coach, cancel hours of the booking, «Не списувати», a replaced order;
 // payments through the queue without a network and after a restart (once); an old server and an unlinked client: nothing changes; another time zone; every button of the booking sheets in uk/ru/en; Back.
 const { test, expect, BAD } = require('../fixtures');
 const H = require('../helpers');
@@ -155,6 +156,129 @@ test('«Почати з клієнтом» on the day of a booking takes one les
   await c.act('clsec', 'train'); await c.act('zapclose', 'Олена К'); await c.act('zapclose', 'Олена К'); await refresh(c);
   e = await cl(c, 'Олена К'); expect(e.bk).toBeUndefined(); expect(e.pay.bk).toBeUndefined(); expect(e.pay.left).toBe(5); expect(await queue(c)).toEqual([]);
   noErr(c);
+});
+
+const srv = async (api, c) => { const r = await api.bk.call('state', {}, c.uid, '', true); return (Array.isArray(r) ? r[1] : r).coach; };
+const row = async (api, c) => { const { bal, uu, lim, tot, until, pend } = (await srv(api, c)).cl[0]; return { bal, uu, lim, tot, until, pend }; };
+const payIn = async (c, pk) => { await c.act('clpayadd', 'Олена'); await c.act('clpk', pk); const u = await c.locator('#puntil').inputValue(); await c.act('clpaysave', 'Олена'); await expect.poll(() => queue(c)).toEqual([]); return u; };
+const payDel = async (c, i) => { await c.act('clpay', 'Олена'); await c.act('clpaydel', 'Олена|' + i); await c.act('clpaydel', 'Олена|' + i); await expect.poll(() => queue(c)).toEqual([]); };
+const lastAdj = api => { const { cl: _, q, ...b } = api.bkLog.filter(x => x.op === 'adj').pop().body; expect(q).toBeTruthy(); return JSON.parse(JSON.stringify(b)); };
+const toastHas = (p, re) => expect.poll(() => p.evaluate(() => (document.getElementById('toast') || {}).textContent || '')).toMatch(re);
+const ds = async (p, d) => p.evaluate(d => { const [, m, x] = d.split('-'); return `${+x} ${{ uk: ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'] }.uk[m - 1]}`; }, d);
+
+test('lessons, then unlimited: both live side by side; each payment is deleted by itself', async ({ phone, api }) => {
+  test.setTimeout(200000);
+  const { c, m, id } = await linked(phone, api, { pay: PAY }); // 3 lessons till +25
+  // unlimited by hand: the lessons stay, their end comes first
+  expect(await payIn(c, 'm')).toBe(kyiv(30));
+  expect(await row(api, c)).toMatchObject({ bal: 3, uu: kyiv(30), lim: { tot: 8, until: kyiv(25) }, tot: 0, until: kyiv(30) });
+  await c.act('clpay', 'Олена'); let t = await sheet(c); expect(t).toMatch(/Без ліміту до \d+ /); expect(t).toMatch(/ще 3 заняття до \d+ /); expect(t).toContain('+ 3 заняття'); expect(t).toContain(await ds(c, kyiv(30)));
+  // an order of lessons: their end is counted from the end of the unlimited one
+  await api.bk.call('buy', { cl: id, pack: 'p8' }, m.uid); await refresh(c); await c.act('zapopen'); await c.locator('#sheetBody [data-a=zaporder]').first().tap(); await toastHas(c, /Оплату прийнято/);
+  await expect.poll(async () => (await row(api, c)).lim.until).toBe(kyiv(65)); expect(await row(api, c)).toMatchObject({ bal: 11, uu: kyiv(30), lim: { tot: 11, until: kyiv(65) } });
+  await expect.poll(async () => (await cl(c, 'Олена')).pay.hist.length).toBe(3); await c.act('clpay', 'Олена'); t = await sheet(c); expect(t).toMatch(/далі 11 занять до/); expect(t).toContain(await ds(c, kyiv(65)));
+  expect((await cl(c, 'Олена')).pay.hist[0].slice(1, 5)).toEqual([4800, '8 тренувань', 'Перевод', kyiv(65)]);
+  // the payment form offers the end by the same rule while it is typed in: unlimited + 30 days; 5 lessons never end earlier than the ones there are; 70 days
+  await c.act('clpayadd', 'Олена'); await c.act('clpk', 'm'); const U = () => c.locator('#puntil').inputValue(); expect(await U()).toBe(kyiv(60)); await c.locator('#pses').fill('5'); expect(await U()).toBe(kyiv(65)); await c.locator('#pdays').fill('70'); expect(await U()).toBe(kyiv(100)); await c.act('clpw', 'Карта'); expect(await U()).toBe(kyiv(100));
+  await refresh(m); t = await sheet(m); expect(t).toMatch(/Без ліміту до \d+ /); expect(t).toMatch(/далі 11 занять до \d+ /); await shot(m, '14-dva-abonementy');
+  // the client: a day of the unlimited one takes no lesson, a day after it does
+  await book(m, BK.utc('Europe/Kyiv', kyiv(5), '10:00')); expect((await row(api, c)).pend).toBe(0); await m.act('zapbook');
+  for (let i = 0; i < 3; i++) await m.act('zappg', '1'); await expect.poll(() => m.locator('#sheetBody [data-a=zapday]:not([disabled])').count()).toBeGreaterThan(0); // 6–8 weeks ahead: after the unlimited one
+  const day = await m.evaluate(() => document.querySelector('#sheetBody [data-a=zapday]:not([disabled])').dataset.x); expect(day > kyiv(30)).toBe(true);
+  await m.act('zapday', day); await m.locator('#sheetBody [data-a=zaptime]').first().tap(); expect(await sheet(m)).toContain('Якщо не прийти, заняття спишеться'); await m.act('zapgo');
+  await expect.poll(() => sheet(m)).toContain('З них уже зайнято записами: 1'); expect((await row(api, c)).pend).toBe(1);
+  // the order is deleted: only the lessons change, by a difference
+  await refresh(c); await payDel(c, 0); expect(lastAdj(api)).toEqual({ dl: -8, tot: 8, until: kyiv(25) }); expect(await row(api, c)).toMatchObject({ bal: 3, uu: kyiv(30), lim: { tot: 8, until: kyiv(25) } });
+  // the unlimited one is deleted: only its day changes
+  await payDel(c, 0); expect(lastAdj(api)).toEqual({ uu: null }); expect(await row(api, c)).toMatchObject({ bal: 3, uu: null, lim: { tot: 8, until: kyiv(25) }, tot: 8, until: kyiv(25) });
+  const e = await cl(c, 'Олена'); expect([e.pay.left, e.pay.tot, e.pay.until, e.pay.hist.length]).toEqual([3, 8, kyiv(25), 1]); await c.act('clpay', 'Олена'); expect(await sheet(c)).toContain('залишилось 3');
+  noErr(c, m);
+});
+
+test('unlimited, then lessons; the calendar of the client ends where the membership ends', async ({ phone, api }) => {
+  test.setTimeout(200000);
+  const { c, m, id } = await linked(phone, api, {});
+  await api.bk.call('buy', { cl: id, pack: 'm' }, m.uid); await refresh(c); await c.act('zapopen'); await c.locator('#sheetBody [data-a=zaporder]').first().tap();
+  await expect.poll(async () => (await row(api, c)).uu).toBe(kyiv(30)); await refresh(m); expect(await sheet(m)).toMatch(/Без ліміту до/); expect(await sheet(m)).not.toMatch(/далі|ще \d/);
+  // free days after the end are not offered, the screen says why
+  const page = async n => { await m.act('zapbook'); for (let i = 0; i < n; i++) await m.act('zappg', '1'); await expect.poll(() => m.evaluate(() => !!document.querySelector('#sheetBody .zapts, #sheetBody .gnote:not([role])'))).toBe(true); return m.evaluate(() => [...document.querySelectorAll('#sheetBody [data-a=zapday]:not([disabled])')].map(b => b.dataset.x)); };
+  const pages = async () => [...await page(0), ...await page(1), ...await page(2), ...await page(3)];
+  let D = await pages(); expect(D.at(-1)).toBe(kyiv(30)); let ov = 0; for (const n of [1, 2]) { await page(n); ov += /Дні після \d+ .+ — з новим абонементом/.test(await sheet(m)) ? 1 : 0; } expect(ov).toBe(1);
+  // lessons by hand: the end offered = after the unlimited one
+  expect(await payIn(c, 'p8')).toBe(kyiv(65)); expect(await row(api, c)).toMatchObject({ bal: 8, uu: kyiv(30), lim: { tot: 8, until: kyiv(65) } }); expect((await cl(c, 'Олена')).pay.hist[0][2]).toBe('8 тренувань');
+  await c.act('clpay', 'Олена'); expect(await sheet(c)).toMatch(/Без ліміту до \d+[^]*далі 8 занять до/); await refresh(m); D = await pages(); expect(D.at(-1) > kyiv(40)).toBe(true);
+  // the earlier payment (unlimited) goes, the lessons stay whole
+  await payDel(c, 1); expect(lastAdj(api)).toEqual({ uu: null }); expect(await row(api, c)).toMatchObject({ bal: 8, uu: null, tot: 8, until: kyiv(65) });
+  await payDel(c, 0); expect(lastAdj(api)).toEqual({ dl: -8, tot: null, until: null }); expect(await row(api, c)).toMatchObject({ bal: 0, uu: null, tot: null, until: null }); expect((await cl(c, 'Олена')).pay).toBeUndefined();
+  // two unlimited ones: the last deleted gives back the day of the first; booking is closed with both alive → the phone keeps both
+  await payIn(c, 'm'); expect(await payIn(c, 'm')).toBe(kyiv(60)); await payDel(c, 0); expect(lastAdj(api)).toEqual({ uu: kyiv(30) }); await payIn(c, 'p8');
+  await c.act('clcardh', 'Олена'); await c.act('clsec', 'train'); await c.act('zapclose', 'Олена'); await c.act('zapclose', 'Олена'); await refresh(c); expect((await cl(c, 'Олена')).bk).toBeUndefined();
+  await c.act('clpay', 'Олена'); expect(await sheet(c)).toMatch(/Без ліміту до \d+[^]*далі 8 занять до/);
+  // … and when the unlimited one is over, the lessons are counted
+  await c.evaluate(d => { const L = JSON.parse(localStorage.getItem('cs:cl')); L[0].pay.until = d; localStorage.setItem('cs:cl', JSON.stringify(L)); for (const k of Object.keys(localStorage)) if (/^tb_(bk_|q_)/.test(k)) localStorage.removeItem(k); }, kyiv(-1));
+  await c.open(); await c.act('clpay', 'Олена'); expect(await sheet(c)).toContain('залишилось 8'); noErr(c, m);
+});
+
+test('two phones of the coach: changes add up, nothing is overwritten', async ({ phone, api }) => {
+  test.setTimeout(150000);
+  const { c, id } = await linked(phone, api, { pay: PAY }); await payIn(c, 'p8'); expect((await row(api, c)).bal).toBe(11);
+  const L = await c.evaluate(() => localStorage.getItem('cs:cl')), c2 = await phone({ first: 'Марко', coach: true, ls: { 'cs:cl': L } }), h0 = api.handle;
+  api.handle = (p, b, u) => h0(p, b, u === c2.uid ? c.uid : u); await c2.open(); await c2.waitForTimeout(1800); expect((await cl(c2, 'Олена')).pay.left).toBe(11);
+  // the first phone has no network: it deletes 8 lessons; the second accepts one more at that time
+  let off = true; const h1 = api.handle; api.handle = (p, b, u) => (off && u === c.uid && p.startsWith('/api/bk/') ? [502, {}] : h1(p, b, u));
+  await c.act('clpay', 'Олена'); await c.act('clpaydel', 'Олена|0'); await c.act('clpaydel', 'Олена|0'); await c.waitForTimeout(600); expect((await queue(c)).map(x => [x.op, x.dl])).toEqual([['adj', -8]]); expect((await cl(c, 'Олена')).pay.left).toBe(3);
+  await payIn(c2, 'one'); expect(await api.bk.bal(id)).toBe(12);
+  off = false; await refresh(c); expect(await queue(c)).toEqual([]); expect(await api.bk.bal(id)).toBe(4); await refresh(c2);
+  expect((await cl(c, 'Олена')).pay.left).toBe(4); expect((await cl(c2, 'Олена')).pay.left).toBe(4); expect(api.bkLog.some(x => x.op === 'adj' && 'left' in x.body)).toBe(false);
+  // both phones delete the same payment: its lessons are taken off once
+  const pay = async p => (await cl(p, 'Олена')).pay, L2 = await c2.evaluate(() => localStorage.getItem('cs:cl')), c3 = await phone({ first: 'Марко', coach: true, ls: { 'cs:cl': L2 } }), h2 = api.handle;
+  api.handle = (p, b, u) => h2(p, b, u === c3.uid ? c.uid : u); await c3.open(); await c3.waitForTimeout(1800); expect((await pay(c3)).hist[0][1]).toBe(700);
+  await payDel(c2, 0); expect(await api.bk.bal(id)).toBe(3); await payDel(c3, 0); expect(await api.bk.bal(id)).toBe(3); await refresh(c3); expect((await pay(c3)).left).toBe(3);
+  noErr(c, c2, c3);
+});
+
+test('the hours of a free cancel are those of the booking, not of the settings', async ({ phone, api }) => {
+  test.setTimeout(150000);
+  const { c, m, id } = await linked(phone, api, { pay: { ...PAY, left: 6 } });
+  const at = Math.ceil(Date.now() / 6e5) * 600 + 20 * 3600, set = cut => api.bk.call('set', { set: { cut } }, c.uid, '', true), open = async () => { await refresh(m); await m.locator('#sheetBody [data-a=zapcanc]').first().tap(); return sheet(m); };
+  // booked with 12 h, then the coach asks for 48 h: this booking is still free 20 h before
+  await api.bk.call('book', { cl: id, t0: at }, c.uid, '', true); await set(48); expect(await open()).toContain('Заняття не спишеться'); await m.act('zapcango', '0'); await toastHas(m, /заняття не списано/); expect(await api.bk.bal(id)).toBe(6);
+  // booked with 48 h, then 1 h: it stays late
+  await api.bk.call('book', { cl: id, t0: at }, c.uid, '', true); await set(1); const t = await open(); expect(t).toContain('Спишеться 1 заняття'); expect(t).toContain('менше ніж 48 год'); await m.act('zapcango', '1'); await toastHas(m, /списано 1 заняття/); expect(await api.bk.bal(id)).toBe(5);
+  // changed while the confirm sheet is open: the answer names the new condition
+  await refresh(m); await m.act('zapbook'); await expect.poll(() => m.locator('#sheetBody [data-a=zaptime]').count()).toBeGreaterThan(0); await m.act('zaptime', String(BK.utc('Europe/Kyiv', kyiv(1), '19:00'))); expect(await sheet(m)).toMatch(/Скасувати без списання можна до/);
+  await set(60); await m.act('zapgo'); await toastHas(m, /Запис є: .+Скасувати без списання вже не можна/);
+  // unlimited: a late cancel and leaving take no lesson and do not say so
+  await payIn(c, 'm'); expect(await open()).toContain('Це пізнє скасування'); expect(await sheet(m)).not.toMatch(/Спишеться|списати/); await m.act('zapcango', '1'); await toastHas(m, /заняття не списано/); expect(await api.bk.bal(id)).toBe(5);
+  await api.bk.call('book', { cl: id, t0: at }, c.uid, '', true); await refresh(m); await m.act('zapleave', id); await m.act('zapleave', id); await expect.poll(() => sheet(m)).toContain('Пізніх скасувань: 1, заняття не спишуться');
+  noErr(c, m);
+});
+
+for (const how of ['known', 'other phone', 'unlimited']) test(`«Почати з клієнтом» after «Не списувати» (${how}): nothing is charged and the card says so`, async ({ phone, api }) => {
+  test.setTimeout(150000);
+  const { c, id } = await linked(phone, api, { pay: { ...PAY, left: 6 }, ls: { 'cs:ex': JSON.stringify(['Жим лежачи']), 'cs:plans': JSON.stringify([{ id: 'pO', date: kyiv(0), who: 'Олена', name: 'Груди', items: [{ x: 0, s: [[60, 10]] }] }]) } });
+  if (how === 'unlimited') await payIn(c, 'm');
+  else {
+    await api.bk.call('book', { cl: id, t0: Math.ceil(Date.now() / 6e4) * 60 + 60 }, c.uid, '', true); const b = (await api.bk.all())[0]; await api.bk.shift(b.id, -120); await refresh(c);
+    if (how === 'known') { await c.act('zapopen'); await c.act('zapb', b.id); await c.act('zapmk', b.id + '|f'); await toastHas(c, /Заняття не списано/); } else await api.bk.call('mark', { id: b.id, st: 'f' }, c.uid, '', true);
+  }
+  await c.act('close'); await c.act('cloff', 'Олена'); await c.act('cloffgo', 'pO'); await c.waitForTimeout(500); await c.act('help', 'x'); await c.act('sck', '0:0'); await c.act('restskip');
+  if (how === 'known') api.down = ['/api/bk/use']; // the card is right before the answer too
+  await H.finish(c); const w = how === 'unlimited' ? /Заняття не списано: діє безліміт\s+Без ліміту до .+ще 6 занять/ : /Заняття не списано: ви позначили «Не списувати»\s+Залишилось 6/;
+  await expect.poll(() => sheet(c)).toMatch(w); expect(await sheet(c)).not.toContain('Списано 1 заняття'); api.down = null; await refresh(c); await expect.poll(() => queue(c)).toEqual([]);
+  expect(await sheet(c)).toMatch(w); expect(await api.bk.bal(id)).toBe(6); expect((await srv(api, c)).cl[0].bal).toBe(6); noErr(c);
+});
+
+test('the client chose another membership: the old order is not paid by mistake; a lesson charged before the unlimited one stays «charged»', async ({ phone, api }) => {
+  test.setTimeout(150000);
+  const { c, m, id } = await linked(phone, api, { pay: PAY });
+  const swap = async (a, b, ok) => { await api.bk.call('buy', { cl: id, pack: a }, m.uid); await refresh(c); await c.act('zapopen'); await c.waitForTimeout(900); await api.bk.call('buy', { cl: id, pack: b }, m.uid); await c.locator(`#sheetBody [data-a=zaporder][data-x$="|${ok}"]`).first().tap(); if (!ok) await c.locator('#sheetBody [data-a=zaporder][data-x$="|0"]').first().tap(); };
+  await swap('p8', 'one', 1); await toastHas(c, /Клієнт вибрав інший абонемент: Разове · 700 грн/); expect(await api.bk.bal(id)).toBe(3); await expect.poll(() => sheet(c)).toContain('Разове'); expect(await c.locator('#sheetBody .zapord').count()).toBe(1); expect((await cl(c, 'Олена')).pay.hist.length).toBe(1);
+  await swap('one', 'm', 0); await toastHas(c, /Клієнт вибрав інший абонемент: Місяць онлайн/); expect(await api.bk.bal(id)).toBe(3);
+  // yesterday's lesson was charged, the unlimited one is bought after it
+  await api.bk.call('book', { cl: id, t0: Math.ceil(Date.now() / 6e4) * 60 + 60 }, c.uid, '', true); const b = (await api.bk.all())[0]; await api.bk.shift(b.id, -7200); await api.bk.charge(); expect(await api.bk.bal(id)).toBe(2);
+  await refresh(c); await c.act('zapopen'); await c.locator('#sheetBody [data-a=zaporder][data-x$="|1"]').first().tap(); await toastHas(c, /Оплату прийнято/); await refresh(c); expect((await row(api, c)).uu).toBe(kyiv(30)); expect(await sheet(c) + (await c.act('zapold').catch(() => {}), await sheet(c))).toContain('Проведено · списано'); expect(await api.bk.bal(id)).toBe(2);
+  noErr(c, m);
 });
 
 test('old server, no D1, unlinked client: everything as before', async ({ phone, api }) => {

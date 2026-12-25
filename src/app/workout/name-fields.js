@@ -212,13 +212,14 @@ function q0() {
     const e = t.target;
     if (
       !(!e || !e.id) &&
-      (e.id === "pses" && e.value !== "" && (o._ps = Math.max(0, Math.round(+e.value) || 0)), e.id === "pdays" && e.value !== "")
+      (e.id === "pses" && e.value !== "" && (o._ps = Math.max(0, Math.round(+e.value) || 0)),
+      (e.id === "pdays" || (e.id === "pses" && !o._puE)) && e.value !== "")
     ) {
-      const n = Math.max(1, Math.min(999, Math.round(+e.value) || 1));
+      const n = Math.max(1, Math.min(999, Math.round(+(w("#pdays") || {}).value) || 1));
       ((o._pdy = n), (o._puE = 0), (o._pu = null));
       const s = w("#pdate"),
         i = w("#puntil");
-      i && (i.value = q(dt(z((s && s.value) || mt()), n)));
+      i && (i.value = ZapTo(o._cln, (s && s.value) || mt(), n, +(w("#pses") || {}).value));
     }
   }),
   document.addEventListener("change", t => {
@@ -245,7 +246,7 @@ function q0() {
           const f = fa(o._cln),
             n = f.find(i => i.id === (o._pk || ((Fe(o._cln) || {}).pay || {}).pk)) || f[1] || f[0],
             s = w("#puntil");
-          s && ((s.value = q(dt(z(e.value), o._pdy != null ? o._pdy : n.days))), (o._pu = s.value));
+          s && ((s.value = ZapTo(o._cln, e.value, o._pdy != null ? o._pdy : n.days, +(w("#pses") || {}).value)), (o._pu = s.value));
         }
     }
   }),

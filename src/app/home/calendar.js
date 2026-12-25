@@ -319,14 +319,16 @@ const $0 = {
       return;
     }
     const r = /^\d{4}-\d{2}-\d{2}$/.test((w("#pdate") || {}).value || "") ? w("#pdate").value : mt(),
-      c = /^\d{4}-\d{2}-\d{2}$/.test((w("#puntil") || {}).value || "") ? w("#puntil").value : q(dt(z(r), i.days));
+      c = /^\d{4}-\d{2}-\d{2}$/.test((w("#puntil") || {}).value || "") ? w("#puntil").value : ZapTo(t, r, i.days, i.s);
     if (c < r) {
       tt(a("Дата окончания раньше даты оплаты"));
       return;
     }
     const p = (w("#pses") || {}).value,
       d = p === "" || p == null ? i.s : Math.max(0, Math.min(999, Math.round(+p) || 0)),
-      u = Math.max(1, Math.round((z(c) - z(r)) / 864e5));
+      dy = Math.round(+(w("#pdays") || {}).value) || i.days,
+      /* linked (booking): the end is counted from the membership in force, the days of the pack stay what they are */
+      u = ZapLn(t) && c === ZapTo(t, r, dy, d) ? dy : Math.max(1, Math.round((z(c) - z(r)) / 864e5));
     o.cl = o.cl || [];
     let h = Fe(t);
     h || ((h = { n: t, at: Date.now() }), o.cl.push(h));
@@ -343,7 +345,7 @@ const $0 = {
     if (lk) {
       /* a linked client (booking): the balance is counted by the server, the lessons left are added */
       const x = { s: d, until: c, pk: i.id, pn: i.n, sum: l, lb: b, w: o._pw || "Наличные", from: r, days: u };
-      x.ms = z(r).getTime() + 12 * 36e5 + (Date.now() % 36e5);
+      x.ms = r === mt() ? Date.now() : z(r).getTime() + 12 * 36e5 + (Date.now() % 36e5);
       if (!ZapPd(h, x)) return tt(a("На телефоне нет места. Освободите память и повторите."));
       (k("ok"), tt(a("Оплата сохранена")), A(), (o.clsec = "other"), G.clcard(t));
       return;

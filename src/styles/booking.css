@@ -240,6 +240,11 @@
   margin: 4px 0;
   font-size: 20px;
 }
+.paycard .zapnx {
+  margin: 4px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
 .paycard .muted {
   overflow-wrap: anywhere;
 }

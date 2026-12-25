@@ -3,13 +3,17 @@
    tb_zaps = the last answer of /api/bk/state (only to draw at once, without a network it may be old);
    tb_zapq = operations with money and lessons not taken by the server yet: [{q, op: pay | use | adj | drop, cl, …, at}]. Written BEFORE the screen changes, sent in order, removed only after an answer.
    q is made once per operation (a workout: "w" + its id), the server applies the same q once — a lost answer or a restart never charges twice.
+   Two memberships live side by side: the unlimited one till a day (uu) and lessons with their own end (lim + balance). Z = {u, t, n, e} is that pair everywhere here (ZapZ from a row of the server, pay.z on the coach's phone);
+   a day <= u costs nothing, any other day one lesson. pay.tot / left / until are only what counts today (ZapVz), for the screens that know one membership.
    cl[].bk = {i: id on the server, k: key of the link, t: 1 = the client is connected, o: [orders already in the payment history]}. A client with bk is «linked»: pay.left / tot / until come from the server
    (ZapAp = its row + what still waits in the queue), pay.bk = 1. A client without bk works exactly as before.
-   pay.hist[][5] (linked clients only) = {s: lessons of this payment, q | o, t, u, k, l?: what was before it} — for «delete payment» (adj).
+   pay.hist[][5] (linked clients only) = {s: lessons of this payment (0 = unlimited), q | o, m: when it was made, k, what was before: u (unlimited) | t, e (lessons)} — for «delete payment» (adj): each payment returns only its own part.
+   A payment made on the phone before the link had replaced the whole membership: b: 1, u, t, e and l = lessons it had wiped out.
    404 = old server, 503 off = no D1 → nothing is shown. */
 const ZapCk = "tb_zaps",
   ZapQk = "tb_zapq",
   ZapKd = 35 * 86400,
+  ZapEv = "9999-12-31",
   ZapId = x => typeof x == "string" && /^[A-Za-z0-9]{12}$/.test(x),
   ZapV0 = k =>
     DvO(k) &&
@@ -165,7 +169,16 @@ function ZapNm(x) {
     bk = v => L(v, y => ZapId(y.id) && n(y.t0) && n(y.t1) && /^\d{4}-\d{2}-\d{2}$/.test(String(y.d)) && typeof y.st == "string"),
     od = v => L(v, y => ZapId(y.id) && DvO(y.pack) && typeof y.st == "string" && n(y.at)),
     pk = v => L(v, y => typeof y.id == "string" && typeof y.n == "string"),
-    row = y => n(y.bal) && n(y.pend) && (y.tot === null || n(y.tot)) && (y.until === null || /^\d{4}-\d{2}-\d{2}$/.test(String(y.until))),
+    dy = v => v == null || /^\d{4}-\d{2}-\d{2}$/.test(String(v)),
+    row = y =>
+      n(y.bal) &&
+      n(y.pend) &&
+      (y.tot === null || n(y.tot)) &&
+      dy(y.until) &&
+      dy(y.uu) &&
+      DvO(y.lim) &&
+      (y.lim.tot === null || n(y.lim.tot)) &&
+      dy(y.lim.until),
     out = { co: null, me: [] };
   if (DvO(x) && DvO(x.co) && DvO(x.co.set) && DvO(x.co.set.wd))
     out.co = {
@@ -174,6 +187,14 @@ function ZapNm(x) {
       cl: L(x.co.cl, y => ZapId(y.id) && typeof y.ck == "string" && row(y)),
       bk: bk(x.co.bk),
       ord: od(x.co.ord),
+      /* rows of the ledger that belong to bookings: what each of them really cost (r = booking) */
+      led: L(x.co.led, y => n(y.n || y.id) && n(y.d) && n(y.at) && ["bk", "ref", "use"].includes(y.k) && ZapId(y.ref || y.r)).map(y => ({
+        id: y.n || y.id,
+        k: y.k,
+        r: y.ref || y.r,
+        d: y.d,
+        at: y.at,
+      })),
     };
   if (DvO(x))
     out.me = L(x.me, y => ZapId(y.cl) && row(y)).map(y => Object.assign({}, y, { packs: pk(y.packs), bk: bk(y.bk), ord: od(y.ord) }));
@@ -242,7 +263,9 @@ async function ZapSy0() {
       ((all = !0), (since = 0));
       continue;
     }
-    N.co && S.co && ((N.co.bk = mg(S.co.bk, N.co.bk, fb)), (N.co.ord = mg(S.co.ord, N.co.ord, fo)));
+    N.co &&
+      S.co &&
+      ((N.co.bk = mg(S.co.bk, N.co.bk, fb)), (N.co.ord = mg(S.co.ord, N.co.ord, fo)), (N.co.led = mg(S.co.led, N.co.led, x => x.at > old)));
     N.me.forEach(m => {
       const x = S.me.find(y => y.cl === m.cl);
       x && ((m.bk = mg(x.bk, m.bk, fb)), (m.ord = mg(x.ord, m.ord, fo)));
@@ -298,7 +321,7 @@ function ZapQg() {
       ZapId(x.cl) &&
       (x.op !== "pay" || (Number.isInteger(x.s) && x.s >= 0)) &&
       (x.op !== "use" || /^\d{4}-\d{2}-\d{2}$/.test(String(x.d))) &&
-      (x.op !== "adj" || Number.isInteger(x.d)),
+      (x.op !== "adj" || Number.isInteger(x.dl) || x.uu !== undefined),
     G1 = L.filter(ok);
   G1.length < L.length && (L.forEach(x => ok(x) || DvQA("zapq", "rec", x)), ZapQs(G1));
   return G1;
@@ -324,14 +347,8 @@ async function ZapFl() {
     if (x.op === "pay") b = Object.assign(b, { s: x.s, until: x.until || null, pk: x.pk });
     else if (x.op === "use") b.d = x.d;
     else if (x.op === "adj") {
-      (x.tot !== undefined && (b.tot = x.tot), x.until !== undefined && (b.until = x.until || null));
-      if (x.d) {
-        /* the server takes the new balance, not a difference: it is counted from the balance of this moment */
-        const s = await ZapQ("state", { since: ZapNw() });
-        if (!s.ok) return !1;
-        const c = ((s.coach && s.coach.cl) || []).find(y => y.id === x.cl);
-        c && (b.left = Math.max(-999, Math.min(999, c.bal + x.d)));
-      }
+      /* dl = a change, not a new balance: two phones add up */
+      for (const k of ["dl", "tot", "until", "uu"]) x[k] !== undefined && (b[k] = x[k]);
     }
     const r = await ZapQ(x.op, b);
     if (!r.ok) {
@@ -340,6 +357,7 @@ async function ZapFl() {
       x.op === "drop" || r.error === "ended" || r.error === "no client" || ErR("booking " + x.op + " refused " + r.error, "zapq");
     }
     ZapQs(ZapQg().filter(y => y.q !== x.q));
+    r.ok && x.op === "use" && ZapUa(x.q, r);
   }
   return !1;
 }
@@ -351,24 +369,86 @@ const ZapL = c => (c && ZapV0(c.bk) ? c.bk : null),
     const S = ZapS();
     return ZapLn(t) && S.co && S.co.set.packs.length ? S.co.set.packs : null;
   };
-/* what an operation that waits in the queue does to the numbers */
-function ZapEf(P, x) {
-  if (x.op === "pay") {
-    if (x.s) ((P.left = (P.tot === 0 ? 0 : P.left) + x.s), (P.tot = Math.max(x.s, P.left)));
-    else P.tot = 0;
-    ((P.until = x.until || ""), (P.pk = x.pk));
-  } else if (x.op === "use") P.tot === 0 || ZapUd(x) || P.left--;
-  else if (x.op === "adj") {
-    P.left += x.d;
-    x.tot !== undefined && (P.tot = x.tot);
-    x.until !== undefined && (P.until = x.until || "");
-  }
+/* ---------- the pair of memberships ---------- */
+const ZapZ = R => ({ u: R.uu || "", t: R.lim.tot, n: R.bal, e: R.lim.until || "" }),
+  /* the same from the numbers of the phone: a client linked a moment ago has only one membership there */
+  ZapZp = (P, pks) => {
+    if (!P) return { u: "", t: null, n: 0, e: "" };
+    if (DvO(P.z) && Number.isFinite(P.z.n)) return Object.assign({}, P.z);
+    const s = P.tot != null || !pks ? P.tot : ZapEs(P, pks);
+    return s === 0 ? { u: P.until || ZapEv, t: null, n: 0, e: "" } : { u: "", t: s, n: P.left || 0, e: P.until || "" };
+  },
+  /* the unlimited one is what counts on the day d: it lasts, or it ended last and there are no lessons */
+  ZapIn = (Z, d) => !!Z.u && (Z.u >= d || (!Z.n && (Z.t === null || (!!Z.e && Z.e < Z.u)))),
+  /* may the client take the day d; p = lessons taken by the bookings ahead */
+  ZapMay = (Z, p, d) => Z.u >= d || (Z.n - p >= 1 && (!Z.e || Z.e >= d)),
+  /* the last day the client may take: the later end of the two; "" = none */
+  ZapLd1 = (Z, p) => (Z.n - p >= 1 && (Z.e || ZapEv) > Z.u ? Z.e || ZapEv : Z.u),
+  ZapTu = Z => (Z.u === ZapEv ? a("Без лимита занятий") : ZapF("Без лимита до {d}", { d: R(z(Z.u)) })),
+  /* lessons next to the unlimited membership: «далее 8 занятий до 5 мар» */
+  ZapTn = Z =>
+    Z.n < 0
+      ? a("Долг: ") + ZapN(-Z.n)
+      : Z.n
+        ? ZapF(Z.u < ZapEv && (!Z.e || Z.e > Z.u) ? "далее {n}" : "ещё {n}", { n: ZapN(Z.n) }) + (Z.e ? " " + a("до ") + R(z(Z.e)) : "")
+        : "",
+  /* what counts today goes to the fields every other screen reads */
+  ZapVz = (P, Z) => {
+    const i = ZapIn(Z, ZapTd((ZapS().co || { set: {} }).set.tz));
+    P.z = Z;
+    P.tot = i ? 0 : Z.t === null && Z.n > 0 ? Z.n : Z.t;
+    P.left = i ? 0 : Z.n;
+    P.until = i ? (Z.u === ZapEv ? "" : Z.u) : Z.e;
+    return P;
+  };
+/* both at once → the texts for the coach: {t: short, for a badge; l: a line under it}; null = one membership, the usual texts */
+function ZapP2(P) {
+  const Z = P && P.z;
+  if (!DvO(Z) || P.tot !== 0 || !Z.n) return null;
+  return {
+    t: ZapTu(Z),
+    l: ZapTn(Z),
+    n: Z.n,
+    on: Z.n > 0 && (!Z.e || Z.e > Z.u),
+    s: ZapTu(Z) + (Z.n > 0 ? " + " + ZapN(Z.n) : " · " + ZapTn(Z)),
+  };
 }
-/* the booking of that day is charged already: the workout takes no second lesson */
-const ZapUd = x => {
-  const S = ZapS();
-  return !!S.co && S.co.bk.some(b => b.cl === x.cl && b.d === x.d && ["d", "n", "l"].includes(b.st));
-};
+/* what an operation that waits in the queue does to the pair; T = bookings already taken by an earlier workout of the queue */
+function ZapEf(Z, x, T) {
+  if (x.op === "pay") {
+    if (x.s) ((Z.n += x.s), (Z.t = Math.max(x.s, Z.n)), (Z.e = x.until || ""));
+    else Z.u = x.until || ZapEv;
+  } else if (x.op === "use") ZapUk(x, T).w === "new" && Z.n--;
+  else if (x.op === "adj") {
+    Z.n += x.dl || 0;
+    x.tot !== undefined && (Z.t = x.tot);
+    x.until !== undefined && (Z.e = x.until || "");
+    x.uu !== undefined && (Z.u = x.uu || "");
+  }
+  return Z;
+}
+/* did the booking cost a lesson: the sum of its rows in the ledger. Its status does not say it: covered by the unlimited membership, or charged before that one was bought */
+const ZapCh = (S, id) => !!S.co && S.co.led.reduce((s, l) => s + (l.r === id ? l.d : 0), 0) < 0;
+/* what the server will do with a workout (the same choice of the booking as there): w = new: one lesson | was: this day is charged already | f: the coach said «do not charge» | inf: unlimited */
+function ZapUk(x, T) {
+  const S = ZapS(),
+    n = ZapNw() + 3600,
+    c = S.co && S.co.cl.find(r => r.id === x.cl),
+    rk = ["b", "d", "n", "l", "f"],
+    b =
+      S.co &&
+      S.co.bk
+        .filter(
+          b =>
+            b.cl === x.cl && b.d === x.d && rk.includes(b.st) && !(T && T.has(b.id)) && !S.co.led.some(l => l.k === "use" && l.r === b.id),
+        )
+        .sort((v, y) => (v.t0 > n) - (y.t0 > n) || rk.indexOf(v.st) - rk.indexOf(y.st) || v.t0 - y.t0)[0];
+  b && T && T.add(b.id);
+  return {
+    b,
+    w: b && b.st === "f" ? "f" : b && b.st !== "b" && ZapCh(S, b.id) ? "was" : c && c.uu >= x.d ? "inf" : b && b.st !== "b" ? "was" : "new",
+  };
+}
 const ZapEs = (P, pks) => (P && P.tot != null ? P.tot : Ki(P, (P && pks.find(x => x.id === P.pk)) || null));
 /* «Объединить клиентов»: s stays, n goes. Both linked → the one who has opened the link stays */
 function ZapMg(s, n) {
@@ -416,40 +496,52 @@ function ZapPy(c, R, S, W0) {
     from = (P && P.from) || "",
     days = P && P.days,
     pn = (P && P.pn) || "";
-  /* linked just now: the last payment made on the phone keeps the way back it had (prev) */
+  /* linked just now: the last payment made on the phone keeps the way back it had (prev); there it had replaced everything */
   if (P && !P.bk && H0[0] && !H0[0][5] && P.prev !== undefined) {
-    const v = P.prev || null;
-    H0[0] = H0[0].slice(0, 5).concat({
-      s: ZapEs(P, pks),
-      t: v ? ZapEs(v, pks) : null,
-      u: (v && v.until) || "",
-      k: (v && v.pk) || "",
-      l: Math.max(0, (v && v.left) || 0),
-    });
+    const v = P.prev || null,
+      V = ZapZp(v, pks);
+    H0[0] = H0[0]
+      .slice(0, 5)
+      .concat({
+        s: ZapEs(P, pks),
+        m: Math.min(H0[0][0], Date.now() - 1),
+        k: (v && v.pk) || "",
+        b: 1,
+        u: V.u,
+        t: V.t,
+        e: V.e,
+        l: Math.max(0, V.n),
+      });
   }
-  let w0 = P ? { t: P.bk ? P.tot : ZapEs(P, pks), u: P.until || "", k: P.pk || "" } : { t: null, u: "", k: "" };
   const O = S.co.ord
-    .filter(x => x.cl === R.id && x.st === "p" && !c.bk.o.includes(x.id) && !H0.some(h => DvO(h[5]) && h[5].o === x.id))
-    .sort((x, v) => x.at - v.at);
+      .filter(x => x.cl === R.id && x.st === "p" && !c.bk.o.includes(x.id) && !H0.some(h => DvO(h[5]) && h[5].o === x.id))
+      .sort((x, v) => x.at - v.at),
+    Z = ZapZ(R),
+    V = ZapZp(P, pks);
+  let k0 = (P && P.pk) || "";
   O.forEach((x, i) => {
+    /* the rule of the server: unlimited adds its days after the unlimited in force; lessons get days counted from its end too, never less than they had */
     const p = x.pack,
-      e = p.days ? q(dt(z(ZapPt(S.co.set.tz, x.at).d), +p.days)) : "",
-      u = i === O.length - 1 ? R.until || "" : e && e > w0.u ? e : w0.u;
-    H0.push([x.at * 1e3, +p.price || 0, String(p.n || ""), "Перевод", u, Object.assign({ s: +p.s || 0, o: x.id }, w0)]);
-    ((w0 = { t: +p.s || 0, u, k: p.id || "" }), (from = q(new Date(x.at * 1e3))), (days = +p.days || 0), (pn = String(p.n || "")));
+      s = +p.s || 0,
+      d = z(ZapPt(S.co.set.tz, x.at).d),
+      e = p.days && V.u !== ZapEv ? q(dt(V.u && z(V.u) > d ? z(V.u) : d, +p.days)) : "",
+      ls = !O.slice(i + 1).some(y => !+y.pack.s === !s),
+      u = Object.assign({ s, o: x.id, m: x.at * 1e3, k: k0 }, s ? { t: V.t, e: V.e } : { u: V.u });
+    if (s) {
+      V.e = ls ? Z.e : !e || (V.n > 0 && V.t !== null && !V.e) ? "" : e > V.e ? e : V.e;
+      ((V.n += s), (V.t = Math.max(s, V.n)));
+    } else V.u = ls ? Z.u : e || ZapEv;
+    H0.push([x.at * 1e3, +p.price || 0, String(p.n || ""), "Перевод", s ? V.e : V.u === ZapEv ? "" : V.u, u]);
+    ((k0 = p.id || ""), (from = q(new Date(x.at * 1e3))), (days = +p.days || 0), (pn = String(p.n || "")));
   });
   O.length && (H0 = H0.sort((x, v) => v[0] - x[0]).slice(0, 40));
   c.bk.o = [...new Set([...c.bk.o, ...O.map(x => x.id)])].slice(-60);
-  const N = { pk: R.pk || "", tot: R.tot, left: R.bal, until: R.until || "" };
-  W0.forEach(x => x.cl === R.id && ZapEf(N, x));
-  N.tot === 0 && (N.left = 0);
-  N.tot === null && N.left > 0 && (N.tot = N.left);
-  if (N.tot === null && !N.left && !N.until && !H0.length) return null;
-  const p = pks.find(x => x.id === N.pk);
-  return Object.assign(
-    { pk: N.pk, pn: (p && p.n) || pn, tot: N.tot, left: N.left, from, until: N.until, hist: H0, bk: 1 },
-    days ? { days } : {},
-  );
+  const T = new Set();
+  let pk = R.pk || "";
+  W0.forEach(x => x.cl === R.id && (ZapEf(Z, x, T), x.op === "pay" && (pk = x.pk)));
+  if (Z.t === null && !Z.n && !Z.e && !Z.u && !H0.length) return null;
+  const p = pks.find(x => x.id === pk);
+  return Object.assign(ZapVz({ pk, pn: (p && p.n) || pn, tot: null, left: 0, from, until: "", hist: H0, bk: 1 }, Z), days ? { days } : {});
 }
 /* the link is gone (closed by the coach, on this phone or another): the last numbers stay, from now on they are counted on the phone as before */
 function ZapUl(c) {
@@ -457,11 +549,16 @@ function ZapUl(c) {
   const P = c.pay;
   if (!P) return;
   delete P.bk;
+  /* the phone counts one membership: the lessons beside the unlimited one wait for its end (ZapNx) */
+  ZapP2(P) || delete P.z;
   if (P.tot == null && !P.until && !(P.left < 0)) {
     P.hist && P.hist.length ? 0 : delete c.pay;
     return;
   }
   P.until || (P.until = q(dt(new Date(), 30)));
+  ZapUp(P);
+}
+function ZapUp(P) {
   P.from || (P.from = mt());
   P.days = Math.max(1, Math.round((z(P.until) - z(P.from)) / 864e5));
   /* «Начать с клиентом» counts by the pack of the phone's list */
@@ -469,39 +566,67 @@ function ZapUl(c) {
     k = L.find(x => x.id === P.pk);
   (!k || !!k.s !== !!P.tot) && (P.pk = (L.find(x => !!x.s === !!P.tot) || L[0]).id);
 }
+/* booking is closed and the unlimited membership is over: the lessons bought beside it go on */
+function ZapNx(P) {
+  const Z = P && !P.bk && DvO(P.z) ? P.z : null;
+  if (Z && P.until < mt()) {
+    Object.assign(P, { tot: Math.max(1, Z.t || 0, Z.n), left: Z.n, until: Z.e || q(dt(new Date(), 30)) });
+    (delete P.z, ZapUp(P));
+  }
+  return P || null;
+}
+/* «Принять оплату»: the end offered for a linked client, by the rule of the server for orders (days after the unlimited in force, lessons keep a later end) */
+function ZapTo(t, d, days, s) {
+  const c = Fe(t),
+    Z = ZapL(c) && c.pay && DvO(c.pay.z) ? c.pay.z : null,
+    e = q(dt(z(Z && Z.u < ZapEv && Z.u > d ? Z.u : d), days));
+  return Z && s && Z.e > e ? Z.e : e;
+}
 /* «Принять оплату» of a linked client: x = {s, until, pk, pn, sum, lb, w, from, days} */
 function ZapPd(c, x) {
   const k = ZapL(c),
     P = Object.assign({ pk: "", pn: "", tot: null, left: 0, until: "", hist: [] }, c.pay || {}),
-    id = ZapQi();
-  if (!ZapAd({ q: id, op: "pay", cl: k.i, s: x.s, until: x.until, pk: x.pk })) return !1;
-  const u = { s: x.s, q: id, t: P.tot, u: P.until || "", k: P.pk || "" };
+    Z = ZapZp(c.pay),
+    id = ZapQi(),
+    op = { q: id, op: "pay", cl: k.i, s: x.s, until: x.until, pk: x.pk };
+  if (!ZapAd(op)) return !1;
+  const u = Object.assign({ s: x.s, q: id, m: Date.now(), k: P.pk || "" }, x.s ? { t: Z.t, e: Z.e } : { u: Z.u });
   delete P.prev;
-  ZapEf(P, { op: "pay", s: x.s, until: x.until, pk: x.pk });
-  P.tot === 0 && (P.left = 0);
-  Object.assign(P, { pn: x.pn, from: x.from, days: x.days, bk: 1 });
+  Object.assign(ZapVz(P, ZapEf(Z, op)), { pk: x.pk, pn: x.pn, from: x.from, days: x.days, bk: 1 });
   P.hist = [[x.ms, x.sum, x.lb, x.w, x.until, u], ...(P.hist || [])].sort((m, n) => n[0] - m[0]).slice(0, 40);
   c.pay = P;
   an();
   ZapSy();
   return !0;
 }
-/* a payment is deleted: its lessons go back (adj), the last one also returns the former term */
+/* a payment is deleted (adj): only its own part changes. Lessons go back as a difference; the last payment of its kind also returns the end that was before it,
+   for an earlier one the next payment of the kind remembers that end instead */
 function ZapDp(c, i) {
   const k = ZapL(c),
     P = c.pay,
     h = P.hist[i],
     u = DvO(h[5]) ? h[5] : null;
   if (u) {
-    const x = { q: ZapQi(), op: "adj", cl: k.i, d: -(+u.s || 0) + (+u.l || 0) };
-    i === 0 && ((x.tot = u.t == null ? null : +u.t), (x.until = u.u || ""));
-    if (!ZapAd(x)) return !1;
-    ZapEf(P, x);
-    P.tot === 0 && (P.left = 0);
-    i === 0 && (P.pk = u.k || "");
-    /* the newer payment now returns to what was before the deleted one */
-    const v = i > 0 && P.hist[i - 1];
-    v && DvO(v[5]) && Object.assign(v[5], { t: u.t, u: u.u, k: u.k });
+    /* q comes from the payment itself: deleted on two phones, it is taken off once */
+    const x = { q: "d" + (u.q || u.o || u.m.toString(36)), op: "adj", cl: k.i },
+      nx = inf =>
+        P.hist
+          .map(y => y[5])
+          .filter(y => DvO(y) && y !== u && !y.s === inf && y.m > u.m)
+          .sort((y, v) => y.m - v.m)[0],
+      U = nx(!0),
+      N = nx(!1),
+      dl = -(+u.s || 0) + (+u.l || 0),
+      un = !u.s || (u.b && u.u),
+      ls = u.s || (u.b && (u.t != null || u.l));
+    dl && (x.dl = dl);
+    un && !U && (x.uu = u.u || null);
+    ls && !N && ((x.tot = u.t || null), (x.until = u.e || null));
+    if (Object.keys(x).length > 3 && !ZapAd(x)) return !1;
+    un && U && (U.u = u.u);
+    ls && N && ((N.t = u.t), (N.e = u.e));
+    ZapVz(P, ZapEf(ZapZp(P), x));
+    P.hist.some(y => DvO(y[5]) && y[5].m > u.m) || (P.pk = u.k || "");
   }
   P.hist.splice(i, 1);
   an();
@@ -512,25 +637,46 @@ function ZapDp(c, i) {
 function ZapUs(c, e) {
   const k = ZapL(c),
     x = { q: ("w" + e.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32), op: "use", cl: k.i, d: q(new Date(e.s)) },
-    was = ZapUd(x) || ZapQg().some(y => y.q === x.q);
+    W0 = ZapQg(),
+    T = new Set();
+  W0.forEach(y => y.op === "use" && y.cl === x.cl && y.q !== x.q && ZapUk(y, T));
+  const was = W0.some(y => y.q === x.q) ? "was" : ZapUk(x, new Set(T)).w;
   if (!ZapAd(x))
     return '<div class="paycard bad" style="margin:0 0 12px"><b>💳 ' + a("Занятие не списано: на телефоне нет места") + "</b></div>";
-  const P = Object.assign({ pk: "", pn: "", tot: null, left: 0, until: "", hist: [] }, c.pay || {});
-  was || ZapEf(P, x);
+  const P = Object.assign({ pk: "", pn: "", tot: null, left: 0, until: "", hist: [] }, c.pay || {}),
+    Z = ZapZp(c.pay);
+  was === "new" && Z.n--;
+  ZapVz(P, Z);
   P.bk = 1;
   c.pay = P;
   an();
   setTimeout(ZapSy, 300);
-  if (P.tot === 0) return "";
-  return (
-    '<div class="paycard ' +
-    (P.left <= 0 ? "bad" : P.left <= 2 ? "warn" : "ok") +
-    '" style="margin:0 0 12px"><b>💳 ' +
-    a(was ? "Занятие за этот день уже списано по записи" : "Списано 1 занятие") +
-    '</b><br><small class="muted">' +
-    (P.left < 0 ? a("Долг: ") + TrN(-P.left) : a("Осталось ") + TrN(P.left)) +
-    "</small></div>"
-  );
+  return ZapUc(x.q, was, Z);
+}
+/* the card of the result sheet; w as in ZapUk */
+const ZapUc = (qi0, w0, Z) =>
+  '<div class="paycard ' +
+  (w0 === "inf" || w0 === "f" ? "ok" : Z.n <= 0 ? "bad" : Z.n <= 2 ? "warn" : "ok") +
+  '" data-zapuse="' +
+  qi0 +
+  '" style="margin:0 0 12px"><b>💳 ' +
+  a(
+    {
+      new: "Списано 1 занятие",
+      was: "Занятие за этот день уже списано по записи",
+      f: "Занятие не списано: вы отметили «Не списывать»",
+      inf: "Занятие не списано: действует безлимит",
+    }[w0],
+  ) +
+  '</b><br><small class="muted">' +
+  (w0 === "inf" ? [ZapTu(Z), ZapTn(Z)].filter(Boolean).join(", ") : Z.n < 0 ? a("Долг: ") + TrN(-Z.n) : a("Осталось ") + TrN(Z.n)) +
+  "</small></div>";
+/* the answer to a workout is the last word: the card was drawn before it (another phone could have marked the booking) */
+function ZapUa(id, r) {
+  const e = document.querySelector('[data-zapuse="' + id + '"]');
+  if (!e || r.dup || !DvO(r.cl) || !DvO(r.cl.lim)) return;
+  const h = ZapUc(id, r.st === "f" || r.st === "c" ? "f" : r.inf ? "inf" : r.bk && ZapCh(ZapS(), r.bk) ? "was" : "new", ZapZ(r.cl));
+  e.outerHTML === h || (e.outerHTML = h);
 }
 /* the client is deleted / «Закрыть запись»: future bookings are cancelled without a charge */
 function ZapDr(c) {
@@ -550,8 +696,9 @@ const ZapX = () => o._zap || (o._zap = {}),
   ZapHd = (t, s) => "<h3>" + t + "</h3>" + (s ? '<p class="muted" style="margin:4px 0 12px;font-size:14px">' + s + "</p>" : ""),
   ZapNt = t => '<div class="kbnote" style="margin:0 0 12px"><p>' + t + "</p></div>",
   ZapMe = id => ZapS().me.find(x => x.cl === id) || null,
-  ZapLb = (b, inf) => {
-    const c = inf ? "" : " · " + a("списано");
+  /* ch = a lesson was taken for it */
+  ZapLb = (b, ch) => {
+    const c = ch ? " · " + a("списано") : "";
     return (
       {
         b: [a("Записано"), ""],
@@ -683,9 +830,7 @@ function ZapOr(S, x) {
 function ZapRo(S, b, nm) {
   const X = ZapX(),
     on = X.o === b.id,
-    r = S.co.cl.find(c => c.id === b.cl),
-    inf = !!r && r.tot === 0,
-    lb = ZapLb(b, inf),
+    lb = ZapLb(b, ZapCh(S, b.id)),
     past = b.t0 <= ZapNw(),
     bt0 = (st, t) =>
       '<button data-a="zapmk" data-x="' +
@@ -824,7 +969,7 @@ function ZapWhV() {
             "><span><b>" +
             y(c.n) +
             '</b><br><small class="muted">' +
-            (k ? y(Po(c.n).t) : a("запись не открыта")) +
+            (k ? y((Po(c.n).l || [Po(c.n).t]).join(", ")) : a("запись не открыта")) +
             '</small></span><span class="go">' +
             a(k ? "Выбрать время" : "Открыть запись") +
             "</span></button>"
@@ -999,7 +1144,7 @@ function ZapSeV() {
     num(a("Тренировка, мин"), "len", D.len) +
     num(a("Отмена без списания, ч"), "cut", D.cut) +
     '</div><p class="note" style="margin-top:4px">' +
-    a("Отмена позже этого срока или неявка списывает занятие.") +
+    a("Отмена позже этого срока или неявка списывает занятие. Новый срок действует для новых записей.") +
     '</p><span class="flabel" style="margin-top:14px">' +
     a("Выходные даты") +
     '</span><div class="zapoff">' +
@@ -1103,15 +1248,13 @@ const ZapCtx = () => {
           cut: S.co.set.cut,
           len: S.co.set.len,
           nm: ZapCn(S, X.cl),
-          tot: r.tot,
-          bal: r.bal,
-          pend: r.pend,
-          until: r.until,
+          Z: ZapZ(r),
+          p: r.pend,
         }
       );
     }
     const m = ZapMe(X.cl);
-    return m && { co: 0, tz: m.tz, cut: m.cut, len: m.len, nm: m.coach, tot: m.tot, bal: m.bal, pend: m.pend, until: m.until };
+    return m && { co: 0, tz: m.tz, cut: m.cut, len: m.len, nm: m.coach, Z: ZapZ(m), p: m.pend };
   },
   ZapGn = () =>
     '<p class="gnote">' + a("Запись к тренеру закрыта.") + '</p><button class="btn wide" data-a="close">' + a("Закрыть") + "</button>";
@@ -1137,10 +1280,12 @@ async function ZapLd() {
   if (!r.ok) X.sl = { key, er: ZapEr(r) };
   else {
     const D = {};
+    let ov = 0;
     (Array.isArray(r.days) ? r.days : []).forEach(x => {
-      D[x.d] = (Array.isArray(x.t) ? x.t : []).filter(t => Number.isFinite(t) && (C.co || !C.until || x.d <= C.until));
+      D[x.d] = (Array.isArray(x.t) ? x.t : []).filter(t => Number.isFinite(t));
+      !C.co && D[x.d].length && !ZapMay(C.Z, C.p, x.d) && ((D[x.d] = []), (ov = 1));
     });
-    X.sl = { key, D, on: r.on };
+    X.sl = { key, D, on: r.on, ov };
     (X.d && D[X.d] && D[X.d].length) || (X.d = Object.keys(D).find(d => D[d].length) || "");
   }
   ZapR();
@@ -1199,7 +1344,7 @@ function ZapCaV() {
       a(
         !C.co && !L.on
           ? "Тренер сейчас не принимает записи."
-          : !C.co && C.until && C.until < P.d1
+          : L.ov
             ? "Свободного времени до конца абонемента нет."
             : "Свободного времени в эти дни нет. Посмотрите следующие.",
       ) +
@@ -1230,6 +1375,9 @@ function ZapCaV() {
         })
         .join("") +
       "</div>";
+  /* free days after the end of the membership are not offered: say why */
+  if (L.ov && any && ZapLd1(C.Z, C.p))
+    h += '<p class="note zapov">' + ZapF("Дни после {d} — с новым абонементом.", { d: "<b>" + R(z(ZapLd1(C.Z, C.p))) + "</b>" }) + "</p>";
   if (C.co)
     h +=
       '<h2 style="margin-top:18px">' +
@@ -1257,7 +1405,7 @@ function ZapOkV() {
     m = ZapMn(C.tz, X.t),
     fr = X.t - C.cut * 3600,
     late = fr <= ZapNw(),
-    fee = C.tot !== 0;
+    fee = !(C.Z.u >= p.d);
   return (
     ZapHd(a("Подтвердите запись")) +
     '<div class="paycard zapbig"><b>' +
@@ -1277,8 +1425,12 @@ function ZapOkV() {
     "</p></div>" +
     (C.co
       ? '<p class="note">' +
-        a("Клиент получит сообщение. После тренировки занятие спишется само.") +
-        (fee && C.bal - C.pend < 1 ? " <b>" + a("Свободных занятий у клиента нет: останется долг.") + "</b>" : "") +
+        a(
+          fee
+            ? "Клиент получит сообщение. После тренировки занятие спишется само."
+            : "Клиент получит сообщение. Этот день входит в безлимит: занятие не спишется.",
+        ) +
+        (fee && C.Z.n - C.p < 1 ? " <b>" + a("Свободных занятий у клиента нет: останется долг.") + "</b>" : "") +
         "</p>"
       : late
         ? '<div class="zapwarn" role="alert"><b>⚠️ ' +
@@ -1302,16 +1454,15 @@ function ZapOkV() {
 
 /* ---------- client: «Запись» in «Для себе» ---------- */
 const ZapFb = m => m.bk.filter(b => b.st === "b" && b.t1 > ZapNw()).sort((x, v) => x.t0 - v.t0),
-  ZapFr = m => Math.max(0, m.bal - m.pend),
   /* why the client cannot book now; "" = can */
   ZapWy = m =>
     !m.on
       ? a("Тренер сейчас не принимает записи.")
-      : m.until && m.until < ZapTd(m.tz)
-        ? a("Срок абонемента закончился.")
-        : m.tot !== 0 && m.bal - m.pend < 1
-          ? a(m.pend && m.bal > 0 ? "Все занятия уже распределены по записям." : "Свободных занятий нет.")
-          : "";
+      : ZapLd1(ZapZ(m), m.pend) >= ZapTd(m.tz)
+        ? ""
+        : ZapIn(ZapZ(m), ZapTd(m.tz)) || (m.bal - m.pend > 0 && m.lim.until)
+          ? a("Срок абонемента закончился.")
+          : a(m.pend && m.bal > 0 ? "Все занятия уже распределены по записям." : "Свободных занятий нет.");
 function ZapM() {
   if (!ZapOn() || o.act) return "";
   return ZapS()
@@ -1357,27 +1508,38 @@ function ZapMeV() {
       .filter(b => !L.includes(b))
       .sort((x, v) => v.t0 - x.t0)
       .slice(0, 5),
-    fee = m.tot !== 0,
-    st = m.bal < 0 || (m.until && m.until < ZapTd(m.tz)) ? "bad" : fee && m.bal <= 2 ? "warn" : "ok",
+    td = ZapTd(m.tz),
+    Z = ZapZ(m),
+    inf = ZapIn(Z, td),
+    no0 = !inf && Z.t === null && !Z.n,
+    end = inf ? (Z.u === ZapEv ? "" : Z.u) : Z.e,
+    st = Z.n < 0 || (end && end < td) ? "bad" : !inf && Z.n <= 2 ? "warn" : "ok",
     cf = o.confirm === "zapleave";
   return (
     ZapHd("📅 " + a("Запись"), a("Тренер") + ": <b>" + y(m.coach) + "</b>") +
     '<div class="paycard ' +
-    (m.tot === null && !m.bal ? "" : st) +
+    (no0 ? "" : st) +
     '"><div class="eyebrow">' +
     a("Абонемент") +
     '</div><b class="zapbal">' +
-    (fee
-      ? m.tot === null && !m.bal
+    (inf
+      ? end < td
+        ? a("Без лимита занятий")
+        : ZapTu(Z)
+      : no0
         ? a("Абонемента пока нет")
-        : m.bal < 0
-          ? a("Долг: ") + ZapN(-m.bal)
-          : a("Осталось: ") + ZapN(m.bal)
-      : a("Без лимита занятий")) +
+        : Z.n < 0
+          ? a("Долг: ") + ZapN(-Z.n)
+          : a("Осталось: ") + ZapN(Z.n)) +
     "</b>" +
-    (m.until ? '<p class="muted">' + a("действует до ") + "<b>" + R(z(m.until)) + "</b></p>" : "") +
-    (fee && m.pend && m.bal > 0
-      ? '<p class="muted">' + ZapF("Записей впереди: {p}. Ещё можно записаться: {f}.", { p: m.pend, f: ZapFr(m) }) + "</p>"
+    (inf && Z.n ? '<p class="zapnx">' + ZapTn(Z) + "</p>" : "") +
+    (end && (!inf || end < td) ? '<p class="muted">' + a("действует до ") + "<b>" + R(z(end)) + "</b></p>" : "") +
+    (m.pend && Z.n > 0
+      ? '<p class="muted">' +
+        (inf
+          ? ZapF("Из них уже занято записями: {p}.", { p: m.pend })
+          : ZapF("Записей впереди: {p}. Ещё можно записаться: {f}.", { p: m.pend, f: Math.max(0, Z.n - m.pend) })) +
+        "</p>"
       : "") +
     "</div>" +
     (od
@@ -1426,7 +1588,8 @@ function ZapMeV() {
         '</h2><div class="zaphist">' +
         old
           .map(b => {
-            const l = ZapLb(b, !fee);
+            /* only what is certain: a day of the unlimited membership may have been charged before that one was bought */
+            const l = ZapLb(b, !(Z.u >= b.d));
             return "<p><span>" + ZapWh(m.tz, b.t0) + '</span><b class="pst ' + l[1] + '">' + l[0] + "</b></p>";
           })
           .join("") +
@@ -1441,7 +1604,9 @@ function ZapMeV() {
     ">" +
     (cf
       ? X.ln
-        ? ZapF("Поздних отмен: {n}. Занятия спишутся. Нажмите ещё раз, чтобы отключиться", { n: X.ln })
+        ? X.li
+          ? ZapF("Поздних отмен: {n}, занятия не спишутся. Нажмите ещё раз, чтобы отключиться", { n: X.ln })
+          : ZapF("За поздние отмены спишем {n}. Нажмите ещё раз, чтобы отключиться", { n: ZapN(X.ln) })
         : a("Нажмите ещё раз: все записи отменятся")
       : a("Отключиться от записи")) +
     "</button>"
@@ -1452,8 +1617,10 @@ function ZapCnV() {
     m = ZapMe(X.cl),
     b = m && m.bk.find(x => x.id === X.b);
   if (!b || b.st !== "b") return ZapGn();
-  const late = X.lt || b.t0 - ZapNw() < m.cut * 3600,
-    fee = m.tot !== 0;
+  /* the hours agreed when it was booked, not the coach's setting of today; the last word is the server's answer (X.lt) */
+  const cut = (X.lt || b).cut,
+    late = X.lt || b.t0 - ZapNw() < cut * 3600,
+    fee = X.lt ? !X.lt.inf : !(m.uu >= b.d);
   return (
     ZapHd(a("Отменить запись?")) +
     '<div class="paycard zapbig"><b>' +
@@ -1467,7 +1634,7 @@ function ZapCnV() {
       ? '<div class="zapwarn" role="alert"><b>⚠️ ' +
         a(fee ? "Спишется 1 занятие" : "Это поздняя отмена") +
         "</b><p>" +
-        ZapF("До начала меньше {h} ч.", { h: m.cut }) +
+        ZapF("До начала меньше {h} ч.", { h: cut }) +
         (fee ? " " + ZapF("После отмены останется: {n}.", { n: m.bal - 1 }) : "") +
         "</p></div>"
       : '<p class="note zapfree">✓ ' + a("Занятие не спишется.") + "</p>") +
@@ -1646,7 +1813,11 @@ const ZapG = {
       go = () =>
         ZapDo(async () => {
           const r = await ZapQ("order", { id, ok: +ok });
-          (ZapFi(r, a(+ok ? "Оплата принята, занятия начислены" : "Клиент узнает, что оплата не получена")), await ZapSy());
+          /* the client has chosen another membership since: this order is closed, nothing was paid by it */
+          if (r.rep && DvO(r.rep.pack))
+            (k("warn"), tt(ZapF("Клиент выбрал другой абонемент: {n}", { n: r.rep.pack.n + " · " + ZapPr(r.rep.pack.price) }), 4200));
+          else ZapFi(r, a(+ok ? "Оплата принята, абонемент обновлён" : "Клиент узнает, что оплата не получена"));
+          await ZapSy();
         });
     return +ok ? go() : ZapTw("zapno" + id, go);
   },
@@ -1830,9 +2001,16 @@ const ZapG = {
           : ["balance", "until", "closed", "ended"].includes(r.error) && !C.co && ZapO("zapme");
         return;
       }
-      const tx = a("Запись есть: ") + ZapWh(C.tz, X.t);
+      let tx = a("Запись есть: ") + ZapWh(C.tz, X.t);
+      /* the coach has changed the hours of a free cancel while the sheet was open: the booking has the new ones */
+      if (!C.co && r.cut !== undefined && r.cut !== C.cut)
+        tx +=
+          ". " +
+          (r.late
+            ? a("Отменить без списания уже нельзя")
+            : ZapF("Отменить без списания можно до {t}.", { t: ZapWh(C.tz, X.t - r.cut * 3600) }));
       C.co ? (X.fr ? G.clcardh(X.fr) : ZapO("zapco")) : ZapO("zapme");
-      ZapFi(r, tx);
+      (k("ok"), tt(tx, tx.length > 40 ? 5e3 : 2600));
     });
   },
   /* client */
@@ -1849,12 +2027,12 @@ const ZapG = {
       const r = await ZapQ("cancel", Object.assign({ id: X.b }, +t ? { late: 1 } : {}));
       if (r.error === "late") {
         /* the free time ended while the sheet was open: nothing has changed on the server, ask again with the warning */
-        ((X.lt = 1), k("warn"));
+        ((X.lt = { cut: +r.cut || 0, inf: r.inf ? 1 : 0 }), k("warn"));
         return;
       }
       await ZapSy();
       if (Jt !== "zapcan") return;
-      ZapFi(r, a(r.st === "l" ? "Запись отменена, списано 1 занятие" : "Запись отменена, занятие не списано"));
+      ZapFi(r, a(r.st === "l" && !r.inf ? "Запись отменена, списано 1 занятие" : "Запись отменена, занятие не списано"));
       (r.ok || r.s) && ZapO("zapme");
     });
   },
@@ -1909,7 +2087,7 @@ const ZapG = {
       ZapDo(async () => {
         const r = await ZapQ("leave", Object.assign({ cl: id }, X.ln ? { late: 1 } : {}));
         if (r.error === "late") {
-          ((X.ln = +r.n || 1), (o.confirm = "zapleave"), k("warn"));
+          ((X.ln = +r.n || 1), (X.li = r.inf ? 1 : 0), (o.confirm = "zapleave"), k("warn"));
           return;
         }
         X.ln = 0;
