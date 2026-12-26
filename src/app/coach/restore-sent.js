@@ -4,10 +4,15 @@
    The server's program journal knows better: the coach's own delete is written there (JPdel → del, c.x). So a workout that lives in the journal, was not deleted by the coach and is not in the list = lost.
    JCsy reads the programs (also those without a single workout left here, JRls) → JRgo compares → seen missing twice, ≥15 s apart, with the list of plans re-read from the cloud → the workout is put back.
    Not brought back: deleted here (JRdel, JPdg, DXg) or on another device (c.x), done, older than 14 days, a client who is not in the list any more, a day where the client already has a workout.
-   Phone only: tb_pgz {program id: [n, last live date]} ≤150 (finished programs are not read again), tb_pgx = ids deleted ≤300, tb_pgi {plan id: [done, gen, gd, gk, put back]} ≤300 = what the journal does not hold,
+   Phone only: tb_pgz {program id: [n, last live date]} ≤150 (finished programs are not read again), tb_pgx = ids deleted ≤300, tb_pgi {plan id: [done, gen, gd, gk, put back]} ≤1000 = what the journal does not hold,
    tb_lkt [[id, ms]] = plans without a link on the server ≤200, asked again in a day. docs/zones/coach-client.md «Lost sent workouts» */
 const JRl = (k, d) => {
-    const v = zt(localStorage.getItem(k), null);
+    let v = null;
+    try {
+      v = zt(localStorage.getItem(k), null);
+    } catch (e) {
+      ErB(e);
+    }
     return v && typeof v == "object" && Array.isArray(v) === Array.isArray(d) ? v : d;
   },
   JRs = (k, v) => {
@@ -42,12 +47,15 @@ function JRre() {
   let ch = 0;
   for (const p of o.plans) {
     if (!p || p.who == null || !p.id || !p.sent || p.date < lo) continue;
-    const v = [p.done || p.st === "done" ? 1 : 0, p.gen || 0, p.gd == null ? -1 : p.gd, p.gk || 0, (T[p.id] || [])[4] || 0];
+    const u = Array.isArray(T[p.id]) ? T[p.id] : [],
+      /* put back by «Найти потерянные планы» without the program: the remembered one stays */
+      g = p.gen || !u[1] ? [p.gen || 0, p.gd == null ? -1 : p.gd, p.gk || 0] : u.slice(1, 4),
+      v = [p.done || p.st === "done" ? 1 : 0, ...g, u[4] || 0];
     JSON.stringify(T[p.id]) !== JSON.stringify(v) && (delete T[p.id], (T[p.id] = v), (ch = 1));
   }
   if (!ch) return;
   const K = Object.keys(T);
-  K.slice(0, Math.max(0, K.length - 300)).forEach(k => delete T[k]);
+  K.slice(0, Math.max(0, K.length - 1e3)).forEach(k => delete T[k]);
   JRs("tb_pgi", T);
 }
 const JRgen = (p, T) => {
@@ -67,6 +75,8 @@ function JRls(H, ids) {
     return !(Array.isArray(z) && z[0] === n && z[1] < lo);
   });
 }
+/* open in the editor or being trained now */
+const JRop = p => !!((o.pe && o.pe.id === p.id) || (o.act && (o.act.wpid === p.id || o.act.pid === p.id)));
 /* every program is read: which workouts are lost */
 function JRfind(H) {
   const X = new Set([...DXg(), ...JRl("tb_pgx", []), ...JPdg().map(x => x[1])].map(String)),
@@ -86,8 +96,19 @@ function JRfind(H) {
     /* put back before the delete of the other device reached the journal, not touched since */
     CX.forEach(w => {
       const p = IN.get(w);
-      p && p.who != null && !p.done && p.st !== "done" && !p.chg && (T[w] || [])[4] && RM.push(p);
+      p && (T[w] || [])[4] && !p.done && p.st !== "done" && !p.chg && !JRop(p) && JPl(p) && !JPdd(p) && p.pg.h === JPh(p) && RM.push(p);
     });
+  }
+  {
+    /* alive in the journal and in the list again (his later change won over the delete) → not deleted any more */
+    const D = JRl("tb_pgx", []),
+      L = new Set();
+    for (const i in H) JCs[i] && Object.values(JCs[i].r).forEach(x => x.c && !x.c.x && IN.has(x.w) && !CX.includes(x.w) && L.add(x.w));
+    D.some(w => L.has(w)) &&
+      JRs(
+        "tb_pgx",
+        D.filter(w => !L.has(w)),
+      );
   }
   for (const i in H) {
     const g = JCs[i],
@@ -153,6 +174,7 @@ async function JRgo(H) {
       if (!s || xe.plans || !SySame("plans", String(s.plans || ""))) F = new Map();
       else ({ F, LK, RM } = JRfind(H));
     }
+    ({ LK, RM } = JRfind(H));
     const N = [],
       T = JRl("tb_pgi", {});
     for (const { x, h, c } of F.values()) {
@@ -173,11 +195,19 @@ async function JRgo(H) {
     let ch = N.length + RM.length;
     RM.length && (o.plans = o.plans.filter(p => !RM.includes(p)));
     for (const [p, x, h] of LK)
-      if (!p.pg && o.plans.includes(p)) {
-        /* other sets or another day than the server has → his version goes to the server, else both agree */
-        const b = (x.c && x.c.b) || x.b || {},
-          J = g => JSON.stringify([g.n, g.i, g.lb || []]);
-        p.pg = p.chg || p.date !== x.d || J(b) !== J(JPb(p)) ? JRpg(p, x, h) : JRpg(p, x, h, p.date);
+      if (!p.pg && !JRop(p) && o.plans.includes(p)) {
+        /* his unsent change goes to the server; otherwise this can be an older copy: the server's version is taken, never overwritten */
+        const it = p.chg ? null : JKit(x, "", x.d, (x.c && x.c.b) || x.b);
+        if (!p.chg && !it) continue;
+        if (it) {
+          if (p.date !== x.d && o.plans.some(u => u !== p && u.date === x.d && u.who != null && I(u.who, p.who))) continue;
+          const b0 = JSON.stringify(JPb(p));
+          Object.assign(p, { date: x.d, name: it.n, items: tc(it) });
+          x.c && x.c.d && x.c.d !== x.d && !p.cmf && Object.assign(p, { cmf: x.c.d, cmv: Date.now(), cmfa: 0 });
+          /* the link may hold the older copy too: ChgR sends it */
+          JSON.stringify(JPb(p)) !== b0 && (p.chg = Date.now());
+          p.pg = JRpg(p, x, h, p.date);
+        } else p.pg = JRpg(p, x, h);
         JRgen(p, T);
         ch = 1;
       }

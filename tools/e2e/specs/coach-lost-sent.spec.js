@@ -159,3 +159,19 @@ test('the list is lost while a workout is open in the editor: «Удалить»
   await act(c, 'pedit', W[0]); await c.evaluate(id => { window.__o.plans = window.__o.plans.filter(p => p.id !== id); }, W[0]);
   await act(c, 'pdel'); await act(c, 'pdel'); await c.waitForTimeout(1500); await gone(c, W.slice(1)); expect([...api.pg.values()][0].w.get(W[0]).x).toBeTruthy(); expect(c.errs).toEqual([]);
 });
+
+test('an older copy without the link (put back by the button) never overwrites the newer version of the journal', async ({ phone, api }) => {
+  const c = await start(phone, api), P = await plans(c), W = P.map(p => p.id).sort(), g = [...api.pg.values()][0], r = g.w.get(W[0]);
+  const b = JSON.parse(r.b); b.n = 'NEWER'; b.lb = [0]; r.b = J(b); r.v = api.pgEv(g, W[0], 'c', 'set', {});
+  await lose(c, P.map(({ pg, wsid, lk, rv, rvh, gen, gd, ...p }) => p)); await open(c); await later(c); await later(c, 13e4);
+  await expect.poll(async () => (await plans(c)).every(p => p.pg && p.wsid), { timeout: 10000 }).toBe(true);
+  expect(JSON.parse(r.b).n).toBe('NEWER'); expect(JSON.parse(r.b).lb).toEqual([0]); const p = (await plans(c)).find(x => x.id === W[0]); expect([p.name, p.items[0].u]).toEqual(['NEWER', 'lb']); expect(c.errs).toEqual([]);
+});
+
+test('the delete of another device comes while the returned workout is open in the editor: «Зберегти» keeps the coach’s change', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c), g = [...api.pg.values()][0], r = g.w.get(W[0]);
+  await lose(c); await open(c); await back(c, W);
+  await act(c, 'pedit', W[0]); await c.locator('#pname').fill('OPEN EDIT');
+  r.x = 1; r.v = api.pgEv(g, W[0], 'c', 'del', {}); await later(c); await later(c); expect(await ids(c)).toEqual(W);
+  await act(c, 'psave'); await gone(c, W); expect((await plans(c)).find(p => p.id === W[0]).name).toBe('OPEN EDIT'); expect(c.errs).toEqual([]);
+});
