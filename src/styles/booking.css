@@ -307,3 +307,12 @@
 #view .bwrow.zaph {
   margin: 0 0 12px;
 }
+/* the question «tap again» stays under the finger: the red button of main.css moves 34px down and draws a line above */
+.btn.wide.zapclr,
+.zapord .btn.wide.danger {
+  margin-top: 8px !important;
+}
+.btn.wide.zapclr:before,
+.zapord .btn.wide.danger:before {
+  content: none;
+}

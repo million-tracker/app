@@ -963,9 +963,9 @@ function ZapCoV() {
         (X.h ? "▴" : "▾") +
         "</button>" +
         (X.h
-          ? '<button class="btn wide' +
+          ? '<button class="btn wide zapclr' +
             (o.confirm === "zapclr" ? " danger" : "") +
-            '" style="margin-top:8px" data-a="zapclr"' +
+            '" data-a="zapclr"' +
             ZapDs() +
             ">" +
             a(o.confirm === "zapclr" ? "Нажмите ещё раз, чтобы очистить" : "Очистить список") +
