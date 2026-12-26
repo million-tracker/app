@@ -1251,7 +1251,7 @@ const G = {
         G.psave());
       return;
     }
-    e.who || RdAdd(e);
+    e.who ? JPdel([e]) : RdAdd(e);
     (PlX(t), jt(), k("light"), G.psave());
   },
   pswap(t) {

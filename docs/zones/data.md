@@ -203,6 +203,9 @@ Code: block «step 2б (б)» right after `CcE` in `src/app` (search `CkLs`).
 - Plan field `pgk` (above, `DvPl` → `JKok`, example P15/P16 in `fixtures/dirty-data.json`). Phone-only keys, read defensively, never in CloudStorage: `localStorage.tb_pgq` (hide / show queue `[[program id, workout id, "hide" | "show", base, q, ms]]` ≤500, 30 days; an older app version ignores `show`), `tb_pgs` (program state `{id: {n, ws, dn, gx, nw}}` ≤150), `tb_pgn` (programs refused / gone for this phone `[[id, ms]]` ≤60, 180 days), `tb_pgh` (`1` = the links lost before app #375 were looked for once). Broken values are dropped on read (they only repeat a request). None of them is a `nt` key (`tb_<key>` without CloudStorage): `nt` has no `pgq`/`pgs`/`pgn`.
 - Part 4 (20.12, the coach reads the journal): no new key or field — the state lives in memory (`JCs`); a client move / done from the journal writes the existing plan fields `date`, `cmf`, `cmv`, `cmfa`, `st: "done"`, `pg.h`/`pg.v` (already checked by `DvPl`).
 
+## Lost sent workouts (26.12, `coach-client.md` «Lost sent workouts»)
+Phone only, never in CloudStorage, a broken value = empty: `localStorage.tb_pgz` (`{program id: [n, last live date]}` ≤150, finished programs are not read again), `tb_pgx` (ids of client workouts deleted here ≤300), `tb_lkt` (plans whose link was looked for ≤200). Plan fields are the existing ones.
+
 ## Booking on the phone (24.12, `coach-client.md` «Booking»)
 Phone only, never in CloudStorage: `localStorage.tb_zaps` (last answer of `/api/bk/state`, a copy: rows of a wrong shape are skipped by `ZapNm`, the next answer replaces it) and `tb_zapq` (payments and lessons not sent yet: a wrong record → quarantine `zapq`, the rest is sent). The export hides `cl[].bk.k` like the access token.
 
