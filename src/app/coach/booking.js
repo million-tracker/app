@@ -211,6 +211,8 @@ function ZapS() {
     x = JSON.parse(localStorage.getItem(ZapCk) || "null");
   } catch {}
   ZapMem = Object.assign(ZapNm(x), { now: DvO(x) && x.now > 0 ? Math.floor(x.now) : 0 });
+  /* a copy of a version before 26.12 has no bookings older than 35 days: the whole list is asked for once */
+  ZapMem.co && x.co.clr === undefined && (ZapMem.fu = 1);
   /* a copy that lost a part is asked for again as a whole */
   DvO(x) && x.co && !ZapMem.co && (ZapMem.now = 0);
   return ZapMem;
@@ -253,7 +255,7 @@ async function ZapSy0() {
     fb = x => x.st === "b" || x.t0 > old,
     fo = x => x.st === "w" || x.at > old;
   await ZapFl();
-  let since = S.now,
+  let since = S.fu ? 0 : S.now,
     all = !since;
   for (let i = 0; i < 12; i++) {
     const r = await ZapQ("state", since ? { since } : {});
@@ -272,9 +274,9 @@ async function ZapSy0() {
         ps = x => x.t0 > yr && x.d >= N.co.clr && !["c", "x"].includes(x.st);
       N.co.bk = mg(S.co.bk, N.co.bk, x => fb(x) || ps(x));
       N.co.ord = mg(S.co.ord, N.co.ord, fo);
-      /* what a shown booking has cost («списано») stays with it */
+      /* what a shown booking has cost («списано») stays with it; its booking may be on a later page */
       const ids = new Set(N.co.bk.map(x => x.id));
-      N.co.led = mg(S.co.led, N.co.led, x => x.at > old || ids.has(x.r));
+      N.co.led = mg(S.co.led, N.co.led, x => r.more || x.at > old || ids.has(x.r));
     }
     N.me.forEach(m => {
       const x = S.me.find(y => y.cl === m.cl);
@@ -283,6 +285,7 @@ async function ZapSy0() {
     ((S.co = N.co), (S.me = N.me), (S.now = since = +r.now || ZapNw()));
     if (!r.more) break;
   }
+  delete S.fu;
   ZapSv();
   const c = ZapAp();
   (c || ZapJ(S) !== j0) && ZapUi();
@@ -1824,7 +1827,10 @@ const ZapG = {
   zapclr() {
     ZapTw("zapclr", () =>
       ZapDo(async () => {
-        const r = await ZapQ("clear");
+        const r = await ZapQ("clear"),
+          S = ZapS();
+        /* shown at once, even when the next answer does not come */
+        r.ok && S.co && r.clr && ((S.co.clr = r.clr), ZapSv());
         (ZapFi(r, a("Список очищен. Остатки занятий не изменились.")), await ZapSy());
       }),
     );

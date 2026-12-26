@@ -248,6 +248,8 @@ test('past bookings stay until «Очистити список»; the future, ch
   // a phone without a saved copy gets the old ones from the server too
   await c.evaluate(() => localStorage.removeItem('tb_zaps')); await c.open(); await c.waitForTimeout(2500); await c.act('zapopen'); await c.act('zapold'); expect(await sheet(c)).toMatch(/Минулі · 2/); expect((await sheet(c)).match(/Проведено · списано/g).length).toBe(2);
   // the first tap only asks; without a network nothing is cleared and nobody says it is
+  // a copy of the version before 26.12 (no clr, only 35 days) gets them once too
+  await c.evaluate(() => { const S = JSON.parse(localStorage.getItem('tb_zaps')); delete S.co.clr; S.co.bk = S.co.bk.filter(b => b.t0 > Date.now() / 1000 - 35 * 86400); S.now = Math.floor(Date.now() / 1000) + 5; localStorage.setItem('tb_zaps', JSON.stringify(S)); }); await c.open(); await c.waitForTimeout(2500); await c.act('zapopen'); await c.act('zapold'); expect(await sheet(c)).toMatch(/Минулі · 2/);
   await c.act('zapclr'); expect(await sheet(c)).toContain('Натисніть ще раз, щоб очистити'); expect(await rows()).toBe(3); await shot(c, '12-ochystyty-pytannia');
   api.down = true; await c.act('zapclr'); await expect.poll(() => c.txt('#toast')).toContain('Не вдалося'); expect(await rows()).toBe(3); api.down = false;
   await c.waitForTimeout(500); await c.act('zapclr'); if (/Натисніть ще раз/.test(await sheet(c))) await c.act('zapclr');
