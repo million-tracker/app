@@ -30,7 +30,7 @@ node tools/build/same.js old.html new.html  # доказать, что два in
 | `src/app/i18n/` | дизайн и переводы | словари `g.uk` / `g.en` |
 | `src/app/generator/` | генератор | `exercises` (справочник, шаблоны), `program` (сборка, веса), `screen`, `exercise-picker` |
 | `src/app/workout/` | тренировка | `active`, `sets`, `set-rows`, `keyboard` (клавиатура Million), `name-fields`, `drag`, `reminders`, `lock-screen` |
-| `src/app/coach/` | тренер ↔ клиент | `clients`, `client-ids` (`Ci…`, `Ck…`), `links-report`, `plan-inbox`, `plan-accept` (`nc`, `RcD`), `booking` (`Zap…`), `program-journal` (`JP…`, `JK…`, `JC…`), `plan-editor`, `access`, `cases`, `catalog`, `coach-link`, `wellbeing` |
+| `src/app/coach/` | тренер ↔ клиент | `clients`, `client-ids` (`Ci…`, `Ck…`), `links-report`, `plan-inbox`, `plan-accept` (`nc`, `RcD`), `booking` (`Zap…`), `program-journal` (`JP…`, `JK…`, `JC…`), `restore-sent` (`JR…`), `plan-editor`, `access`, `cases`, `catalog`, `coach-link`, `wellbeing` |
 | `src/app/nutrition/` | питание | `products`, `diary`, `menu` |
 | `src/app/labs/` | анализы | `data`, `screens`, `markers` (`LBK` и др.), `advice`, `upload` |
 | `src/app/progress/` | прогресс | `charts`, `fix-sets`, `meta-analysis`, `measurements`, `measure-help`, `odometer` |

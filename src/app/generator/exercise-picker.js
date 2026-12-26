@@ -1116,6 +1116,7 @@ const gh = {
       o.plans.sort((m, f) => (m.date < f.date ? -1 : 1)),
       jt(),
       OLS.length && PDel(OLS, 1),
+      JPdel(OLD.filter(N => N.who && !OLS.includes(N))),
       KN
         ? tt(a("Сохранены ваши переносы: ") + KN)
         : OLD.length &&

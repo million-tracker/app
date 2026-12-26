@@ -1,0 +1,124 @@
+// 26.12 (owner: «отправленные клиентке тренировки, которые не были выполнены, снова пропали»): sent workouts gone from the coach's list come back by themselves from the
+// program journal (src/app/coach/restore-sent.js); what the coach deleted, what is done and a deleted client's workouts do not.
+const { test, expect, URL0 } = require('../fixtures');
+const fs = require('fs'), path = require('path');
+const SRC = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
+const HTML = SRC.replace('const DvL={}', () => 'window.__o=o;window.__nt=nt;const DvL={}');
+if (HTML === SRC) throw new Error('hook');
+const J = JSON.stringify, WHO = 'Олена', SHOTS = process.env.SHOTS || '';
+const MON = (() => { const d = new Date(); d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7)); return d.toISOString().slice(0, 10); })();
+const day = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const plans = p => p.evaluate(() => JSON.parse(JSON.stringify(window.__o.plans.filter(x => x.who))));
+const ids = async p => (await plans(p)).map(x => x.id).sort();
+const act = async (p, a, x) => { await p.evaluate(([a, x]) => { const b = document.createElement('button'); b.dataset.a = a; if (x != null) b.dataset.x = x; document.body.appendChild(b); b.click(); b.remove(); }, [a, x]); await p.waitForTimeout(250); };
+const program = async (c, send = 'send') => {
+  await act(c, 'clcardh', WHO); await act(c, 'clgen', WHO); await c.waitForTimeout(500);
+  for (const [a, x] of [['gsex', 'm'], ['glvl', '0'], ['ggoal', 'mass'], ['gweeks', '1'], ['gst', MON], ['gshow']]) await act(c, a, x);
+  await act(c, 'gmake', send); await c.waitForTimeout(1500); await act(c, 'close');
+};
+const start = async (phone, api, lang = 'uk') => {
+  const c = await phone({ first: 'Тренер', coach: true, lang, html: HTML, ls: { 'cs:cl': J([{ n: WHO, at: 1 }]), tb_prec: '1', tb_gc3: '1' } });
+  await c.open(); await c.waitForTimeout(3500); await program(c);
+  await expect.poll(() => [...api.pg.values()].length).toBe(1); await expect.poll(async () => (await plans(c)).filter(p => p.sent && p.pg).length).toBe(3);
+  await c.waitForTimeout(800); return c;
+};
+// the list in the cloud loses every workout, as when an older app on another device writes its own; then the app is opened again
+const lose = (p, L = []) => p.evaluate(L => localStorage.setItem('cs:plans', JSON.stringify(L)), L);
+const open = async p => { await p.goto(URL0); await p.waitForTimeout(4500); };
+// the next look at the journal, half a minute later
+const later = async (p, ms = 3e4) => { await p.evaluate(ms => { const n = Date.now; Date.now = () => n() + ms; document.dispatchEvent(new Event('visibilitychange')); }, ms); await p.waitForTimeout(3000); };
+const back = async (p, want) => { await later(p); await expect.poll(() => ids(p), { timeout: 15000 }).toEqual(want); };
+const gone = async (p, want) => { await later(p); await later(p); await later(p); expect(await ids(p)).toEqual(want); };
+const key = p => [p.id, p.date, p.name, p.who, p.items.map(i => [i.x, i.s, i.c || '', i.ss || 0])];
+
+const TOAST = { uk: 'Відновлено планів: 3', ru: 'Восстановлено планов: 3', en: 'Plans restored: 3' };
+for (const lang of ['uk', 'ru', 'en']) test(`another device wrote its older list: the workouts come back as they were, linked, once (${lang})`, async ({ phone, api }) => {
+  const c = await start(phone, api, lang), was = await plans(c), W = was.map(p => p.id).sort();
+  await lose(c); await open(c); expect(await ids(c)).toEqual([]);
+  const n = api.pgLog.length; await later(c);
+  await expect.poll(() => c.evaluate(() => document.getElementById('toast').textContent), { timeout: 8000, intervals: [100] }).toContain(TOAST[lang]);
+  if (SHOTS) await c.waitForTimeout(400), await c.screenshot({ path: `${SHOTS}/vidnovleno-${lang}.png` });
+  const now = await plans(c); expect(now.map(key).sort()).toEqual(was.map(key).sort());
+  await expect.poll(async () => (await plans(c)).every(p => p.wsid && p.rv)).toBe(true); expect(now.map(p => p.pg.i)).toEqual(was.map(p => p.pg.i));
+  expect(api.pgLog.slice(n).filter(x => /edit|put/.test(x.p)).length, 'nothing is written to the journal').toBe(0);
+  await open(c); await gone(c, W); // not twice
+  // a later change goes by the old link and to the journal
+  await c.evaluate(() => 0); await act(c, 'pedit', W[0]); await c.locator('#pname').fill('NEW'); await act(c, 'psave');
+  await expect.poll(() => [...api.pg.values()][0].w.get(W[0]).b).toContain('NEW'); expect(c.errs).toEqual([]);
+});
+
+test('the app stays open and another device writes its older list over ours: back, and in the cloud', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c);
+  await c.evaluate(() => { const n = Date.now; Date.now = () => n() + 7e4; document.dispatchEvent(new Event('visibilitychange')); }); await c.waitForTimeout(2500);
+  await lose(c); await later(c, 6e4); expect(await ids(c)).toEqual([]);
+  await later(c, 1e3); await back(c, W); expect(c.errs).toEqual([]);
+});
+
+test('the phone lost its memory before the cloud had the list', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c);
+  await c.evaluate(() => { for (const k of Object.keys(localStorage)) /^tb_(bk_|q_|pg|lk|mg)/.test(k) && localStorage.removeItem(k); localStorage.removeItem('cs:plans'); });
+  await open(c); expect(await ids(c)).toEqual([]); await back(c, W); expect(c.errs).toEqual([]);
+});
+
+test('two windows of the app on one phone: the older one saves its list while the newer is still writing', async ({ phone, api }) => {
+  const c = await phone({ first: 'Тренер', coach: true, html: HTML, ls: { 'cs:cl': J([{ n: WHO, at: 1 }]), tb_prec: '1', tb_gc3: '1' } });
+  await c.context().addInitScript(() => { const C = window.Telegram && Telegram.WebApp.CloudStorage; if (!C) return; const f = C.setItem; C.setItem = (k, v, cb) => setTimeout(() => f(k, v, cb), +(localStorage.getItem('LAG') || 0)); });
+  await c.open(); await c.waitForTimeout(3500);
+  const w = await c.context().newPage(); await w.goto(URL0); await w.waitForTimeout(4500);
+  await c.evaluate(() => localStorage.setItem('LAG', '2500')); await program(w); const W = await ids(w); expect(W.length).toBe(3); await expect.poll(() => api.pg.size).toBe(1);
+  await c.evaluate(() => window.__nt.set('plans', JSON.stringify(window.__o.plans))); await w.close(); await c.waitForTimeout(9000);
+  await c.evaluate(() => localStorage.removeItem('LAG')); await open(c); await back(c, W); expect(c.errs).toEqual([]);
+});
+
+test('the client moved a lost workout: it comes back on her day with «moved from»; a done one and a taken day stay out', async ({ phone, api }) => {
+  const c = await start(phone, api), P = (await plans(c)).sort((a, b) => (a.date < b.date ? -1 : 1)), g = [...api.pg.values()][0];
+  const r = g.w.get(P[0].id), d = day(MON, 6); r.kd = d; r.kdn = api.pgEv(g, P[0].id, 'k', 'mv', { d, f: r.d });
+  const z = g.w.get(P[1].id); z.dn = 'h1'; z.dnn = api.pgEv(g, P[1].id, 'k', 'done', { r: 'h1', d: z.d });
+  await lose(c, [{ ...P[2], id: 'pother', name: 'OTHER', pg: undefined, wsid: undefined, sent: undefined }]); await open(c); await back(c, [P[0].id, 'pother'].sort());
+  const p = (await plans(c)).find(x => x.id === P[0].id); expect([p.date, p.cmf]).toEqual([d, P[0].date]); await gone(c, [P[0].id, 'pother'].sort());
+  expect(r.d, 'the coach layer stays').toBe(P[0].date); expect(c.errs).toEqual([]);
+});
+
+test('the coach has a report for the day under the same name: the workout is done, only the others come back', async ({ phone, api }) => {
+  const c = await start(phone, api), P = (await plans(c)).sort((a, b) => (a.date < b.date ? -1 : 1)), W = P.slice(1).map(p => p.id).sort();
+  await lose(c); await c.evaluate(([p, w]) => { localStorage.setItem('cs:ridx', '["r1"]'); localStorage.setItem('cs:r_r1', JSON.stringify({ t: 'r', v: 1, id: 'r1', at: Date.now(), c: w, cw: w, un: '', sn: 1, off: 1, pid: '', n: p.name, d: p.date, m: 30, e: [['X', [[10, 10]], 0]] })); }, [P[0], WHO]);
+  await open(c); expect(await c.evaluate(() => window.__o.reps.length), 'the report is loaded').toBe(1); await back(c, W); await gone(c, W); expect(c.errs).toEqual([]);
+});
+
+for (const net of [1, 0]) test('deleted by the coach: does not come back' + (net ? '' : ' (no server at that moment)'), async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c);
+  if (!net) api.down = true;
+  await act(c, 'pedit', W[0]); await act(c, 'pdel'); await act(c, 'pdel'); await c.waitForTimeout(1500); await act(c, 'close'); expect(await ids(c)).toEqual(W.slice(1));
+  api.down = false; await open(c); await gone(c, W.slice(1)); expect(c.errs).toEqual([]);
+});
+
+test('deleted on another device of the coach, the journal hears of it a little later: does not come back', async ({ phone, api }) => {
+  const c = await start(phone, api), P = await plans(c), W = P.map(p => p.id).sort(), g = [...api.pg.values()][0];
+  await lose(c, P.filter(p => p.id !== W[0])); await open(c); expect(await ids(c)).toEqual(W.slice(1));
+  const r = g.w.get(W[0]); r.x = 1; r.v = api.pgEv(g, W[0], 'c', 'del', {}); await gone(c, W.slice(1)); expect(c.errs).toEqual([]);
+});
+
+test('a deleted client, and a program replaced by a new one: nothing old comes back', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c); await c.waitForTimeout(1200);
+  api.down = ['/api/mplan/put']; await program(c); await c.waitForTimeout(6000); api.down = false; await act(c, 'close'); // the link could not be made: these are in the journal without a link
+  const B = await ids(c); expect(B.some(x => W.includes(x))).toBe(false);
+  await program(c); const C = await ids(c); expect(C.length).toBe(3); expect(C.some(x => B.includes(x) || W.includes(x))).toBe(false);
+  // the days are free again only for the check: what is left out must be left out because it was deleted
+  await c.evaluate(() => { const n = window.__o; n.plans.forEach(p => p.who && (p.date = '2027-12-0' + (1 + n.plans.indexOf(p)))); });
+  await gone(c, C);
+  await act(c, 'cldel', WHO); await act(c, 'cldel', WHO); await c.waitForTimeout(1500); expect(await ids(c)).toEqual([]); await open(c); await gone(c, []); expect(c.errs).toEqual([]);
+});
+
+test('put back by «Знайти втрачені плани» (no link): the link and the journal come back, the next change reaches both', async ({ phone, api }) => {
+  const c = await start(phone, api), P = await plans(c), W = P.map(p => p.id).sort(), n = api.pgLog.length;
+  await lose(c, P.map(({ pg, wsid, lk, rv, rvh, gen, gd, ...p }) => p)); await open(c); await later(c);
+  await expect.poll(async () => (await plans(c)).every(p => p.pg && p.wsid && p.rv), { timeout: 10000 }).toBe(true);
+  expect(api.pgLog.slice(n).filter(x => /edit|put/.test(x.p)).length).toBe(0); expect(api.pg.size).toBe(1);
+  await act(c, 'pedit', W[1]); await c.locator('#pname').fill('NEXT'); await act(c, 'psave');
+  await expect.poll(() => [...api.pg.values()][0].w.get(W[1]).b).toContain('NEXT'); expect(c.errs).toEqual([]);
+});
+
+test('server without the journal: nothing is asked again and again, nothing breaks', async ({ phone, api }) => {
+  api.noPg = true; const c = await phone({ first: 'Тренер', coach: true, html: HTML, ls: { 'cs:cl': J([{ n: WHO, at: 1 }]) } }); await c.open(); await c.waitForTimeout(4000);
+  await later(c); await later(c); expect(api.log.filter(x => x.p.startsWith('/api/pg/')).length).toBeLessThan(5); expect(c.errs).toEqual([]);
+});

@@ -1,0 +1,173 @@
+/* 26.12 (owner: «отправленные клиентке тренировки, которые не были выполнены, снова пропали»): sent workouts that are gone from the coach's list come back by themselves.
+   The list of plans can lose them in ways this phone cannot see: another device of the coach with an older app version (or with an older list) writes its list over ours, two windows of the app
+   are open on one phone, the phone drops its memory before CloudStorage has confirmed the write. The merge (merge.js) then takes the missing record for one deleted on another device.
+   The server's program journal knows better: the coach's own delete is written there (JPdel → del, c.x). So a workout that lives in the journal, was not deleted by the coach and is not in the list = lost.
+   JCsy reads the programs (also those without a single workout left here, JRls) → JRgo compares → seen missing twice, ≥15 s apart, with the list of plans re-read from the cloud → the workout is put back.
+   Not brought back: deleted here (JRx, JPdg, DXg) or on another device (c.x), done, older than 14 days, a client who is not in the list any more, a day where the client already has a workout.
+   Phone only: tb_pgz {program id: [n, last live date]} ≤150 (finished programs are not read again), tb_pgx = ids deleted here ≤300, tb_lkt = plans whose link was looked for ≤200. docs/zones/coach-client.md «Lost sent workouts» */
+const JRl = (k, d) => {
+    const v = zt(localStorage.getItem(k), null);
+    return v && typeof v == "object" && Array.isArray(v) === Array.isArray(d) ? v : d;
+  },
+  JRs = (k, v) => {
+    try {
+      LsW(k, JSON.stringify(v));
+    } catch (e) {
+      ErB(e);
+    }
+  },
+  /* workouts seen missing: {id: ms of the first time} */
+  JRm = {},
+  /* a report without the id of the plan (a workout run on the coach's phone) goes by the day and the name, as Wc does */
+  JRnm = t =>
+    String(t || "")
+      .trim()
+      .toLowerCase()
+      .slice(0, 40),
+  JRlo = () => q(dt(new Date(), -14)),
+  /* does this phone have clients whose programs may be on the server */
+  JRon = () => !o.demo && (o.cl || []).some(c => c && CiV0(c.id));
+let JRt = 0;
+/* the coach deletes workouts: remembered here until the journal has it, and for a workout without a link to the journal */
+function JRdel(PL) {
+  const L = PL.filter(p => p && p.who != null && p.id).map(p => String(p.id));
+  L.length && JRs("tb_pgx", [...new Set([...JRl("tb_pgx", []), ...L])].slice(-300));
+}
+/* programs of my clients that have no workout in the list: → ids to read. H = {id: head} of /api/pg/list */
+function JRls(H, ids) {
+  if (o.demo) return [];
+  const Z = JRl("tb_pgz", {}),
+    lo = JRlo();
+  return Object.keys(H).filter(i => {
+    const h = H[i],
+      z = Z[i],
+      n = +h.n || 0;
+    if (ids.has(i) || !h.st || !CiFi(h.ci) || (JCs[i] && JCs[i].n >= n)) return !1;
+    return !(Array.isArray(z) && z[0] === n && z[1] < lo);
+  });
+}
+/* every program is read: which workouts are lost */
+function JRfind(H) {
+  const X = new Set([...DXg(), ...JRl("tb_pgx", []), ...JPdg().map(x => x[1])].map(String)),
+    lo = JRlo(),
+    Z = JRl("tb_pgz", {}),
+    IN = new Map(o.plans.map(p => [p.id, p])),
+    F = new Map(),
+    LK = [];
+  for (const i in H) JCs[i] && Object.values(JCs[i].r).forEach(x => x.c && x.c.x && X.add(x.w));
+  for (const i in H) {
+    const g = JCs[i],
+      h = H[i];
+    if (!g) continue;
+    const V = Object.values(g.r).filter(x => x.c && !x.c.x && !(x.k && x.k.dn) && /^\d{4}-\d{2}-\d{2}$/.test(String(x.d)));
+    Z[i] = [g.n, V.reduce((m, x) => (x.d > m ? x.d : m), "")];
+    const c = h.st && g.ck && CiFi(h.ci);
+    if (!c) continue;
+    for (const x of V) {
+      const p = IN.get(x.w);
+      if (X.has(x.w)) continue;
+      if (p) {
+        /* put back by «Найти потерянные планы»: there, but without the link */
+        !p.pg && p.who != null && I(p.who, c.n) && p.sent && !p.done && LK.push([p, x, h]);
+        continue;
+      }
+      if (
+        x.d < lo ||
+        o.reps.some(r => r.pid === x.w || (r.d === x.d && I(Qt(r), c.n) && JRnm(r.n) === JRnm((JKit(x, "", x.d, x.c.b || x.b) || {}).n))) ||
+        (o.act && o.act.pid === x.w) ||
+        o.plans.some(u => u.date === x.d && u.who != null && I(u.who, c.n))
+      )
+        continue;
+      const f = F.get(x.w);
+      (!f || (+f.h.n || 0) < (+h.n || 0)) && F.set(x.w, { x, h, c });
+    }
+  }
+  const K = Object.keys(Z);
+  K.slice(0, Math.max(0, K.length - 150)).forEach(k => delete Z[k]);
+  JRs("tb_pgz", Z);
+  return { F, LK };
+}
+const JRpg = (p, x, h, d) => ({
+  i: h.id,
+  k: JCs[h.id].ck,
+  w: p.id,
+  c: CiPf(p) || "",
+  v: +x.v || 1,
+  h: d ? JPh(p, d) : "",
+  ...(d ? { d } : {}),
+});
+async function JRgo(H) {
+  if (JRgo._b || o.demo) return;
+  JRgo._b = 1;
+  try {
+    let { F, LK } = JRfind(H);
+    const now = Date.now();
+    for (const w in JRm) F.has(w) || delete JRm[w];
+    for (const w of F.keys()) JRm[w] = JRm[w] || now;
+    if (F.size && [...F.keys()].some(w => now - JRm[w] < 15e3)) {
+      /* the other device may have deleted them a moment ago, or its list with them has not come here yet: once more in 20 s */
+      CqL(1).catch(ErB);
+      clearTimeout(JRt);
+      JRt = setTimeout(() => JCsy().catch(ErB), 2e4);
+      F = new Map();
+    }
+    if (F.size && se) {
+      await CqL(1);
+      const s = await $s(["plans"]);
+      /* the list here is not the one in the cloud: the next time */
+      if (!s || xe.plans || !SySame("plans", String(s.plans || ""))) F = new Map();
+      else ({ F, LK } = JRfind(H));
+    }
+    const N = [];
+    for (const { x, h, c } of F.values()) {
+      const it = JKit(x, "", x.d, (x.c && x.c.b) || x.b);
+      if (!it || o.plans.some(u => u.id === x.w || (u.date === x.d && u.who != null && I(u.who, c.n)))) continue;
+      const p = { id: x.w, date: x.d, name: it.n, items: tc(it), who: c.n, cid: c.id, sent: (+h.cr || +h.at || 0) * 1e3 || Date.now() };
+      x.c.d && x.c.d !== x.d && Object.assign(p, { cmf: x.c.d, cmv: Date.now(), cmfa: 0 });
+      p.pg = JRpg(p, x, h, p.date);
+      delete JRm[x.w];
+      o.plans.push(p);
+      N.push(p);
+    }
+    let ch = N.length;
+    for (const [p, x, h] of LK)
+      if (!p.pg && o.plans.includes(p)) {
+        /* changed here since it was put back → his version goes to the server, else both agree */
+        p.pg = p.chg ? JRpg(p, x, h) : JRpg(p, x, h, p.date);
+        ch = 1;
+      }
+    if (ch) {
+      (He(), o.plans.sort((p, u) => (p.date < u.date ? -1 : 1)), jt());
+      N.length && (ErR("plans-lost restored " + N.length, ""), tt(a("Восстановлено планов: ") + N.length), JCui(N[0].who));
+    }
+    await JRlk();
+  } catch (e) {
+    ErB(e);
+  } finally {
+    JRgo._b = 0;
+  }
+}
+/* sent workouts without the link they went by (put back here or by «Найти потерянные планы»): the link and the revision come from the server, or a later change of the coach would not reach the client. Once per workout */
+async function JRlk() {
+  const T = JRl("tb_lkt", []),
+    lo = JRlo(),
+    P = o.plans.filter(p => p.who != null && p.sent && !p.done && p.date >= lo && !LkA(p).length && !T.includes(p.id));
+  if (!P.length) return;
+  const r = await _t("/api/mplan/mine", {}).catch(() => null);
+  if (!r || !Array.isArray(r.list)) return;
+  let ch = 0;
+  for (const m of r.list.slice().sort((x, z) => (+z.at || 0) - (+x.at || 0))) {
+    const w = m && m.plan && m.plan.w;
+    if (typeof w != "string" || !/^[A-Za-z0-9]{6,16}$/.test(String(m.id))) continue;
+    const u = await Hn(w[0] === "W" ? w.slice(1) : w).catch(() => null);
+    for (const x of w[0] === "W" ? (u && Array.isArray(u.wk) ? u.wk : []) : [u]) {
+      const p = x && P.find(p => p.id === x.id);
+      if (!p || LkA(p).length || !o.plans.includes(p)) continue;
+      p[w[0] === "W" ? "wsid" : "sid"] = m.id;
+      +x.rv > (+p.rv || 0) && ((p.rv = +x.rv), (p.rvh = Js(JSON.stringify([x.d, x.n, x.i, x.lb || []]))));
+      ch = 1;
+    }
+  }
+  JRs("tb_lkt", [...T, ...P.map(p => p.id)].slice(-200));
+  ch && jt();
+}
