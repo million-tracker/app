@@ -62,7 +62,8 @@ for (const lang of ['uk', 'ru', 'en']) {
     expect((await plans(m)).filter(p => p.wsid).map(p => p.items[0].c), 'client has the new comments').toEqual([1, 2, 3].map(d => NEW[lang] + ' ' + d));
     // the coach's client card still shows the plans
     await c.act('clcardh', 'Ан'); await c.waitForTimeout(800);
-    expect(await c.txt('#sheetBody')).toMatch(/(у плані|в плане|planned) 3/);
+    // the tile counts all of them; the line under the calendar only those of the shown month (26.12: the third day is in January)
+    expect(await c.txt('#sheetBody')).toMatch(/(Заплановані|Запланированные|Planned)\s+3 /);
     expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
   });
 }

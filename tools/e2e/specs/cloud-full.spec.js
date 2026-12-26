@@ -49,7 +49,9 @@ test('after a lost client: add her again, «Знайти втрачені пла
   const errs = []; c.on('pageerror', e => errs.push(e.message));
   await c.open();
   await c.act('cladd'); await c.waitForTimeout(300); await c.locator('#cln').fill('Ілонка'); await c.act('clsave'); await c.waitForTimeout(500); await c.act('close');
-  for (const [d, n] of [[1, 'Біцепс стегна · Сідниці'], [2, 'Спина · Плечі']]) {
+  // next Monday and Tuesday: «send the week» takes one week, tomorrow and the day after may be in two (26.12, a Saturday)
+  const mon = 8 - (new Date(day(0)).getUTCDay() || 7);
+  for (const [d, n] of [[mon, 'Біцепс стегна · Сідниці'], [mon + 1, 'Спина · Плечі']]) {
     await require('../helpers').makePlan(c, { who: 'Ілонка', name: n, date: day(d), ex: [{ n: 'Жим лежачи', s: [[40, 8]] }] });
   }
   const wk = (await c.acts('#sheetBody [data-a=wksend]'))[0]; expect(wk).toBeTruthy();
