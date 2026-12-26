@@ -10,7 +10,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY * 1000).t
 function utc(tz, d, hm) { const w = Date.parse(`${d}T${hm}:00Z`) / 1000, sh = s => { const p = parts(tz, s); return Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`) / 1000 - s; }; return w - sh(w - sh(w)); }
 
 function mock() {
-  const sets = new Map(), cls = new Map(), bks = new Map(), ords = new Map(), kv = { to: null };
+  const sets = new Map(), cls = new Map(), bks = new Map(), ords = new Map(), clr = new Map(), kv = { to: null };
   let n = 0;
   const id = p => (p + String(++n).padStart(11, '0')).slice(0, 12), E = (e, s = 400, x) => [s, { error: e, ...x }];
   const EVER = '9999-12-31', today = c => dayOf((sets.get(c.coach) || {}).tz || 'Europe/Kyiv', now()), sum = (L, f = () => 1) => L.filter(f).reduce((s, x) => s + x.d, 0);
@@ -32,14 +32,15 @@ function mock() {
   const add = (c, s, until, pk, ref) => { if (s) { c.tot = Math.max(s, bal(c) + s); c.until = until; } else c.uu = until || EVER; led(c, s, 'pay', ref); c.pk = pk; c.at = now(); };
   function call(op, body, uid, name, coach) {
     const N = now();
-    if (['set', 'invite', 'mark', 'order', 'pay', 'use', 'adj', 'drop'].includes(op) && !coach) return E('coach', 403);
+    if (['set', 'invite', 'mark', 'order', 'pay', 'use', 'adj', 'drop', 'clear'].includes(op) && !coach) return E('coach', 403);
     if (op === 'state') {
       const s = sets.get(uid), f = x => !body.since || x.at >= body.since, live = c => c.st;
       const mine = [...cls.values()].filter(c => c.client === uid && live(c));
       return { ok: true, now: N - 1, me: mine.map(c => { const t = sets.get(c.coach); return { cl: c.id, coach: t.nm, on: t.on, ...kl(c), id: undefined, packs: t.packs, how: t.how, cut: t.cut, len: t.len, tz: t.tz, bk: [...bks.values()].filter(b => b.cl === c.id && b.k0 === c.k0 && f(b)).map(bo), ord: [...ords.values()].filter(x => x.cl === c.id && x.k0 === c.k0 && f(x)) }; }),
-        coach: s ? { act: coach ? 1 : 0, set: s, cl: [...cls.values()].filter(c => c.coach === uid && live(c)).map(co), bk: [...bks.values()].filter(b => b.coach === uid && f(b)).map(bo), ord: [...ords.values()].filter(x => cls.get(x.cl).coach === uid && f(x)), led: [...cls.values()].filter(c => c.coach === uid && live(c)).flatMap(c => c.led).filter(f) } : null };
+        coach: s ? { act: coach ? 1 : 0, set: s, clr: clr.get(uid) || '', cl: [...cls.values()].filter(c => c.coach === uid && live(c)).map(co), bk: [...bks.values()].filter(b => b.coach === uid && f(b)).map(bo), ord: [...ords.values()].filter(x => cls.get(x.cl).coach === uid && f(x)), led: [...cls.values()].filter(c => c.coach === uid && live(c)).flatMap(c => c.led).filter(f) } : null };
     }
     if (op === 'set') { const s = sets.get(uid) || D0(name), p = body.set; if (!p) return { ok: true, set: s }; if (p.v !== undefined && p.v !== s.v) return E('stale', 409, { set: s }); sets.set(uid, { ...s, ...JSON.parse(JSON.stringify(p)), v: s.v + 1 }); return { ok: true, set: sets.get(uid) }; }
+    if (op === 'clear') { clr.set(uid, dayOf(sets.get(uid).tz, N)); return { ok: true, clr: clr.get(uid) }; }
     if (op === 'invite') {
       if (!/^k[a-z0-9]{6,20}$/.test(body.ci || '')) return E('ci');
       sets.has(uid) || sets.set(uid, { ...D0(name), v: 1 });

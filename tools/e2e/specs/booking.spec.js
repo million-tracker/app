@@ -237,6 +237,37 @@ test('two phones of the coach: changes add up, nothing is overwritten', async ({
   noErr(c, c2, c3);
 });
 
+test('past bookings stay until «Очистити список»; the future, charged lessons and the client’s list are not touched', async ({ phone, api }) => {
+  test.setTimeout(200000);
+  const { c, m, id } = await linked(phone, api, { pay: { ...PAY, left: 6 } });
+  const add = async (n, back) => { const t = BK.utc('Europe/Kyiv', kyiv(n), '10:00'); await api.bk.call('book', { cl: id, t0: t }, c.uid, '', true); const b = (await api.bk.all()).find(x => x.t0 === t); if (back) await api.bk.shift(b.id, -back * 86400); return b.id; };
+  await add(1, 21); await add(2, 62); await api.bk.charge(); const fut = await add(3); // 20 and 60 days ago, in 3 days
+  const rows = () => c.locator('#sheetBody .zaprow').count(), old = () => c.locator('#sheetBody [data-a=zapold]').count();
+  await refresh(c); await c.act('zapopen'); await c.act('zapold'); expect(await sheet(c)).toMatch(/Минулі · 2/); expect(await rows()).toBe(3); expect((await sheet(c)).match(/Проведено · списано/g).length).toBe(2);
+  await shot(c, '11-ochystyty-spysok');
+  // a phone without a saved copy gets the old ones from the server too
+  await c.evaluate(() => localStorage.removeItem('tb_zaps')); await c.open(); await c.waitForTimeout(2500); await c.act('zapopen'); await c.act('zapold'); expect(await sheet(c)).toMatch(/Минулі · 2/); expect((await sheet(c)).match(/Проведено · списано/g).length).toBe(2);
+  // the first tap only asks; without a network nothing is cleared and nobody says it is
+  // a copy of the version before 26.12 (no clr, only 35 days) gets them once too
+  await c.evaluate(() => { const S = JSON.parse(localStorage.getItem('tb_zaps')); delete S.co.clr; S.co.bk = S.co.bk.filter(b => b.t0 > Date.now() / 1000 - 35 * 86400); S.now = Math.floor(Date.now() / 1000) + 5; localStorage.setItem('tb_zaps', JSON.stringify(S)); }); await c.open(); await c.waitForTimeout(2500); await c.act('zapopen'); await c.act('zapold'); expect(await sheet(c)).toMatch(/Минулі · 2/);
+  const top = () => c.evaluate(() => Math.round(document.querySelector('[data-a=zapclr]').getBoundingClientRect().top)), y0 = await top();
+  await c.act('zapclr'); expect(await sheet(c)).toContain('Натисніть ще раз, щоб очистити'); expect(await top(), 'the button stays under the finger').toBe(y0); expect(await rows()).toBe(3); await shot(c, '12-ochystyty-pytannia');
+  api.down = true; await c.act('zapclr'); await expect.poll(() => c.txt('#toast')).toContain('Не вдалося'); expect(await rows()).toBe(3); api.down = false;
+  await c.waitForTimeout(500); await c.act('zapclr'); if (/Натисніть ще раз/.test(await sheet(c))) await c.act('zapclr');
+  await expect.poll(old).toBe(0); expect(await rows()).toBe(1); expect(await c.locator(`#sheetBody [data-a=zapb][data-x="${fut}"]`).count()).toBe(1); await shot(c, '13-spysok-ochyshcheno');
+  expect(await api.bk.bal(id)).toBe(4); expect((await cl(c, 'Олена')).pay.left).toBe(4);
+  // after a restart, and on another phone of the coach (no saved copy)
+  await c.evaluate(() => localStorage.removeItem('tb_zaps')); await c.open(); await c.waitForTimeout(2500); await c.act('zapopen'); expect(await old()).toBe(0); expect(await rows()).toBe(1);
+  await refresh(m); await expect.poll(() => sheet(m)).toContain('Залишилося: 4 заняття'); expect(await sheet(m)).toContain('Проведено');
+  noErr(c, m);
+});
+test('many past bookings are drawn 50 at a time', async ({ phone, api }) => {
+  const { c, id } = await linked(phone, api, { pay: { ...PAY, left: 90 } });
+  await c.evaluate(id => { const S = JSON.parse(localStorage.getItem('tb_zaps')), n = Math.floor(Date.now() / 1000); for (let i = 0; i < 70; i++) { const t0 = n - (i + 2) * 86400; S.co.bk.push({ id: 'Q' + String(i).padStart(11, '0'), cl: id, t0, t1: t0 + 3600, d: new Date(t0 * 1000).toISOString().slice(0, 10), st: 'd', by: 'c', cut: 12, at: t0 }); } localStorage.setItem('tb_zaps', JSON.stringify(S)); }, id);
+  await c.open(); await c.waitForTimeout(2500); await c.act('zapopen'); await c.act('zapold');
+  expect(await sheet(c)).toMatch(/Минулі · 70/); expect(await c.locator('#sheetBody .zaprow').count()).toBe(50); await c.act('zapoldm'); expect(await c.locator('#sheetBody .zaprow').count()).toBe(70); expect(await c.locator('#sheetBody [data-a=zapoldm]').count()).toBe(0);
+  noErr(c);
+});
 test('the hours of a free cancel are those of the booking, not of the settings', async ({ phone, api }) => {
   test.setTimeout(150000);
   const { c, m, id } = await linked(phone, api, { pay: { ...PAY, left: 6 } });
