@@ -13,6 +13,8 @@
 const ZapCk = "tb_zaps",
   ZapQk = "tb_zapq",
   ZapKd = 35 * 86400,
+  /* the server keeps bookings this long; the coach sees all of them until he clears the list */
+  ZapKy = 400 * 86400,
   ZapEv = "9999-12-31",
   ZapId = x => typeof x == "string" && /^[A-Za-z0-9]{12}$/.test(x),
   ZapV0 = k =>
@@ -183,6 +185,8 @@ function ZapNm(x) {
   if (DvO(x) && DvO(x.co) && DvO(x.co.set) && DvO(x.co.set.wd))
     out.co = {
       act: x.co.act ? 1 : 0,
+      /* «Очистить список»: past bookings before this day are not shown to the coach */
+      clr: x.co.clr && dy(x.co.clr) ? x.co.clr : "",
       set: Object.assign({}, x.co.set, { packs: pk(x.co.set.packs), off: Array.isArray(x.co.set.off) ? x.co.set.off : [] }),
       cl: L(x.co.cl, y => ZapId(y.id) && typeof y.ck == "string" && row(y)),
       bk: bk(x.co.bk),
@@ -263,9 +267,15 @@ async function ZapSy0() {
       ((all = !0), (since = 0));
       continue;
     }
-    N.co &&
-      S.co &&
-      ((N.co.bk = mg(S.co.bk, N.co.bk, fb)), (N.co.ord = mg(S.co.ord, N.co.ord, fo)), (N.co.led = mg(S.co.led, N.co.led, x => x.at > old)));
+    if (N.co && S.co) {
+      const yr = ZapNw() - ZapKy,
+        ps = x => x.t0 > yr && x.d >= N.co.clr && !["c", "x"].includes(x.st);
+      N.co.bk = mg(S.co.bk, N.co.bk, x => fb(x) || ps(x));
+      N.co.ord = mg(S.co.ord, N.co.ord, fo);
+      /* what a shown booking has cost («списано») stays with it */
+      const ids = new Set(N.co.bk.map(x => x.id));
+      N.co.led = mg(S.co.led, N.co.led, x => x.at > old || ids.has(x.r));
+    }
     N.me.forEach(m => {
       const x = S.me.find(y => y.cl === m.cl);
       x && ((m.bk = mg(x.bk, m.bk, fb)), (m.ord = mg(x.ord, m.ord, fo)));
@@ -904,7 +914,8 @@ function ZapCoV() {
     td = ZapTd(tz),
     W1 = ZapWo(S),
     up = ZapBl(S, b => b.d >= td),
-    old = ZapBl(S, b => b.d < td && b.t0 > ZapNw() - 14 * 86400).reverse(),
+    old = ZapBl(S, b => b.d < td && (b.st === "b" || b.d >= S.co.clr)).reverse(),
+    hn = X.hn || 50,
     day = L => {
       const D = [];
       L.forEach(b => {
@@ -948,7 +959,17 @@ function ZapCoV() {
         " " +
         (X.h ? "▴" : "▾") +
         "</button>" +
-        (X.h ? day(old) : "")
+        (X.h
+          ? '<button class="btn wide' +
+            (o.confirm === "zapclr" ? " danger" : "") +
+            '" style="margin-top:8px" data-a="zapclr"' +
+            ZapDs() +
+            ">" +
+            a(o.confirm === "zapclr" ? "Нажмите ещё раз, чтобы очистить" : "Очистить список") +
+            "</button>" +
+            day(old.slice(0, hn)) +
+            (old.length > hn ? '<button class="btn wide" style="margin-top:14px" data-a="zapoldm">' + a("Показать ещё") + "</button>" : "")
+          : "")
       : "")
   );
 }
@@ -1790,10 +1811,23 @@ const ZapTw = (id, f) => {
 const ZapG = {
   zapopen() {
     if (!ZapGt()) return ZapNo();
-    (Object.assign(ZapX(), { o: "", h: 0 }), k("light"), ZapO("zapco"), ZapSy());
+    (Object.assign(ZapX(), { o: "", h: 0, hn: 0 }), k("light"), ZapO("zapco"), ZapSy());
   },
   zapold() {
     ((ZapX().h = !ZapX().h), k("light"), ZapR());
+  },
+  zapoldm() {
+    const X = ZapX();
+    ((X.hn = (X.hn || 50) + 50), k("light"), ZapR());
+  },
+  /* only the coach's list: charged lessons, balances and the client's own list stay */
+  zapclr() {
+    ZapTw("zapclr", () =>
+      ZapDo(async () => {
+        const r = await ZapQ("clear");
+        (ZapFi(r, a("Список очищен. Остатки занятий не изменились.")), await ZapSy());
+      }),
+    );
   },
   zapb(id) {
     const X = ZapX();
