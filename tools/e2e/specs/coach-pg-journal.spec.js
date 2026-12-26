@@ -169,7 +169,8 @@ for (const [lang, kind] of [['uk', 'off'], ['en', 'off'], ['ru', 'old']]) {
     await ta.fill('Темп 3-1-1'); await ta.dispatchEvent('input');
     await c.act('psave'); await c.waitForTimeout(2500);
     expect((await plans(c)).find(p => p.id === P[0].id).chg, 'change delivered the old way').toBeFalsy();
-    expect(api.log.filter(x => x.p.startsWith('/api/pg/')).length, 'one request per session').toBe(1);
+    // access() opens the app of the coach a second time; a coach with a client asks at every start (26.12, restore-sent.js)
+    expect(api.log.filter(x => x.p.startsWith('/api/pg/')).length, 'one request per session, two sessions').toBe(2);
     await relaunch(m);
     expect((await plans(m)).filter(p => !p.who && p.wsid === P[0].wsid).length).toBe(P.length);
     if (SHOTS && lang === 'uk') { await m.screenshot({ path: SHOTS + '/3-klient-otrymav-uk.png' }); }
