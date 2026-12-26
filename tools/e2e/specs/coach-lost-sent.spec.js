@@ -122,3 +122,40 @@ test('server without the journal: nothing is asked again and again, nothing brea
   api.noPg = true; const c = await phone({ first: 'Тренер', coach: true, html: HTML, ls: { 'cs:cl': J([{ n: WHO, at: 1 }]) } }); await c.open(); await c.waitForTimeout(4000);
   await later(c); await later(c); expect(api.log.filter(x => x.p.startsWith('/api/pg/')).length).toBeLessThan(5); expect(c.errs).toEqual([]);
 });
+
+test('lost twice: the link and the program mark come back both times; a new program replaces them', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c);
+  for (let i = 0; i < 2; i++) { await lose(c); await open(c); await back(c, W); await expect.poll(async () => (await plans(c)).every(p => p.wsid && p.gen), { timeout: 10000 }).toBe(true); }
+  await act(c, 'pedit', W[0]); await c.locator('#pname').fill('TWICE'); await act(c, 'psave'); await expect.poll(async () => (await plans(c)).some(p => p.chg), { timeout: 15000 }).toBe(false);
+  await program(c); const N = await ids(c); expect(N.length).toBe(3); expect(N.some(x => W.includes(x))).toBe(false); expect(c.errs).toEqual([]);
+});
+
+test('done by the coach himself (✓, or run on his phone on another day) and then lost: not brought back as undone', async ({ phone, api }) => {
+  const c = await start(phone, api), P = (await plans(c)).sort((a, b) => (a.date < b.date ? -1 : 1));
+  await act(c, 'pmark', P[0].id + ':1'); await act(c, 'cloff', P[1].id); await act(c, 'cloffgo', P[1].id); await c.waitForTimeout(500);
+  expect(await c.evaluate(() => window.__o.act && window.__o.act.wpid)).toBe(P[1].id);
+  await c.evaluate(() => { const t = window.__o.act; t.sets.push([t.plan[0].x, 10, 10, 0, 30]); window.__o.confirm = 'finish'; });
+  await act(c, 'finishok'); await c.waitForTimeout(1500);
+  expect(await c.evaluate(() => window.__o.reps[0] && window.__o.reps[0].pid)).toBe(P[1].id);
+  await lose(c); await open(c); await back(c, [P[2].id]); await gone(c, [P[2].id]); expect(c.errs).toEqual([]);
+});
+
+test('«Заменить этим» on a sent workout: the new content is in the journal and survives a loss', async ({ phone, api }) => {
+  const c = await start(phone, api), P = await plans(c), W = P.map(p => p.id).sort(), id = W[1];
+  await act(c, 'pedit', id); await c.evaluate(() => { const t = window.__o.pe; for (const f of ['id', 'pg', 'sid', 'wsid', 'lk', 'rv', 'rvh', 'sent', 'gen', 'gd', 'gk']) delete t[f]; });
+  await c.locator('#pname').fill('TYPED'); await act(c, 'psave'); await act(c, 'pconfrep', id);
+  await expect.poll(() => [...api.pg.values()][0].w.get(id).b, { timeout: 15000 }).toContain('TYPED'); await c.waitForTimeout(1500);
+  await lose(c); await open(c); await back(c, W); expect((await plans(c)).find(p => p.id === id).name).toBe('TYPED'); expect(c.errs).toEqual([]);
+});
+
+test('the delete of another device reaches the journal after the workout came back: it goes away again', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c), g = [...api.pg.values()][0];
+  await lose(c); await open(c); await back(c, W);
+  const r = g.w.get(W[0]); r.x = 1; r.v = api.pgEv(g, W[0], 'c', 'del', {}); await gone(c, W.slice(1)); expect(c.errs).toEqual([]);
+});
+
+test('the list is lost while a workout is open in the editor: «Удалить» there still counts', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c);
+  await act(c, 'pedit', W[0]); await c.evaluate(id => { window.__o.plans = window.__o.plans.filter(p => p.id !== id); }, W[0]);
+  await act(c, 'pdel'); await act(c, 'pdel'); await c.waitForTimeout(1500); await gone(c, W.slice(1)); expect([...api.pg.values()][0].w.get(W[0]).x).toBeTruthy(); expect(c.errs).toEqual([]);
+});
