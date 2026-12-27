@@ -385,6 +385,25 @@ test('booking: lost before saving and an unknown result: «could not confirm», 
   noErr(m);
 });
 
+test('no answer at all: an old copy on the phone and the settings of another phone are not taken for the result', async ({ phone, api }) => {
+  test.setTimeout(200000);
+  const { c, m } = await linked(phone, api, { pay: { ...PAY, left: 6 } }), t = at10(3);
+  // the coach has cancelled the booking, the client's phone does not know it yet and books the free time again without a network
+  await book(m, t); const b = (await api.bk.all()).find(x => x.st === 'b'); await pickAt(m, t); await api.bk.call('cancel', { id: b.id }, c.uid, '', true);
+  api.down = true; await m.act('zapgo'); await toast(m, UNK); expect(await active(api, t)).toBe(0); api.down = null; await clean(m); await m.act('zapgo'); await toast(m, /Запис є/); expect(await active(api, t)).toBe(1);
+  // the client cancels, the coach was first: his cancel is told, not «could not confirm»
+  await refresh(m); await m.act('zapme'); await m.locator('#sheetBody [data-a=zapcanc]').first().tap(); await api.bk.call('cancel', { id: (await api.bk.all()).find(x => x.st === 'b').id }, c.uid, '', true); await clean(m); api.down = ['/api/bk/cancel']; await m.act('zapcango'); await toast(m, /Запис уже змінився/); api.down = null;
+  // another phone of the coach has saved a day off, this one changes the text and gets no answer
+  await c.act('close'); await c.act('zapset'); await c.locator('#zaphow').fill('Новий текст'); const v = [await api.bk.call('set', {}, c.uid, 'Марко', true)].flat().pop().set.v;
+  await api.bk.call('set', { set: { off: [kyiv(5)], v } }, c.uid, 'Марко', true); api.down = ['/api/bk/set']; await c.act('zapsave'); await expect.poll(() => c.txt('#zaperr'), { timeout: 20000 }).toMatch(/Не вдалося підтвердити зміну/); api.down = null; expect(await c.locator('#zaphow').inputValue()).toBe('Новий текст');
+  // saved, nothing came back; the second tap does not blame another phone
+  await c.act('close'); await refresh(c); await c.act('zapset'); await c.locator('#zaphow').fill('Ще один текст'); api.lost = ['/api/bk/set']; api.down = ['/api/bk/state']; await c.act('zapsave'); await expect.poll(() => c.txt('#zaperr'), { timeout: 20000 }).toMatch(/Не вдалося підтвердити/);
+  api.lost = api.down = null; await clean(c); await c.act('zapsave'); await toast(c, /Налаштування збережено/);
+  // the sheet is closed while the app is checking: the result is told anyway
+  await c.act('zapset'); await clean(c); api.down = ['/api/bk/set']; await c.locator('#zaphow').fill('Третій'); await c.act('zapsave'); await c.act('close'); await toast(c, /Не вдалося підтвердити зміну/); api.down = null;
+  noErr(c, m);
+});
+
 test('two clients book one time at the same moment: one booking, the other is told that it is taken and keeps the lesson', async ({ phone, api }) => {
   test.setTimeout(200000);
   const { c, m } = await linked(phone, api, { pay: { ...PAY, left: 6 }, extra: [{ n: 'Ірина', at: Date.now() - DAY, pay: { ...PAY, left: 6 } }] });

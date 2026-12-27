@@ -175,8 +175,8 @@ async function ZapAsk(op, body, find) {
   const end = Date.now() + 15e3;
   for (const ms of [1e3, 2e3, 4e3]) {
     await new Promise(s => setTimeout(s, ms));
-    await ZapSy();
-    const x = find(ZapS());
+    /* only a fresh state counts: the copy on the phone may have a booking that the coach has cancelled since */
+    const x = (await ZapSy()) && find(ZapS());
     if (x) return Object.assign({ s: 200, ok: 1, sy: 1 }, x);
     if (Date.now() > end) break;
   }
@@ -1280,6 +1280,26 @@ function ZapBd(D) {
   return { b: { on: D.on ? 1 : 0, tz: D.tz, len, cut, wd, off: D.off, packs: pk, how: String(D.how || "").trim(), v: D.v } };
 }
 
+/* the settings `c` of the server are the ones that were sent (`cleanSet` there drops past days off, sorts, cuts long texts) */
+function ZapSm(c, b) {
+  const t = (v, n) =>
+      String(v || "")
+        .trim()
+        .slice(0, n),
+    f = x =>
+      JSON.stringify([
+        +x.on ? 1 : 0,
+        x.tz,
+        x.len,
+        x.cut,
+        [1, 2, 3, 4, 5, 6, 7].map(d => (x.wd && x.wd[d]) || []),
+        [...new Set(x.off || [])].filter(d => d >= ZapTd(b.tz)).sort(),
+        (x.packs || []).map(p => [p.id, t(p.n, 40), p.s, p.price, p.days]),
+        t(x.how, 300),
+      ]);
+  return f(c) === f(b);
+}
+
 /* ---------- choosing a time (client: only free times of the schedule; coach: also any other time) ---------- */
 const ZapCtx = () => {
     const X = ZapX(),
@@ -1886,7 +1906,7 @@ const ZapG = {
           const r = await ZapAsk("order", { id, ok: +ok }, S => {
             const L = (S.co && S.co.ord) || [],
               x = L.find(y => y.id === id),
-              w = x && x.st === "x" && L.find(y => y.cl === x.cl && y.st === "w");
+              w = +ok && x && x.st === "x" && L.find(y => y.cl === x.cl && y.st === "w");
             return w ? { rep: w } : x && x.st === (+ok ? "p" : "x") && { st: x.st };
           });
           /* the client has chosen another membership since: this order is closed, nothing was paid by it */
@@ -2014,13 +2034,14 @@ const ZapG = {
     if (x.e) return er(x.e);
     if (ZapX().w) return;
     ((ZapX().w = 1), ZapSd());
-    /* the version is one more and the main numbers are these: it was this save, not another phone */
-    const r = await ZapAsk("set", { set: x.b }, S => {
-      const c = S.co && S.co.set;
-      return c && c.v === (x.b.v || 0) + 1 && ["on", "tz", "len", "cut"].every(f => c[f] === x.b[f]) && { set: c };
-    });
+    let r = await ZapAsk("set", { set: x.b }, S => S.co && ZapSm(S.co.set, x.b) && { set: S.co.set });
+    /* the answer to the first tap was lost, the second one finds these very settings saved */
+    r.error === "stale" && r.set && ZapSm(r.set, x.b) && (r = { s: 200, ok: 1, set: r.set });
     ZapX().w = 0;
-    if (Jt !== "zapset" || o._zs !== D) return void (r.sy || ZapSy());
+    if (Jt !== "zapset" || o._zs !== D) {
+      ZapFi(r, a("Настройки сохранены"));
+      return void (r.sy || ZapSy());
+    }
     if (!r.ok) {
       r.error === "stale" && r.set && (D.v = r.set.v);
       ZapHv();
@@ -2117,7 +2138,10 @@ const ZapG = {
       const r = await ZapAsk("cancel", Object.assign({ id }, +t ? { late: 1 } : {}), S => {
         for (const m of S.me) {
           const b = m.bk.find(x => x.id === id);
-          if (b) return ["c", "l"].includes(b.st) && { st: b.st, inf: m.uu && b.d <= m.uu ? 1 : 0 };
+          if (b)
+            return ["c", "l"].includes(b.st)
+              ? { st: b.st, inf: m.uu && b.d <= m.uu ? 1 : 0 }
+              : /* the coach was first */ b.st !== "b" && { ok: 0, s: 409, error: "state" };
         }
       });
       if (r.error === "late") {
