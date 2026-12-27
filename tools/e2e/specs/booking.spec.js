@@ -419,12 +419,17 @@ test('the coach books several times of a client on one sheet: one request; a tak
   await clean(c); api.bkLog = []; await c.evaluate(() => { const b = document.querySelector('#sheetBody [data-a=zapgom]'); b.click(); b.click(); }); await toast(c, /Записано тренувань: 3/); expect(await act()).toBe(3); expect(api.bkLog.filter(x => x.op === 'books').length).toBe(1);
   await expect.poll(() => c.evaluate(() => !!document.querySelector('#clcardmark'))).toBe(true); expect(await c.locator('#sheetBody .zaprow').count()).toBe(3);
   // one of the chosen times is taken before the tap: the rest are booked, the sheet stays and says which one is not
-  await open(); await pick(at10(6)); await pick(at10(7)); await api.bk.call('book', { cl: id, t0: at10(6) + 1800 }, c.uid, 'Марко', true); await c.act('zapgom'); await toast(c, /Записано тренувань: 1\. Не записано, час зайнято або минув: .+10:00/);
+  await open(); await pick(at10(6)); await pick(at10(7)); await api.bk.call('book', { cl: id, t0: at10(6) + 1800 }, c.uid, 'Марко', true); await c.evaluate(() => document.querySelector('#zapct').focus()); await c.act('zapgom'); // the field keeps the focus, the sheet is drawn anyway
+  await toast(c, /Записано тренувань: 1\. Не записано, час зайнято або минув: .+10:00/);
   expect(await act()).toBe(5); await expect.poll(() => btn(at10(7)).count()).toBe(0); expect(await c.locator('.zappick').count()).toBe(0);
   // the answer is lost: found in the state; no network at all: the choice stays and the second tap books once
   await open(); await pick(at10(8)); await pick(at10(9)); api.lost = ['/api/bk/books']; await c.act('zapgom'); await toast(c, /Записано тренувань: 2/); api.lost = null; expect(await act()).toBe(7);
   await open(); await pick(at10(10)); await pick(at10(11)); api.down = ['/api/bk/books']; await c.act('zapgom'); await toast(c, /Не вдалося підтвердити запис/); api.down = null; await expect.poll(() => c.locator('.zapch').count()).toBe(2); await clean(c); await c.act('zapgom'); await toast(c, /Записано тренувань: 2/); expect(await act()).toBe(9);
-  await refresh(m); await m.act('zapme', id); expect(await m.locator('#sheetBody [data-a=zapcanc]').count()).toBe(9); noErr(c, m);
+  // a time the client has already and a date after a year are not taken; a booking made before is no proof that a lost request has arrived
+  await open(); const other = (d, h) => c.evaluate(([d, h]) => { document.querySelector('#zapcd').value = d; document.querySelector('#zapct').value = h; }, [d, h]);
+  await other(BK.dayOf('Europe/Kyiv', at10(9)), '10:00'); await c.act('zapother'); await toast(c, /вже записано на цей час/); await clean(c); await other(BK.dayOf('Europe/Kyiv', at10(380)), '10:00'); await c.act('zapother'); await toast(c, /не далі ніж на рік/); expect(await c.locator('.zapch').count()).toBe(0);
+  await pick(at10(12)); await pick(at10(13)); await api.bk.call('book', { cl: id, t0: at10(12) }, c.uid, 'Марко', true); await refresh(c); await clean(c); api.down = ['/api/bk/books']; await c.act('zapgom'); await toast(c, /Не вдалося підтвердити запис/); api.down = null; expect(await c.locator('.zapch').count()).toBe(2); await clean(c); await c.act('zapgom'); await toast(c, /Записано тренувань: 2/); expect(await act()).toBe(11);
+  await refresh(m); await m.act('zapme', id); expect(await m.locator('#sheetBody [data-a=zapcanc]').count()).toBe(11); noErr(c, m);
 });
 
 test('two clients book one time at the same moment: one booking, the other is told that it is taken and keeps the lesson', async ({ phone, api }) => {

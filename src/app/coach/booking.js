@@ -1385,7 +1385,9 @@ function ZapPk(X, C) {
     a(T.length > 1 ? "Клиент получит одно сообщение обо всех тренировках." : "Клиент получит сообщение.") +
     " " +
     (fee ? ZapF("После тренировок спишется: {n}.", { n: ZapN(fee) }) : a("Безлимит: занятия не спишутся.")) +
-    (fee > fr ? " <b>" + ZapF("Свободно только {n}, останется долг.", { n: ZapN(fr) }) + "</b>" : "") +
+    (fee > fr
+      ? " <b>" + (fr ? ZapF("Свободно только {n}, останется долг.", { n: ZapN(fr) }) : a("Свободных занятий нет, останется долг.")) + "</b>"
+      : "") +
     '</p><button class="btn primary wide" data-a="zapgom"' +
     ZapDs() +
     ">" +
@@ -1409,6 +1411,8 @@ function ZapTg(t, add) {
     X.ts = T.filter(x => x !== t);
   } else {
     if (T.some(x => Math.abs(x - t) < C.len * 60)) return (k("warn"), tt(a("Пересекается с выбранным временем"), 3600));
+    if (((ZapS().co || {}).bk || []).some(b => b.cl === X.cl && b.st === "b" && b.t0 === t))
+      return (k("warn"), tt(a("Клиент уже записан на это время"), 3600));
     if (T.length >= 20) return (k("warn"), tt(a("За один раз можно записать до 20 тренировок."), 3600));
     X.ts = [...T, t].sort((x, v) => x - v);
   }
@@ -2137,7 +2141,7 @@ const ZapG = {
   },
   zappg(t) {
     const X = ZapX();
-    ((X.pg = Math.max(0, (X.pg || 0) + +t)), (X.d = ""), k("light"), ZapLd());
+    ((X.pg = Math.max(0, (X.pg || 0) + +t)), (X.d = ""), k("light"), ZapBr(), ZapLd());
   },
   zapre() {
     (k("light"), ZapLd());
@@ -2155,6 +2159,7 @@ const ZapG = {
       h = (w("#zapct") || {}).value,
       t = C && d && h ? ZapUt(C.tz, d, h) : null;
     if (!t || t <= ZapNw()) return tt(a("Выберите время, которое ещё не прошло"));
+    if (t > ZapNw() + 365 * 86400) return tt(a("Записать можно не дальше чем на год."), 3600);
     ZapTg(t, 1);
   },
   zapuns(t) {
@@ -2167,12 +2172,20 @@ const ZapG = {
       T = X.ts || [],
       cl = X.cl,
       fr = X.fr;
-    if (!C || !C.co || !T.length) return;
+    if (!C || !C.co || !T.length || X.w) return;
+    ZapBr();
+    const own = () => ((ZapS().co || {}).bk || []).filter(b => b.cl === cl && b.st === "b" && T.includes(b.t0)).map(b => b.t0),
+      was = own();
     return ZapDo(async () => {
-      /* the server writes all of them in one step: some are there = the others were refused */
-      const r = await ZapAsk("books", { cl, ts: T }, S => {
-        const L = ((S.co && S.co.bk) || []).filter(b => b.cl === cl && b.st === "b" && T.includes(b.t0)).map(b => b.t0);
-        return L.length && { done: L.map(t0 => ({ t0 })), bad: T.filter(t => !L.includes(t)).map(t0 => ({ t0 })) };
+      /* the server writes all of them in one step: a new one is there = the others were refused; what he had before says nothing */
+      const r = await ZapAsk("books", { cl, ts: T }, () => {
+        const L = own();
+        return (
+          (L.length === T.length || L.some(t => !was.includes(t))) && {
+            done: L.map(t0 => ({ t0 })),
+            bad: T.filter(t => !L.includes(t)).map(t0 => ({ t0 })),
+          }
+        );
       });
       r.sy || (await ZapSy());
       /* the sheet may be closed or opened for another client by now: only the result is told */
