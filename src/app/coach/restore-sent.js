@@ -24,6 +24,8 @@ const JRl = (k, d) => {
   },
   /* workouts seen missing: {id: ms of the first time} */
   JRm = {},
+  /* {program id: [n, last date of a workout not deleted and not done]} from the server (27.12): a program with nothing ahead is not read. JRd._w = workouts deleted in one of two programs, JRd._ok = the server gave the dates */
+  JRd = {},
   /* a report without the id of the plan (a workout run on the coach's phone) goes by the day and the name, as Wc does */
   JRnm = t =>
     String(t || "")
@@ -34,6 +36,21 @@ const JRl = (k, d) => {
   /* does this phone have clients whose programs may be on the server */
   JRon = () => !o.demo && (o.cl || []).some(c => c && CiV0(c.id));
 let JRt = 0;
+/* the answer of /api/pg/list: an old server has no ld → everything is read, as before */
+function JRld(r) {
+  if (!Array.isArray(r.dw)) return;
+  JRd._ok = Date.now();
+  JRd._w = r.dw.map(String);
+  for (const h of r.list) h && h.me === "c" && typeof h.ld == "string" && (JRd[h.id] = [+h.n || 0, h.ld]);
+}
+/* the dates are asked for at the start, every 10 minutes and while something is missing: a program outside the first 100 comes only with them */
+const JRaq = () => !o.demo && (!JRd._ok || Date.now() - JRd._ok > 6e5 || Object.keys(JRm).length > 0);
+/* the program has nothing that can be lost */
+const JRno = (i, h) => (h ? !!JRd[i] && JRd[i][0] === (+h.n || 0) && JRd[i][1] < JRlo() : !!JRd._ok);
+/* programs still waiting for their turn do not hold the search when they have nothing ahead (27.12: with 70 programs the workouts came back in 2.5 minutes) */
+const JRrd = H => [...JCur].every(i => JRno(i, H[i]));
+/* sent workouts of this client are missing and are being put back */
+const JRpn = t => Object.values(JRm).some(x => I(x[1], t));
 /* the coach deletes workouts: remembered here until the journal has it, and for a workout without a link to the journal */
 function JRdel(PL) {
   const L = PL.filter(p => p && p.who != null && p.id).map(p => String(p.id));
@@ -71,7 +88,7 @@ function JRls(H, ids) {
     const h = H[i],
       z = Z[i],
       n = +h.n || 0;
-    if (ids.has(i) || !h.st || !CiFi(h.ci) || (JCs[i] && JCs[i].n >= n)) return !1;
+    if (ids.has(i) || !h.st || !CiFi(h.ci) || (JCs[i] && JCs[i].n >= n) || JRno(i, h)) return !1;
     return !(Array.isArray(z) && z[0] === n && z[1] < lo);
   });
 }
@@ -79,7 +96,7 @@ function JRls(H, ids) {
 const JRop = p => !!((o.pe && o.pe.id === p.id) || (o.act && (o.act.wpid === p.id || o.act.pid === p.id)));
 /* every program is read: which workouts are lost */
 function JRfind(H) {
-  const X = new Set([...DXg(), ...JRl("tb_pgx", []), ...JPdg().map(x => x[1])].map(String)),
+  const X = new Set([...DXg(), ...JRl("tb_pgx", []), ...JPdg().map(x => x[1]), ...(JRd._w || [])].map(String)),
     lo = JRlo(),
     Z = JRl("tb_pgz", {}),
     IN = new Map(o.plans.map(p => [p.id, p])),
@@ -158,9 +175,11 @@ async function JRgo(H) {
   try {
     let { F, LK, RM } = JRfind(H);
     const now = Date.now();
+    const p0 = Object.keys(JRm).length;
     for (const w in JRm) F.has(w) || delete JRm[w];
-    for (const w of F.keys()) JRm[w] = JRm[w] || now;
-    if (F.size && [...F.keys()].some(w => now - JRm[w] < 15e3)) {
+    for (const [w, f] of F) JRm[w] = [JRm[w] ? JRm[w][0] : now, f.c.n];
+    p0 !== Object.keys(JRm).length && JCui("");
+    if (F.size && [...F.keys()].some(w => now - JRm[w][0] < 15e3)) {
       /* the other device may have deleted them a moment ago, or its list with them has not come here yet: once more in 20 s */
       CqL(1).catch(ErB);
       clearTimeout(JRt);
@@ -170,8 +189,9 @@ async function JRgo(H) {
     if (F.size && se) {
       await CqL(1);
       const s = await $s(["plans"]);
-      /* the list here is not the one in the cloud: the next time */
-      if (!s || xe.plans || !SySame("plans", String(s.plans || ""))) F = new Map();
+      /* another device's list is in the cloud, not joined here yet: the next time. 27.12: an own write that is still running or refused (the cloud holds what this phone knows) does not stop the search any more:
+         with a store that refuses every write it never came to it */
+      if (!s || !SySame("plans", String(s.plans || ""))) F = new Map();
       else ({ F, LK, RM } = JRfind(H));
     }
     ({ LK, RM } = JRfind(H));
@@ -214,7 +234,10 @@ async function JRgo(H) {
       }
     if (ch) {
       (He(), o.plans.sort((p, u) => (p.date < u.date ? -1 : 1)), jt());
-      N.length && (ErR("plans-lost restored " + N.length, ""), tt(a("Восстановлено планов: ") + N.length), JCui(N[0].who));
+      N.length &&
+        (ErR("plans-lost restored " + N.length + (xe.plans || CqH("plans") ? " cloud refuses " + CsWE : ""), ""),
+        tt(a("Восстановлено планов: ") + N.length),
+        JCui(N[0].who));
       RM.length && !N.length && JCui(RM[0].who);
     }
     await JRlk();

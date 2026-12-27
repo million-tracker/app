@@ -175,3 +175,42 @@ test('the delete of another device comes while the returned workout is open in t
   r.x = 1; r.v = api.pgEv(g, W[0], 'c', 'del', {}); await later(c); await later(c); expect(await ids(c)).toEqual(W);
   await act(c, 'psave'); await gone(c, W); expect((await plans(c)).find(p => p.id === W[0]).name).toBe('OPEN EDIT'); expect(c.errs).toEqual([]);
 });
+
+// 27.12 (owner: «запланированные тренировки снова не отображаются в карточке клиента у тренера»): the search never came to its end while the cloud refused writes, and with many programs it took minutes
+const forget = p => p.evaluate(() => { for (const k of Object.keys(localStorage)) /^tb_(bk_|q_|pg|lk|mg|cr)/.test(k) && localStorage.removeItem(k); localStorage.setItem('cs:plans', '[]'); });
+const more = (api, n, f) => { const g = [...api.pg.values()][0], r = [...g.w.values()][0]; for (let i = 0; i < n; i++) { const id = 'Pgm' + (100000000 + i); api.pg.set(id, { ...g, id, at: g.at + 60 + i, w: new Map([['zz' + i, { ...r, w: 'zz' + i, ...f }]]), ev: [], q: new Map() }); } };
+
+for (const lang of ['uk', 'ru', 'en']) test(`the cloud refuses every write and the phone lost its memory: the workouts come back, the card says so meanwhile (${lang})`, async ({ phone, api }) => {
+  const c = await start(phone, api, lang), W = await ids(c);
+  await c.context().addInitScript(() => { const C = window.Telegram && Telegram.WebApp.CloudStorage; if (!C) return; const f = C.setItem; C.setItem = (k, v, cb) => /^plans/.test(k) && localStorage.getItem('REF') ? setTimeout(() => cb && cb('STORAGE_KEYS_TOO_MUCH', false), 20) : f(k, v, cb); });
+  await forget(c); await c.evaluate(() => localStorage.setItem('REF', '1')); await open(c); expect(await ids(c)).toEqual([]);
+  // his own change: a write that is refused again and again
+  await c.evaluate(() => { const o = window.__o; o.plans.push({ id: 'mine1', date: '2027-03-20', name: 'X', items: [] }); window.__nt.set('plans', JSON.stringify(o.plans)); });
+  await act(c, 'clcardh', WHO); const T = { uk: 'Повертаємо надіслані тренування…', ru: 'Возвращаем отправленные тренировки…', en: 'Bringing back the sent workouts…' }[lang];
+  await expect(c.locator('#sheetBody')).toContainText(T); if (SHOTS) await c.locator('#sheetBody .cnote', { hasText: T }).evaluate(e => e.scrollIntoView({ block: 'center' })), await c.waitForTimeout(400), await c.screenshot({ path: `${SHOTS}/povertaiemo-${lang}.png` });
+  await back(c, W); await expect(c.locator('#sheetBody')).not.toContainText(T); if (SHOTS) await c.locator('#sheetBody .kpi, #sheetBody [data-a=clplans]').first().evaluate(e => e.scrollIntoView({ block: 'center' })), await c.waitForTimeout(3500), await c.screenshot({ path: `${SHOTS}/kartka-${lang}.png` });
+  expect(await c.evaluate(() => window.__o.plans.some(p => p.id === 'mine1'))).toBe(true);
+  await expect.poll(() => (api.err || []).map(x => x.m).join(' '), { timeout: 15000 }).toContain('plans-lost restored 3 cloud refuses STORAGE_KEYS_TOO_MUCH');
+  await open(c); expect(await ids(c), 'after a restart').toEqual(W); expect(c.errs).toEqual([]);
+});
+
+test('70 newer finished programs: only the one with something ahead is read, back at the second look', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c); more(api, 70, { x: 1 });
+  await forget(c); await open(c); const n = api.pgLog.length; await back(c, W);
+  expect(api.pgLog.slice(n).filter(x => x.p === '/api/pg/get').length).toBeLessThan(5); expect(c.errs).toEqual([]);
+});
+
+test('lost workouts of a program outside the first 100 come back', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c); more(api, 120, { x: 1 });
+  await forget(c); await open(c); await back(c, W); expect(c.errs).toEqual([]);
+});
+
+test('a workout deleted in a program that is not read stays deleted', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c); more(api, 1, { x: 1 }); const g = api.pg.get('Pgm100000000'), r = [...g.w.values()][0]; g.w = new Map([[W[0], { ...r, w: W[0] }]]);
+  await forget(c); await open(c); await back(c, W.slice(1)); await gone(c, W.slice(1)); expect(c.errs).toEqual([]);
+});
+
+test('old server without the dates: every program is read, as before', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c); api.pgNoLd = true; more(api, 12, { x: 1 });
+  await forget(c); await open(c); await back(c, W); expect(c.errs).toEqual([]);
+});

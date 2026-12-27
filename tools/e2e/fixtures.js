@@ -72,7 +72,10 @@ function mockApi() {
         const by = f => [...api.pg.values()].filter(f).sort((a, b) => (b.at || 0) - (a.at || 0)), h = g => head(g, g.coach === uid ? 'c' : 'k');
         if (api.pgOldList) return { list: by(g => g.coach === uid || g.client === uid).slice(0, 100).map(h) };
         const c = by(g => g.coach === uid), k = by(g => g.client === uid);
-        return { list: [...c.slice(0, 100), ...k.slice(0, 100)].map(h), ...cards(body.cl), more: { c: c.length > 100 ? 1 : 0, k: k.length > 100 ? 1 : 0 } };
+        // {ld: date}: api.pgNoLd = server before 27.12
+        const ld = body.ld && !api.pgNoLd, W = c.flatMap(g => [...g.w.values()]), last = g => [...g.w.values()].filter(x => !x.x && !x.dn).map(x => eff(x).d).sort().pop() || '';
+        const top = [...c.slice(0, 100), ...(ld ? c.slice(100).filter(g => last(g) >= body.ld) : [])];
+        return { list: [...top, ...k.slice(0, 100)].map(g => (ld && g.coach === uid ? { ...h(g), ld: last(g) } : h(g))), ...(ld ? { dw: [...new Set(W.filter(x => x.x && W.some(y => y !== x && y.w === x.w)).map(x => x.w))] } : {}), ...cards(body.cl), more: { c: c.length > 100 ? 1 : 0, k: k.length > 100 ? 1 : 0 } };
       }
       const g = api.pg.get(String(body.id || '')); if (!g) return [400, { error: 'no program' }];
       const me = g.coach === uid ? 'c' : g.client === uid ? 'k' : '';
