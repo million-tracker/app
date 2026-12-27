@@ -1169,15 +1169,14 @@ function sn(t) {
     ((l += CMv(t)),
       !e.next &&
         e.pl === 0 &&
-        (l += JRpn(t)
-          ? '<div class="cnote" style="margin:0 0 10px"><span style="flex:1">' + a("Возвращаем отправленные тренировки…") + "</span></div>"
-          : '<div class="cnote" style="margin:0 0 10px"><span style="flex:1">⚠️ ' +
-            a("У клиента нет запланированных тренировок") +
-            '</span><button class="btn" data-a="clgenm" data-x="' +
-            y(t) +
-            '">' +
-            a("Запланировать") +
-            "</button></div>"),
+        (l +=
+          '<div class="cnote" style="margin:0 0 10px"><span style="flex:1">' +
+          (JRpn(t) ? a("Возвращаем отправленные тренировки…") : "⚠️ " + a("У клиента нет запланированных тренировок")) +
+          '</span><button class="btn" data-a="clgenm" data-x="' +
+          y(t) +
+          '">' +
+          a("Запланировать") +
+          "</button></div>"),
       (l +=
         Fo([
           [

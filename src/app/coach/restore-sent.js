@@ -49,8 +49,8 @@ const JRaq = () => !o.demo && (!JRd._ok || Date.now() - JRd._ok > 6e5 || Object.
 const JRno = (i, h) => (h ? !!JRd[i] && JRd[i][0] === (+h.n || 0) && JRd[i][1] < JRlo() : !!JRd._ok);
 /* programs still waiting for their turn do not hold the search when they have nothing ahead (27.12: with 70 programs the workouts came back in 2.5 minutes) */
 const JRrd = H => [...JCur].every(i => JRno(i, H[i]));
-/* sent workouts of this client are missing and are being put back */
-const JRpn = t => Object.values(JRm).some(x => I(x[1], t));
+/* sent workouts of this client are missing and are being put back: said for 2 minutes, without the cloud or the journal it can take longer */
+const JRpn = t => Object.values(JRm).some(x => I(x[1], t) && Date.now() - x[0] < 12e4);
 /* the coach deletes workouts: remembered here until the journal has it, and for a workout without a link to the journal */
 function JRdel(PL) {
   const L = PL.filter(p => p && p.who != null && p.id).map(p => String(p.id));
@@ -88,7 +88,7 @@ function JRls(H, ids) {
     const h = H[i],
       z = Z[i],
       n = +h.n || 0;
-    if (ids.has(i) || !h.st || !CiFi(h.ci) || (JCs[i] && JCs[i].n >= n) || JRno(i, h)) return !1;
+    if (ids.has(i) || !h.st || !CiFi(h.ci) || (JCs[i] ? JCs[i].n >= n : JRno(i, h))) return !1;
     return !(Array.isArray(z) && z[0] === n && z[1] < lo);
   });
 }
@@ -130,7 +130,8 @@ function JRfind(H) {
   for (const i in H) {
     const g = JCs[i],
       h = H[i];
-    if (!g) continue;
+    /* read before its last change: what is deleted or done there is not known here yet */
+    if (!g || g.n < (+h.n || 0)) continue;
     const V = Object.values(g.r).filter(x => x.c && !x.c.x && !(x.k && x.k.dn) && /^\d{4}-\d{2}-\d{2}$/.test(String(x.d)));
     Z[i] = [g.n, V.reduce((m, x) => (x.d > m ? x.d : m), "")];
     const c = h.st && g.ck && CiFi(h.ci);
@@ -178,7 +179,7 @@ async function JRgo(H) {
     const p0 = Object.keys(JRm).length;
     for (const w in JRm) F.has(w) || delete JRm[w];
     for (const [w, f] of F) JRm[w] = [JRm[w] ? JRm[w][0] : now, f.c.n];
-    p0 !== Object.keys(JRm).length && JCui("");
+    p0 !== Object.keys(JRm).length && (JCui(""), setTimeout(() => JCui(""), 121e3));
     if (F.size && [...F.keys()].some(w => now - JRm[w][0] < 15e3)) {
       /* the other device may have deleted them a moment ago, or its list with them has not come here yet: once more in 20 s */
       CqL(1).catch(ErB);
@@ -237,8 +238,8 @@ async function JRgo(H) {
       N.length &&
         (ErR("plans-lost restored " + N.length + (xe.plans || CqH("plans") ? " cloud refuses " + CsWE : ""), ""),
         tt(a("Восстановлено планов: ") + N.length),
-        JCui(N[0].who));
-      RM.length && !N.length && JCui(RM[0].who);
+        JCui(""));
+      RM.length && !N.length && JCui("");
     }
     await JRlk();
   } catch (e) {

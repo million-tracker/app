@@ -214,3 +214,26 @@ test('old server without the dates: every program is read, as before', async ({ 
   const c = await start(phone, api), W = await ids(c); api.pgNoLd = true; more(api, 12, { x: 1 });
   await forget(c); await open(c); await back(c, W); expect(c.errs).toEqual([]);
 });
+
+// QA of #390: with the dates from the server a program without anything ahead is not read, and its older copy on the phone still had the workouts alive
+for (const how of ['deleted on another device', 'done by the client']) test(`a program ${how} while the app was away stays out`, async ({ phone, api }) => {
+  test.setTimeout(150000); const c = await start(phone, api), g = [...api.pg.values()][0]; await later(c); const s = api.pgLog.length;
+  for (const r of g.w.values()) how[1] === 'e' ? (r.x = 1, r.v = api.pgEv(g, r.w, 'c', 'del')) : (r.dn = 'h' + r.w, r.dnn = api.pgEv(g, r.w, 'k', 'done', { r: r.dn }));
+  await lose(c); for (let i = 0; i < 16 && (await ids(c)).length; i++) await c.waitForTimeout(5000); expect(await ids(c)).toEqual([]);
+  await later(c, 66e4); await act(c, 'clcardh', WHO);
+  for (let i = 0; i < 4; i++) { expect(await ids(c)).toEqual([]); await expect(c.locator('#sheetBody')).not.toContainText('Повертаємо надіслані'); await later(c, 25e3); }
+  expect(api.pgLog.slice(s).some(x => x.p === '/api/pg/get'), 'the changed program is read').toBe(true); expect(c.errs).toEqual([]);
+});
+
+test('two clients at once: the open card of either shows the workouts, no line left; without the cloud the line goes in 2 minutes', async ({ phone, api }) => {
+  const c = await start(phone, api), B = 'Борис', T = 'Повертаємо надіслані', g = [...api.pg.values()][0], id = 'PgmBoris0001';
+  await c.evaluate(n => { const o = window.__o; o.cl.push({ n, at: 1, id: 'kboris0001', man: 1 }); window.__nt.set('cl', JSON.stringify(o.cl)); }, B);
+  api.pg.set(id, { ...g, id, ci: 'kboris0001', cn: B, at: g.at + 5, w: new Map([...g.w].map(([w, r]) => ['bb' + w, { ...r, w: 'bb' + w }])), ev: [], q: new Map() }); await c.waitForTimeout(1500);
+  await c.context().addInitScript(() => { const C = window.Telegram && Telegram.WebApp.CloudStorage; if (!C) return; const f = C.getItems; C.getItems = (k, cb) => localStorage.getItem('NOR') ? setTimeout(() => cb('ERR'), 20) : f(k, cb); });
+  for (const n of [WHO, B]) {
+    await lose(c); await open(c); await act(c, 'clcardh', n); await expect(c.locator('#sheetBody')).toContainText(T); await expect(c.locator('#sheetBody [data-a=clgenm]').first()).toBeVisible();
+    await later(c); await expect.poll(async () => (await plans(c)).length, { timeout: 15000 }).toBe(6); await expect(c.locator('#sheetBody')).not.toContainText(T); await act(c, 'close');
+  }
+  await lose(c); await open(c); await act(c, 'clcardh', WHO); await expect(c.locator('#sheetBody')).toContainText(T); await c.evaluate(() => localStorage.setItem('NOR', '1'));
+  await later(c, 13e4); await act(c, 'clcardh', WHO); await expect(c.locator('#sheetBody')).not.toContainText(T); expect(c.errs).toEqual([]);
+});
