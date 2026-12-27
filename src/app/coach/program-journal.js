@@ -449,9 +449,10 @@ async function JCsy() {
     let ch = 0;
     try {
       const cq = o.demo ? null : CRq(),
-        r = await JPq("/api/pg/list", cq ? { cl: { s: cq.s, d: cq.d } } : {});
+        r = await JPq("/api/pg/list", { ...(cq && { cl: { s: cq.s, d: cq.d } }), ...(JRaq() && { ld: JRlo() }) });
       if (!r || !Array.isArray(r.list)) return;
       ok = 1;
+      JRld(r);
       /* 23.12: in portions, ≤30 get in any 62 s (server: 60 requests a minute for everything this person does), the rest by a timer. First: his own move waits for the answer (JPsy, force), then programs with workouts ahead, then the newest */
       const ids = new Set(P.map(p => p.pg.i)),
         dy = q(new Date()),
@@ -491,8 +492,8 @@ async function JCsy() {
             .slice(0, 10),
         );
       }
-      /* programs of my clients without a workout here: last */
-      JRls(HD, ids).forEach(i => ((rk[i] = -1), L.push(i)));
+      /* programs of my clients without a workout here: with something ahead (lost workouts, 27.12) at once, the others last */
+      JRls(HD, ids).forEach(i => ((rk[i] = JRd[i] && JRd[i][1] >= JRlo() ? 2 : -1), L.push(i)));
       const ix = new Map(L.map((i, j) => [i, j]));
       L.sort((a, b) => old(a) - old(b) || rk[b] - rk[a] || ix.get(a) - ix.get(b));
       JCsy._g = (JCsy._g || []).filter(t => Date.now() - t < 62e3);
@@ -559,7 +560,7 @@ async function JCsy() {
           );
       }
       (ch || pm) && JCui(MV.length ? MV[MV.length - 1].who : "");
-      ok && !JCur.size && JRgo(HD);
+      ok && JRrd(HD) && JRgo(HD);
     }
   })());
 }

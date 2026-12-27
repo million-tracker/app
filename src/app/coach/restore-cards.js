@@ -116,7 +116,7 @@ async function CRcl() {
   if (!se) return !0;
   await CqL(1);
   const s = await $s(["cl"]);
-  return !!s && !xe.cl && SySame("cl", String(s.cl || ""));
+  return !!s && SySame("cl", String(s.cl || ""));
 }
 /* all this phone has under a client, except workouts and reports: changed since the card was put back = he uses it */
 const CRst = c => {
