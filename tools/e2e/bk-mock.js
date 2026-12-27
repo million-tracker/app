@@ -83,8 +83,9 @@ function mock() {
     const s = sets.get(c.coach), v = me === 'c' ? co : kl;
     if (op === 'slots') { const td = dayOf(s.tz, N), days = []; for (let i = 0, d = body.from < td ? td : body.from; i < body.days; i++, d = addD(d, 1)) { if (me === 'k' && d > addD(td, 60)) break; days.push({ d, t: grid(s, d).filter(t => t > N && !busy(c.coach, t, t + s.len * 60)) }); } return { ok: true, on: s.on, tz: s.tz, len: s.len, cut: s.cut, days: s.on || me === 'c' ? days : [] }; }
     if (op === 'book') {
-      const t0 = body.t0, t1 = t0 + s.len * 60, d = dayOf(s.tz, t0); if (t0 <= N) return E('past');
-      const own = [...bks.values()].find(b => b.cl === c.id && b.t0 === t0 && b.st === 'b'); if (own) return { ok: true, id: own.id, t0, t1, st: 'b', cut: own.cut, dup: 1, cl: v(c) };
+      const t0 = body.t0, t1 = t0 + s.len * 60, d = dayOf(s.tz, t0);
+      const own = [...bks.values()].find(b => b.cl === c.id && b.t0 === t0 && b.st === 'b'); if (own) return { ok: true, id: own.id, t0, t1, st: 'b', cut: own.cut, dup: 1, cl: v(c) }; // also when it has begun or the calendar is closed since
+      if (t0 <= N) return E('past');
       if (me === 'k') { if (!s.on) return E('closed'); if (!grid(s, d).includes(t0)) return E('slot'); }
       if (busy(c.coach, t0, t1)) return E('taken', 409);
       if (me === 'k' && !((c.uu || '') >= d)) { const has = bal(c) - pend(c) >= 1; if (!has && !((c.uu || '') >= today(c))) return E('balance', 409, { bal: bal(c), pend: pend(c) }); if (!has || (c.until && c.until < d)) return E('until', 409, { until: max(has ? c.until : '', c.uu) }); }

@@ -334,6 +334,98 @@ test('hints on: the client card does not jump when it is drawn again; a closed s
   noErr(c, m);
 });
 
+// 27.12: no answer from the server: the app looks for the result several times by itself and never says «it did not work» while it is not known
+const toast = (p, re) => expect.poll(() => p.txt('#toast'), { timeout: 20000 }).toMatch(re);
+const clean = p => p.evaluate(() => { const t = document.getElementById('toast'); t && (t.textContent = ''); });
+const lost = async (p, api, op, f, re) => { await clean(p); api.lost = ['/api/bk/' + op]; await f(); await toast(p, re); api.lost = null; };
+const FAIL = /Не вдалося/, UNK = /Не вдалося підтвердити запис. Перевірте розклад пізніше/;
+// how the message looks: the toast is on the screen (`shot` hides it)
+const shotT = async (p, n) => { if (SHOT) { await p.waitForTimeout(350); await p.screenshot({ path: `${SHOT}/${n}.png` }); } };
+
+// the lessons a client can still book and his active bookings of one time, as the server has them
+const pickAt = async (m, t) => { await clean(m); await m.act('zapbook'); await expect.poll(() => m.locator('#sheetBody [data-a=zaptime]').count()).toBeGreaterThan(0); await m.act('zaptime', String(t)); };
+const active = async (api, t) => (await api.bk.all()).filter(b => b.t0 === t && b.st === 'b').length;
+const at10 = n => BK.utc('Europe/Kyiv', kyiv(n), '10:00');
+const left = (m, n) => expect.poll(() => sheet(m)).toContain('Ще можна записатися: ' + n);
+// every text the toast has shown
+const spy = async p => { const L = []; await p.exposeFunction('__seen', t => { L.push(t); }); await p.evaluate(() => { let e = document.getElementById('toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; document.body.appendChild(e); } new MutationObserver(() => window.__seen(e.textContent)).observe(e, { childList: true, characterData: true, subtree: true }); }); return L; };
+
+test('booking: a double tap, lost after saving, saved with a delay, a failed list after a good answer: one booking, one lesson, no error shown', async ({ phone, api }) => {
+  test.setTimeout(200000);
+  const { m } = await linked(phone, api, { pay: { ...PAY, left: 6 } }), seen = await spy(m);
+  // two taps in one moment = one request
+  await pickAt(m, at10(2)); api.bkLog = []; await m.evaluate(() => { const b = document.querySelector('#sheetBody [data-a=zapgo]'); b.click(); b.click(); document.querySelector('#sheetBody [data-a=zapgo]').click(); });
+  await toast(m, /Запис є: .*10:00/); expect(api.bkLog.filter(x => x.op === 'book').length).toBe(1); expect(await active(api, at10(2))).toBe(1); await left(m, 5);
+  // the server has saved, the answer is lost
+  await pickAt(m, at10(3)); api.lost = ['/api/bk/book']; await m.act('zapgo'); await toast(m, /Запис є/); await shotT(m, 'obryv-1-zapys-ie'); api.lost = null; expect(await active(api, at10(3))).toBe(1); await left(m, 4);
+  // the server saves 2 s after the connection is lost: the first look at the list finds nothing, the next one does
+  await pickAt(m, at10(4)); api.bkLog = []; api.late = { '/api/bk/book': 2000 }; await m.act('zapgo'); await toast(m, /Запис є/); api.late = null;
+  expect(api.bkLog.filter(x => x.op === 'state').length).toBeGreaterThan(1); expect(await active(api, at10(4))).toBe(1); await left(m, 3);
+  // `book` is answered, the list after it is not: the booking is told at once and appears when the connection is back
+  await pickAt(m, at10(5)); api.down = ['/api/bk/state']; await m.act('zapgo'); await toast(m, /Запис є/); api.down = null; await refresh(m); await left(m, 2); expect(await active(api, at10(5))).toBe(1);
+  expect(seen.filter(t => FAIL.test(t))).toEqual([]);
+  noErr(m);
+});
+
+test('booking: lost before saving and an unknown result: «could not confirm», the same button again = one booking', async ({ phone, api }) => {
+  test.setTimeout(200000);
+  const { c, m, id } = await linked(phone, api, { pay: { ...PAY, left: 6 } });
+  // the request has not reached the server; the button is waiting while the app looks for the booking
+  await pickAt(m, at10(2)); api.bkLog = []; api.down = ['/api/bk/book']; await m.act('zapgo'); await expect.poll(() => m.locator('#sheetBody [data-a=zapgo]').isDisabled()).toBe(true); expect(await m.txt('#toast')).toBe('');
+  await toast(m, UNK); expect(api.bkLog.filter(x => x.op === 'state').length).toBe(3); expect(await active(api, at10(2))).toBe(0); await expect.poll(() => m.locator('#sheetBody [data-a=zapgo]').isDisabled()).toBe(false);
+  api.down = null; await clean(m); await m.act('zapgo'); await toast(m, /Запис є/); expect(await active(api, at10(2))).toBe(1); await left(m, 5);
+  // saved, then no connection at all; again → the booking that is there, no second lesson
+  await pickAt(m, at10(3)); api.lost = ['/api/bk/book']; api.down = ['/api/bk/state']; await m.act('zapgo'); await toast(m, UNK); await shotT(m, 'obryv-2-ne-pidtverdzheno');
+  api.lost = api.down = null; await clean(m); await m.act('zapgo'); await toast(m, /Запис є/); expect(await active(api, at10(3))).toBe(1); await left(m, 4);
+  // the same, but nobody presses: the booking comes by itself
+  await pickAt(m, at10(4)); api.lost = ['/api/bk/book']; api.down = ['/api/bk/state']; await m.act('zapgo'); await toast(m, UNK); api.lost = api.down = null; await m.act('zapme', id); await expect.poll(() => sheet(m)).toMatch(/мої записи · 3/i); await left(m, 3);
+  // the coach closes the calendar in between: the repeat still gets the booking, not «closed»
+  await pickAt(m, at10(5)); api.lost = ['/api/bk/book']; api.down = ['/api/bk/state']; await m.act('zapgo'); await toast(m, UNK); api.lost = api.down = null;
+  await api.bk.call('set', { set: { on: 0 } }, c.uid, 'Марко', true); await clean(m); await m.act('zapgo'); await toast(m, /Запис є/); expect(await active(api, at10(5))).toBe(1);
+  noErr(m);
+});
+
+test('two clients book one time at the same moment: one booking, the other is told that it is taken and keeps the lesson', async ({ phone, api }) => {
+  test.setTimeout(200000);
+  const { c, m } = await linked(phone, api, { pay: { ...PAY, left: 6 }, extra: [{ n: 'Ірина', at: Date.now() - DAY, pay: { ...PAY, left: 6 } }] });
+  await c.act('clcardh', 'Ірина'); const l0 = await c.lastLink(); await c.act('zapinv', 'Ірина'); await expect.poll(() => c.lastLink()).not.toBe(l0);
+  const k = await phone({ first: 'Ірина' }); await k.open(await c.lastLink()); await expect.poll(() => k.evaluate(() => !!document.querySelector('#sheetBody .zapbal')), { timeout: 15000 }).toBe(true);
+  for (const [n, lose] of [[2, false], [3, true]]) { // the second time both answers are lost
+    const t = at10(n); await pickAt(m, t); await pickAt(k, t); api.lost = lose ? ['/api/bk/book'] : null;
+    await Promise.all([m.act('zapgo'), k.act('zapgo')]);
+    const re = lose ? /Запис є|Не вдалося підтвердити/ : /Запис є|уже зайнято/; await toast(m, re); await toast(k, re); api.lost = null;
+    const T = [await m.txt('#toast'), await k.txt('#toast')]; expect(T.filter(x => /Запис є/.test(x)).length, T.join(' | ')).toBe(1);
+    expect((await api.bk.all()).filter(b => b.t0 === t && b.st === 'b').length).toBe(1);
+  }
+  await refresh(m); await refresh(k); const P = p => p.evaluate(() => JSON.parse(localStorage.getItem('tb_zaps')).me[0]); const a = await P(m), b = await P(k); expect([a.bal, b.bal, a.pend + b.pend]).toEqual([6, 6, 2]);
+  noErr(c, m, k);
+});
+
+test('a lost answer: cancel, order, leave of the client; order, mark, cancel, clear, settings of the coach', async ({ phone, api }) => {
+  test.setTimeout(240000);
+  const { c, m, id } = await linked(phone, api, { pay: { ...PAY, left: 6 } }), at = BK.utc('Europe/Kyiv', kyiv(3), '10:00');
+  await book(m, at); await m.locator('#sheetBody [data-a=zapcanc]').tap();
+  await lost(m, api, 'cancel', () => m.locator('#sheetBody [data-a=zapcango]').tap(), /Запис скасовано, заняття не списано/); await expect.poll(() => sheet(m)).toContain('Скасовано');
+  await m.act('zapbuy', id); await m.act('zappk', 'p8');
+  await lost(m, api, 'buy', () => m.act('zapsend'), /Заявку надіслано/); await expect.poll(() => sheet(m)).toMatch(/чекаємо підтвердження/i);
+  // the coach
+  await refresh(c); await c.act('zapopen'); await expect.poll(() => c.locator('#sheetBody [data-a=zaporder]').count()).toBe(2);
+  await lost(c, api, 'order', () => c.locator('#sheetBody [data-a=zaporder]').first().tap(), /Оплату прийнято/); await expect.poll(async () => (await cl(c, 'Олена')).pay.left).toBe(14); expect(await api.bk.bal(id)).toBe(14);
+  await api.bk.call('book', { cl: id, t0: at }, c.uid, '', true); const b = (await api.bk.all()).find(x => x.st === 'b'); await api.bk.shift(b.id, -86400 * 4); await api.bk.charge(); await refresh(c);
+  await c.act('zapold');
+  await lost(c, api, 'mark', () => c.act('zapmk', b.id + '|f'), /Заняття не списано/); expect(await api.bk.bal(id)).toBe(14);
+  await api.bk.call('book', { cl: id, t0: at }, c.uid, '', true); await refresh(c); const b2 = (await api.bk.all()).find(x => x.st === 'b');
+  await lost(c, api, 'cancel', async () => { await c.act('zapcx', b2.id); await c.act('zapcx', b2.id); }, /Запис скасовано/); expect((await api.bk.all()).find(x => x.id === b2.id).st).toBe('x');
+  await lost(c, api, 'clear', async () => { await c.act('zapclr'); await c.act('zapclr'); }, /Список очищено/);
+  await c.act('zapset'); await c.locator('#sheetBody [data-z=len]').first().fill('45');
+  await lost(c, api, 'set', () => c.act('zapsave'), /Налаштування збережено/);
+  await refresh(m); await m.act('zapme', id);
+  await lost(m, api, 'leave', async () => { await m.act('zapleave', id); await m.act('zapleave', id); }, /Вас відключено від запису/);
+  // no connection at all: neither «done» nor «failed»
+  await clean(c); api.down = true; await c.act('zapset'); await c.act('zapsave'); await expect.poll(() => c.txt('#zaperr'), { timeout: 15000 }).toMatch(/Не вдалося підтвердити зміну/); api.down = null;
+  noErr(c, m);
+});
+
 test('two coaches: the answer about one never asks or charges for the other', async ({ phone, api }) => {
   const { m, id } = await linked(phone, api, { pay: { ...PAY, left: 6 } }), now = Math.floor(Date.now() / 1000);
   // a second coach of the same client
@@ -342,25 +434,25 @@ test('two coaches: the answer about one never asks or charges for the other', as
   await c2.act('clcardh', 'Олена'); await c2.act('zapinv', 'Олена'); await expect.poll(async () => (await c2.lastLink()) || '').toMatch(/^book_/);
   await m.open(await c2.lastLink()); const id2 = (await cl(c2, 'Олена')).bk.i; await expect.poll(() => m.evaluate(() => !!document.querySelector('#sheetBody .zapbal')), { timeout: 15000 }).toBe(true);
   // late bookings: one with the first coach, two with the second
-  for (const [k, d, h] of [[id, 3, 5], [id2, 3, 6], [id2, 4, 8]]) { const t0 = BK.utc('Europe/Kyiv', kyiv(d), '10:00'), r = await api.bk.call('book', { cl: k, t0 }, m.uid, 'Олена'); expect(r.ok, JSON.stringify(r)).toBeTruthy(); api.bk.shift(r.id, now + h * 3600 - t0); }
-  await refresh(m); const bal = api.bk.bal(id2), txt = () => m.txt('#sheetBody [data-a=zapleave]');
+  for (const [k, d, h] of [[id, 3, 5], [id2, 3, 6], [id2, 4, 8]]) { const t0 = BK.utc('Europe/Kyiv', kyiv(d), '10:00'), r = [await api.bk.call('book', { cl: k, t0 }, m.uid, 'Олена')].flat().pop(); expect(r.ok, JSON.stringify(r)).toBeTruthy(); await api.bk.shift(r.id, now + h * 3600 - t0); }
+  await refresh(m); const bal = await api.bk.bal(id2), txt = () => m.txt('#sheetBody [data-a=zapleave]');
   await m.act('zapme', id2); const calm = await txt();
   await m.act('zapme', id); api.slow = { '/api/bk/leave': 1200 }; await m.act('zapleave', id); await m.act('zapleave', id);
   await m.evaluate(() => document.querySelector('#sheet [data-a=close]').click()); await m.act('zapme', id2);
   await expect.poll(() => m.txt('#toast'), { timeout: 8000 }).toContain('Ви не відключилися'); expect(await txt()).toBe(calm);
   // leaving the second coach asks with his own number
   api.slow = null; await m.act('zapleave', id2); expect(await txt()).not.toContain('спишемо'); await m.act('zapleave', id2);
-  await expect.poll(txt).toContain('спишемо 2'); expect(api.bk.bal(id2)).toBe(bal);
+  await expect.poll(txt).toContain('спишемо 2'); expect(await api.bk.bal(id2)).toBe(bal);
   // the question went away unanswered: the next tap starts from the beginning, without the old number
   await expect.poll(txt, { timeout: 12000 }).not.toContain('спишемо'); await m.act('zapleave', id2); expect(await txt()).not.toContain('спишемо');
   // the question is on, one more late lesson is booked at once: back on the sheet nothing is asked with the old number
   await m.act('zapleave', id2); await expect.poll(txt).toContain('спишемо 2'); await m.act('zapbook'); await expect.poll(() => m.evaluate(() => document.querySelectorAll('#sheetBody [data-a=zaptime]').length)).toBeGreaterThan(0);
   await m.act('zaptime', await m.evaluate(() => document.querySelector('#sheetBody [data-a=zaptime]').dataset.x)); await m.act('zapgo');
-  await expect.poll(() => m.evaluate(() => !!document.querySelector('#sheetBody .zapbal')), { timeout: 8000 }).toBe(true); expect(await txt()).toBe(calm); expect(api.bk.bal(id2)).toBe(bal);
+  await expect.poll(() => m.evaluate(() => !!document.querySelector('#sheetBody .zapbal')), { timeout: 8000 }).toBe(true); expect(await txt()).toBe(calm); expect(await api.bk.bal(id2)).toBe(bal);
   // and a confirmed leave of the first coach does not close the sheet of the second one
   await m.act('zapme', id); await m.act('zapleave', id); await m.act('zapleave', id); await expect.poll(txt).toContain('спишемо 1');
   api.slow = { '/api/bk/leave': 1200 }; await m.act('zapleave', id); await m.evaluate(() => document.querySelector('#sheet [data-a=close]').click()); await m.act('zapme', id2);
-  await expect.poll(() => m.txt('#toast'), { timeout: 8000 }).toContain('Вас відключено'); expect(await txt()).toBe(calm); expect(api.bk.bal(id2)).toBe(bal);
+  await expect.poll(() => m.txt('#toast'), { timeout: 8000 }).toContain('Вас відключено'); expect(await txt()).toBe(calm); expect(await api.bk.bal(id2)).toBe(bal);
   noErr(m, c2);
 });
 

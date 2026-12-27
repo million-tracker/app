@@ -217,9 +217,11 @@ const test = base.test.extend({
           try { body = JSON.parse(q.postData() || '{}'); } catch {}
           if (api.down && (api.down === true || api.down.includes(p))) return r.abort('internetdisconnected'); // no network to the server: true = every endpoint, or a list of paths
           if (api.slow && api.slow[p]) await new Promise(f => setTimeout(f, api.slow[p])); // a slow network for one endpoint, e.g. { '/api/inbox/get': 1500 }
+          if (api.late && api.late[p]) { const ms = api.late[p]; setTimeout(() => api.handle(p, body, uid), ms); return r.abort('internetdisconnected'); } // the connection is lost at once, the server finishes the request later
           let out = await api.handle(p, body, uid), st = 200;
           if (Array.isArray(out)) [st, out] = out;
           api.log.push(body.fn ? { uid, p, st, fn: body.fn } : { uid, p, st });
+          if (api.lost && api.lost.includes(p)) return r.abort('internetdisconnected'); // the server has done it, its answer is lost on the way back
           return r.fulfill({ status: st, body: JSON.stringify(out), headers: { 'content-type': 'application/json', 'access-control-allow-origin': ORIGIN } });
         }
         return r.abort();
