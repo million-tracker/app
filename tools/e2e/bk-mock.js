@@ -82,6 +82,11 @@ function mock() {
     const c = cls.get(body.cl); if (!c) return E('no client'); const me = c.coach === uid ? 'c' : c.client === uid ? 'k' : ''; if (!me) return E('not yours', 403); if (!c.st) return E('ended');
     const s = sets.get(c.coach), v = me === 'c' ? co : kl;
     if (op === 'slots') { const td = dayOf(s.tz, N), days = []; for (let i = 0, d = body.from < td ? td : body.from; i < body.days; i++, d = addD(d, 1)) { if (me === 'k' && d > addD(td, 60)) break; days.push({ d, t: grid(s, d).filter(t => t > N && !busy(c.coach, t, t + s.len * 60)) }); } return { ok: true, on: s.on, tz: s.tz, len: s.len, cut: s.cut, days: s.on || me === 'c' ? days : [] }; }
+    if (op === 'books') { // the coach: several times at once
+      if (me !== 'c') return E('not yours', 403); const T = [...new Set(body.ts)].sort((x, y) => x - y), of = t => [...bks.values()].find(b => b.cl === c.id && b.t0 === t && b.st === 'b');
+      for (const t0 of T) if (t0 > N && !busy(c.coach, t0, t0 + s.len * 60)) { const b = { id: id('B'), coach: c.coach, cl: c.id, t0, t1: t0 + s.len * 60, d: dayOf(s.tz, t0), st: 'b', by: 'c', cut: s.cut, k0: c.k0, at: N }; bks.set(b.id, b); }
+      return { ok: true, done: T.filter(of).map(t0 => ({ id: of(t0).id, t0, t1: of(t0).t1, cut: of(t0).cut })), bad: T.filter(t => !of(t)).map(t0 => ({ t0, error: t0 <= N ? 'past' : 'taken' })), cl: v(c) };
+    }
     if (op === 'book') {
       const t0 = body.t0, t1 = t0 + s.len * 60, d = dayOf(s.tz, t0);
       const own = [...bks.values()].find(b => b.cl === c.id && b.t0 === t0 && b.st === 'b'); if (own) return { ok: true, id: own.id, t0, t1, st: 'b', cut: own.cut, dup: 1, cl: v(c) }; // also when it has begun or the calendar is closed since
