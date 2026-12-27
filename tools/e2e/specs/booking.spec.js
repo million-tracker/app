@@ -11,7 +11,7 @@ const cl = async (p, n) => (await p.evaluate(() => JSON.parse(localStorage.getIt
 const queue = p => p.evaluate(() => JSON.parse(localStorage.getItem('tb_zapq') || '[]'));
 const sheet = p => p.txt('#sheetBody');
 const sync = p => p.evaluate(() => dispatchEvent(new Event('online')));
-const kyiv = n => BK.dayOf('Europe/Kyiv', Math.floor(Date.now() / 1000) + n * 86400);
+const kyiv = n => BK.addD(BK.dayOf('Europe/Kyiv', Math.floor(Date.now() / 1000)), n); // by the calendar: n × 24 h over the change of the clocks is another day late in the evening
 const SET = { on: 1, tz: 'Europe/Kyiv', len: 60, cut: 12, wd: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(d => [d, [['09:00', '13:00'], ['17:00', '20:00']]])), off: [], how: 'Картка 0000 1111 2222 3333, Марко К.', packs: [{ id: 'p8', n: '8 тренувань', s: 8, price: 4800, days: 35 }, { id: 'one', n: 'Разове', s: 1, price: 700, days: 7 }, { id: 'm', n: 'Місяць онлайн', s: 0, price: 2500, days: 30 }] };
 const PAY = { pk: 'p8', pn: '8 тренировок', tot: 8, days: 35, left: 3, from: kyiv(-10), until: kyiv(25), prev: null, hist: [[Date.now() - 10 * DAY, 4800, '8 тренировок', 'Карта', kyiv(25)]] };
 
@@ -106,7 +106,7 @@ test('late cancel, no-show, «do not charge», another booking of the coach', as
   const t = Math.ceil(Date.now() / 6e5) * 600 + 3 * 3600;
   await c.act('clcardh', 'Олена'); await c.act('zapnew', 'Олена'); await expect.poll(() => c.locator('#sheetBody #zapct').count()).toBe(1);
   await c.evaluate(([d, h]) => { document.querySelector('#zapcd').value = d; document.querySelector('#zapct').value = h; }, [BK.dayOf('Europe/Kyiv', t), new Date(t * 1000).toLocaleTimeString('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' })]);
-  await c.act('zapother'); await c.act('zapgo'); await expect.poll(() => c.evaluate(() => !!document.querySelector('#clcardmark'))).toBe(true);
+  await c.act('zapother'); await c.act('zapgom'); await expect.poll(() => c.evaluate(() => !!document.querySelector('#clcardmark'))).toBe(true);
   await expect.poll(() => c.locator('#sheetBody .zaprow').count()).toBe(1); await c.locator('#sheetBody .zaprow').scrollIntoViewIfNeeded(); await shot(c, '03-kartka-kliienta');
   // the client: 3 h before the start with 12 h of free cancel → a warning first, nothing is charged by the first answer
   await refresh(m); await m.locator('#sheetBody [data-a=zapcanc]').tap(); expect(await sheet(m)).toContain('Спишеться 1 заняття'); expect(await sheet(m)).toContain('Після скасування залишиться: 5'); await shot(m, '10-pizne-skasuvannia');
@@ -404,6 +404,29 @@ test('no answer at all: an old copy on the phone and the settings of another pho
   noErr(c, m);
 });
 
+test('the coach books several times of a client on one sheet: one request; a taken time does not stop the others; a lost answer', async ({ phone, api }) => {
+  test.setTimeout(200000);
+  const { c, m, id } = await linked(phone, api, { pay: { ...PAY, left: 2 } }), T = [at10(3), at10(4), at10(5)], btn = t => c.locator(`#sheetBody [data-a=zaptime][data-x="${t}"]`), act = async () => (await api.bk.all()).filter(b => b.st === 'b').length;
+  const open = async () => { await clean(c); await c.act('clcardh', 'Олена'); await c.act('zapnew', 'Олена'); await expect.poll(() => c.locator('#sheetBody [data-a=zaptime]').count()).toBeGreaterThan(0); };
+  const pick = async t => { const d = `#sheetBody [data-a=zapday][data-x="${BK.dayOf('Europe/Kyiv', t)}"]`; if (!(await c.locator(d).count())) { await c.act('zappg', '1'); await expect.poll(() => c.locator('#sheetBody [data-a=zaptime]').count()).toBeGreaterThan(0); } await c.locator(d).tap(); await btn(t).tap(); };
+  await open(); expect(await c.locator('.zappick').count()).toBe(0);
+  for (const t of T) { await pick(t); expect(await btn(t).getAttribute('aria-pressed')).toBe('true'); }
+  await btn(T[2]).tap(); expect(await c.locator('.zapch').count()).toBe(2); await btn(T[2] + 3600).tap(); expect(await sheet(c)).toMatch(/Вибрано · 3/i); expect(await sheet(c)).toContain('Вільно лише 2 заняття'); await shot(c, '15-kilka-trenuvan'); if (SHOT) { await c.evaluate(() => { const p = document.querySelector('.panel'); p.scrollTop = p.scrollHeight; }); await shot(c, '16-kilka-trenuvan-nyz'); await c.evaluate(() => { document.querySelector('.panel').scrollTop = 0; }); }
+  // «another time» joins the same list, also right after typing (the field keeps the focus on iPhone); an overlapping one does not
+  await c.evaluate(([d, h]) => { document.querySelector('#zapcd').value = d; const e = document.querySelector('#zapct'); e.value = h; e.focus(); }, [BK.dayOf('Europe/Kyiv', T[0]), '14:30']); await c.act('zapother'); expect(await c.locator('.zapch').count()).toBe(4);
+  await c.evaluate(() => { document.querySelector('#zapct').value = '15:00'; }); await c.act('zapother'); await toast(c, /Перетинається/); expect(await c.locator('.zapch').count()).toBe(4);
+  await c.locator('.zapch').nth(1).tap(); expect(await c.locator('.zapch').count()).toBe(3);
+  await clean(c); api.bkLog = []; await c.evaluate(() => { const b = document.querySelector('#sheetBody [data-a=zapgom]'); b.click(); b.click(); }); await toast(c, /Записано тренувань: 3/); expect(await act()).toBe(3); expect(api.bkLog.filter(x => x.op === 'books').length).toBe(1);
+  await expect.poll(() => c.evaluate(() => !!document.querySelector('#clcardmark'))).toBe(true); expect(await c.locator('#sheetBody .zaprow').count()).toBe(3);
+  // one of the chosen times is taken before the tap: the rest are booked, the sheet stays and says which one is not
+  await open(); await pick(at10(6)); await pick(at10(7)); await api.bk.call('book', { cl: id, t0: at10(6) + 1800 }, c.uid, 'Марко', true); await c.act('zapgom'); await toast(c, /Записано тренувань: 1\. Не записано, час зайнято або минув: .+10:00/);
+  expect(await act()).toBe(5); await expect.poll(() => btn(at10(7)).count()).toBe(0); expect(await c.locator('.zappick').count()).toBe(0);
+  // the answer is lost: found in the state; no network at all: the choice stays and the second tap books once
+  await open(); await pick(at10(8)); await pick(at10(9)); api.lost = ['/api/bk/books']; await c.act('zapgom'); await toast(c, /Записано тренувань: 2/); api.lost = null; expect(await act()).toBe(7);
+  await open(); await pick(at10(10)); await pick(at10(11)); api.down = ['/api/bk/books']; await c.act('zapgom'); await toast(c, /Не вдалося підтвердити запис/); api.down = null; await expect.poll(() => c.locator('.zapch').count()).toBe(2); await clean(c); await c.act('zapgom'); await toast(c, /Записано тренувань: 2/); expect(await act()).toBe(9);
+  await refresh(m); await m.act('zapme', id); expect(await m.locator('#sheetBody [data-a=zapcanc]').count()).toBe(9); noErr(c, m);
+});
+
 test('two clients book one time at the same moment: one booking, the other is told that it is taken and keeps the lesson', async ({ phone, api }) => {
   test.setTimeout(200000);
   const { c, m } = await linked(phone, api, { pay: { ...PAY, left: 6 }, extra: [{ n: 'Ірина', at: Date.now() - DAY, pay: { ...PAY, left: 6 } }] });
@@ -553,6 +576,7 @@ for (const lang of ['uk', 'ru', 'en']) test(`every button of the booking sheets 
   await walk(c, 'zapset', async () => { await c.act('zapset'); });
   await walk(c, 'zapwho', async () => { await c.act('zapwho'); });
   await walk(c, 'zapcal coach', async () => { await c.act('zapnew', 'Олена'); });
+  await walk(c, 'zapcal coach, chosen', async () => { await c.act('zapnew', 'Олена'); await expect.poll(() => c.locator('#sheetBody [data-a=zaptime]').count()).toBeGreaterThan(1); for (const n of [0, 1]) await c.locator('#sheetBody [data-a=zaptime]').nth(n).tap(); }, /zapgom/);
   await walk(c, 'card', async () => { await c.act('clcardh', 'Олена'); }, /zapclose/);
   await refresh(m);
   await walk(m, 'zapme', async () => { await m.act('zapme', id); }, /zapleave/);

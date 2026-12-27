@@ -180,7 +180,7 @@ async function ZapAsk(op, body, find) {
     if (x) return Object.assign({ s: 200, ok: 1, sy: 1 }, x);
     if (Date.now() > end) break;
   }
-  return Object.assign(r, { sy: 1, error: op === "book" ? "unkb" : "unk" });
+  return Object.assign(r, { sy: 1, error: /^book/.test(op) ? "unkb" : "unk" });
 }
 const ZapBi = (S, id) => ((S.co && S.co.bk) || []).find(x => x.id === id);
 /* only rows of the right shape get in: from the server and from the phone copy */
@@ -1300,7 +1300,7 @@ function ZapSm(c, b) {
   return f(c) === f(b);
 }
 
-/* ---------- choosing a time (client: only free times of the schedule; coach: also any other time) ---------- */
+/* ---------- choosing a time (client: one free time of the schedule, then a confirmation; coach: several times on one sheet, also any other time) ---------- */
 const ZapCtx = () => {
     const X = ZapX(),
       S = ZapS();
@@ -1355,6 +1355,65 @@ async function ZapLd() {
   }
   ZapR();
 }
+/* coach: the chosen times and one button for all of them (owner 27.12) */
+function ZapPk(X, C) {
+  const T = X.ts || [];
+  if (!T.length) return "";
+  const fee = T.filter(t => !(C.Z.u >= ZapPt(C.tz, t).d)).length,
+    fr = Math.max(0, C.Z.n - C.p);
+  return (
+    '<div class="zappick"><h2>' +
+    a("Выбрано") +
+    " · " +
+    T.length +
+    '</h2><div class="zapchs">' +
+    T.map(
+      t =>
+        '<button class="zapch" data-a="zapuns" data-x="' +
+        t +
+        '" aria-label="' +
+        a("Убрать") +
+        " " +
+        ZapWh(C.tz, t) +
+        '"' +
+        ZapDs() +
+        "><span>" +
+        ZapWh(C.tz, t) +
+        "</span><i>✕</i></button>",
+    ).join("") +
+    '</div><p class="note">' +
+    a(T.length > 1 ? "Клиент получит одно сообщение обо всех тренировках." : "Клиент получит сообщение.") +
+    " " +
+    (fee ? ZapF("После тренировок спишется: {n}.", { n: ZapN(fee) }) : a("Безлимит: занятия не спишутся.")) +
+    (fee > fr ? " <b>" + ZapF("Свободно только {n}, останется долг.", { n: ZapN(fr) }) + "</b>" : "") +
+    '</p><button class="btn primary wide" data-a="zapgom"' +
+    ZapDs() +
+    ">" +
+    (X.w ? a("Записываем…") : a("Записать") + (T.length > 1 ? " · " + T.length : "")) +
+    "</button></div>"
+  );
+}
+/* a tap on a button does not take the focus from a field on iPhone, and ZapR() never draws over a field */
+const ZapBr = () => {
+  const f = document.activeElement;
+  f && /^(INPUT|TEXTAREA)$/.test(f.tagName) && f.blur();
+};
+/* coach: choose the time t or take it back */
+function ZapTg(t, add) {
+  const X = ZapX(),
+    C = ZapCtx(),
+    T = X.ts || [];
+  if (!C || X.w) return;
+  if (T.includes(t)) {
+    if (add) return tt(a("Это время уже выбрано"));
+    X.ts = T.filter(x => x !== t);
+  } else {
+    if (T.some(x => Math.abs(x - t) < C.len * 60)) return (k("warn"), tt(a("Пересекается с выбранным временем"), 3600));
+    if (T.length >= 20) return (k("warn"), tt(a("За один раз можно записать до 20 тренировок."), 3600));
+    X.ts = [...T, t].sort((x, v) => x - v);
+  }
+  (k("light"), ZapBr(), ZapR());
+}
 function ZapCaV() {
   const X = ZapX(),
     C = ZapCtx();
@@ -1363,9 +1422,20 @@ function ZapCaV() {
     L = X.sl || {},
     D = L.D || {},
     dif = !!ZapMn(C.tz, ZapNw()),
+    T = X.ts || [],
     any = Object.keys(D).some(d => D[d].length);
   let h =
-    ZapHd(a("Выберите время"), (C.co ? a("Клиент") : a("Тренер")) + ": <b>" + y(C.nm) + "</b> · " + C.len + " " + a("мин")) +
+    ZapHd(
+      a("Выберите время"),
+      (C.co ? a("Клиент") : a("Тренер")) +
+        ": <b>" +
+        y(C.nm) +
+        "</b> · " +
+        C.len +
+        " " +
+        a("мин") +
+        (C.co ? "<br>" + a("Можно выбрать несколько дней и часов.") : ""),
+    ) +
     '<div class="week zapcal"><div class="week-head"><button data-a="zappg" data-x="-1" aria-label="' +
     a("Раньше") +
     '"' +
@@ -1383,7 +1453,8 @@ function ZapCaV() {
     le.map(x => '<span class="wh">' + x + "</span>").join("");
   for (let i = 0; i < 14; i++) {
     const d = q(dt(z(P.d0), i)),
-      f = (D[d] || []).length;
+      f = (D[d] || []).length,
+      s = C.co ? T.filter(t => ZapPt(C.tz, t).d === d).length : 0;
     h +=
       '<button class="mday' +
       (d === P.td ? " today" : "") +
@@ -1398,7 +1469,9 @@ function ZapCaV() {
       z(d).getDate() +
       '<span class="dots">' +
       (f ? '<i class="cl"></i>' : "") +
-      "</span></button>";
+      "</span>" +
+      (s ? '<b class="zapn">' + s + "</b>" : "") +
+      "</button>";
   }
   h += "</div></div>";
   if (L.er) h += '<p class="gnote">' + L.er + '</p><button class="btn wide" data-a="zapre">' + a("Повторить") + "</button>";
@@ -1431,7 +1504,9 @@ function ZapCaV() {
           return (
             '<button data-a="zaptime" data-x="' +
             t +
-            '"><b>' +
+            '"' +
+            (C.co ? ' aria-pressed="' + T.includes(t) + '"' + ZapDs() : "") +
+            "><b>" +
             ZapPt(C.tz, t).h +
             "</b>" +
             (m ? "<small>" + m + "</small>" : "") +
@@ -1445,9 +1520,10 @@ function ZapCaV() {
     h += '<p class="note zapov">' + ZapF("Дни после {d} — с новым абонементом.", { d: "<b>" + R(z(ZapLd1(C.Z, C.p))) + "</b>" }) + "</p>";
   if (C.co)
     h +=
+      ZapPk(X, C) +
       '<h2 style="margin-top:18px">' +
       a("Другое время") +
-      '</h2><div class="fform payf"><label><span class="flabel">' +
+      '</h2><div class="fform payf zapoth"><label><span class="flabel">' +
       a("Дата") +
       '</span><input class="field" type="date" id="zapcd" min="' +
       P.td +
@@ -1457,15 +1533,17 @@ function ZapCaV() {
       a("Начало") +
       '</span><input class="field" type="time" id="zapct" value="' +
       (X.ct || "10:00") +
-      '"></label></div><button class="btn wide" style="margin-top:8px" data-a="zapother">' +
-      a("Выбрать это время") +
+      '"></label></div><button class="btn wide" style="margin-top:8px" data-a="zapother"' +
+      ZapDs() +
+      ">" +
+      a("Добавить это время") +
       "</button>";
   return h;
 }
 function ZapOkV() {
   const X = ZapX(),
     C = ZapCtx();
-  if (!C || !X.t) return ZapGn();
+  if (!C || C.co || !X.t) return ZapGn();
   const p = ZapPt(C.tz, X.t),
     m = ZapMn(C.tz, X.t),
     fr = X.t - C.cut * 3600,
@@ -1480,7 +1558,7 @@ function ZapOkV() {
     "</b>" +
     (m ? '<p class="muted">' + a("у вас") + " " + m + "</p>" : "") +
     '<p class="muted">' +
-    (C.co ? a("Клиент") : a("Тренер")) +
+    a("Тренер") +
     ": " +
     y(C.nm) +
     " · " +
@@ -1488,29 +1566,20 @@ function ZapOkV() {
     " " +
     a("мин") +
     "</p></div>" +
-    (C.co
-      ? '<p class="note">' +
-        a(
-          fee
-            ? "Клиент получит сообщение. После тренировки занятие спишется само."
-            : "Клиент получит сообщение. Этот день входит в безлимит: занятие не спишется.",
-        ) +
-        (fee && C.Z.n - C.p < 1 ? " <b>" + a("Свободных занятий у клиента нет: останется долг.") + "</b>" : "") +
-        "</p>"
-      : late
-        ? '<div class="zapwarn" role="alert"><b>⚠️ ' +
-          a(fee ? "Отменить без списания уже нельзя" : "Отменить без отметки уже нельзя") +
-          "</b><p>" +
-          ZapF("До начала меньше {h} ч.", { h: C.cut }) +
-          "</p></div>"
-        : '<p class="note zapfree">✓ ' +
-          ZapF(fee ? "Отменить без списания можно до {t}." : "Отменить можно до {t}.", { t: "<b>" + ZapWm(C.tz, fr) + "</b>" }) +
-          "</p>" +
-          (fee ? '<p class="note">' + a("Если не прийти, занятие спишется.") + "</p>" : "")) +
+    (late
+      ? '<div class="zapwarn" role="alert"><b>⚠️ ' +
+        a(fee ? "Отменить без списания уже нельзя" : "Отменить без отметки уже нельзя") +
+        "</b><p>" +
+        ZapF("До начала меньше {h} ч.", { h: C.cut }) +
+        "</p></div>"
+      : '<p class="note zapfree">✓ ' +
+        ZapF(fee ? "Отменить без списания можно до {t}." : "Отменить можно до {t}.", { t: "<b>" + ZapWm(C.tz, fr) + "</b>" }) +
+        "</p>" +
+        (fee ? '<p class="note">' + a("Если не прийти, занятие спишется.") + "</p>" : "")) +
     '<button class="btn primary wide" style="margin-top:14px" data-a="zapgo"' +
     ZapDs() +
     ">" +
-    a(X.w ? "Записываем…" : C.co ? "Записать" : "Записаться") +
+    a(X.w ? "Записываем…" : "Записаться") +
     '</button><button class="btn wide" style="margin-top:8px" data-a="zapcal">' +
     a("Другое время") +
     "</button>"
@@ -1925,7 +1994,7 @@ const ZapG = {
     if (!ZapGt()) return ZapNo();
     const k0 = ZapLn(t);
     if (!k0) return;
-    Object.assign(ZapX(), { co: 1, cl: k0.i, pg: 0, d: "", cd: "", ct: "", t: 0, sl: null, fr: Jt === "clcard" ? t : "" });
+    Object.assign(ZapX(), { co: 1, cl: k0.i, pg: 0, d: "", cd: "", ct: "", t: 0, ts: [], sl: null, fr: Jt === "clcard" ? t : "" });
     (k("light"), ZapO("zapcal"), ZapLd());
   },
   /* «Открыть запись»: the client gets the same balance the coach sees now, once */
@@ -2074,9 +2143,10 @@ const ZapG = {
     (k("light"), ZapLd());
   },
   zapday(d) {
-    (Object.assign(ZapX(), { d, cd: "" }), k("light"), w("#zapcd") && (w("#zapcd").value = w("#zapcd").defaultValue), ZapR());
+    (Object.assign(ZapX(), { d, cd: "" }), k("light"), ZapBr(), w("#zapcd") && (w("#zapcd").value = w("#zapcd").defaultValue), ZapR());
   },
   zaptime(t) {
+    if (ZapX().co) return ZapTg(+t);
     ((ZapX().t = +t), k("light"), ZapO("zapok"));
   },
   zapother() {
@@ -2085,19 +2155,56 @@ const ZapG = {
       h = (w("#zapct") || {}).value,
       t = C && d && h ? ZapUt(C.tz, d, h) : null;
     if (!t || t <= ZapNw()) return tt(a("Выберите время, которое ещё не прошло"));
-    G.zaptime(t);
+    ZapTg(t, 1);
+  },
+  zapuns(t) {
+    (ZapX().ts || []).includes(+t) && ZapTg(+t);
+  },
+  /* the coach writes the client down for all the chosen times: one request, one message to the client */
+  zapgom() {
+    const X = ZapX(),
+      C = ZapCtx(),
+      T = X.ts || [],
+      cl = X.cl,
+      fr = X.fr;
+    if (!C || !C.co || !T.length) return;
+    return ZapDo(async () => {
+      /* the server writes all of them in one step: some are there = the others were refused */
+      const r = await ZapAsk("books", { cl, ts: T }, S => {
+        const L = ((S.co && S.co.bk) || []).filter(b => b.cl === cl && b.st === "b" && T.includes(b.t0)).map(b => b.t0);
+        return L.length && { done: L.map(t0 => ({ t0 })), bad: T.filter(t => !L.includes(t)).map(t0 => ({ t0 })) };
+      });
+      r.sy || (await ZapSy());
+      /* the sheet may be closed or opened for another client by now: only the result is told */
+      const op = Jt === "zapcal" && X.co && X.ts === T;
+      if (!r.ok) return ZapFi(r);
+      const L = r.done || [],
+        bad = r.bad || [];
+      op && (X.ts = []);
+      if (bad.length) {
+        op && ZapLd();
+        k("warn");
+        return tt(
+          (L.length ? a("Записано тренировок: ") + L.length + ". " : "") +
+            a("Не записано, время занято или прошло: ") +
+            bad.map(b => ZapWh(C.tz, b.t0)).join("; "),
+          7e3,
+        );
+      }
+      op && (fr ? G.clcardh(fr) : ZapO("zapco"));
+      (k("ok"), tt(L.length > 1 ? a("Записано тренировок: ") + L.length : a("Запись есть: ") + ZapWh(C.tz, L[0].t0)));
+    });
   },
   zapgo() {
     const X = ZapX(),
       C = ZapCtx();
-    if (!C) return;
+    if (!C || C.co) return;
     /* what was chosen now: the next taps change X while the answer is on its way (25.12) */
     const t = X.t,
-      fr = X.fr,
       cl = X.cl;
     return ZapDo(async () => {
       const r = await ZapAsk("book", { cl, t0: t }, S => {
-        const b = ((C.co ? S.co && S.co.bk : (ZapMe(cl) || {}).bk) || []).find(x => x.t0 === t && x.st === "b" && (!C.co || x.cl === cl));
+        const b = ((ZapMe(cl) || {}).bk || []).find(x => x.t0 === t && x.st === "b");
         return b && { id: b.id, cut: b.cut, late: t - ZapNw() < b.cut * 3600 ? 1 : 0 };
       });
       r.sy || (await ZapSy());
@@ -2108,18 +2215,18 @@ const ZapG = {
         if (!op) return;
         ["taken", "slot", "past"].includes(r.error)
           ? (ZapO("zapcal"), ZapLd())
-          : ["balance", "until", "closed", "ended"].includes(r.error) && !C.co && ZapO("zapme");
+          : ["balance", "until", "closed", "ended"].includes(r.error) && ZapO("zapme");
         return;
       }
       let tx = a("Запись есть: ") + ZapWh(C.tz, t);
       /* the coach has changed the hours of a free cancel while the sheet was open: the booking has the new ones */
-      if (!C.co && r.cut !== undefined && r.cut !== C.cut)
+      if (r.cut !== undefined && r.cut !== C.cut)
         tx +=
           ". " +
           (r.late
             ? a("Отменить без списания уже нельзя")
             : ZapF("Отменить без списания можно до {t}.", { t: ZapWh(C.tz, t - r.cut * 3600) }));
-      op && (C.co ? (fr ? G.clcardh(fr) : ZapO("zapco")) : ZapO("zapme"));
+      op && ZapO("zapme");
       (k("ok"), tt(tx, tx.length > 40 ? 5e3 : 2600));
     });
   },
