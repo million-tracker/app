@@ -1061,6 +1061,10 @@ const Eh = {
     if ((s || ((s = { n: t, at: Date.now() }), o.cl.push(s)), n)) {
       for (const l of ["sh", "shl", "sno", "un", "u"]) n[l] != null && s[l] == null && (s[l] = n[l]);
       ZapMg(s, n);
+      /* his number and former ones go to the card that stays: data under them finds it, the removed card does not come back (restore-cards.js) */
+      const X = [...new Set([...(s.cx || []), ...(n.cx || []), n.id])].filter(i => CiV0(i) && i !== s.id);
+      X.length && (s.cx = X.slice(-5));
+      CRdel(X);
       (n.c && !s.c && (s.c = n.c), n.sh && s.sh !== n.sh && ((s.sh = n.sh), (s.shl = 0)), (o.cl = o.cl.filter(l => l !== n)));
     }
     if (

@@ -339,6 +339,7 @@ function CiAx(n, v) {
   if (!c) return;
   const X0 = Array.isArray(c.cx) ? c.cx : [],
     X = [...new Set([...X0.filter(CiV0), ...L])].filter(x => x !== c.id).slice(-5);
+  /* pushed out by the limit: not a lost card (restore-cards.js) */ CRdel(X0.filter(x => !X.includes(x)));
   JSON.stringify(X) !== JSON.stringify(c.cx) && ((c.cx = X), an());
 }
 /* «Це хтось із них?» (repmerge): the unknown name n becomes a former name of s, its implicit client and the cids of its reports go to s */

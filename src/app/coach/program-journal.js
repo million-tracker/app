@@ -449,7 +449,7 @@ async function JCsy() {
     let ch = 0;
     try {
       const cq = o.demo ? null : CRq(),
-        r = await JPq("/api/pg/list", cq ? { cl: cq } : {});
+        r = await JPq("/api/pg/list", cq ? { cl: { s: cq.s, d: cq.d } } : {});
       if (!r || !Array.isArray(r.list)) return;
       ok = 1;
       /* 23.12: in portions, ≤30 get in any 62 s (server: 60 requests a minute for everything this person does), the rest by a timer. First: his own move waits for the answer (JPsy, force), then programs with workouts ahead, then the newest */
@@ -473,7 +473,7 @@ async function JCsy() {
       if (cq)
         try {
           CRok(cq, r);
-          CRq(HD).s.length && r.cl && CRch();
+          r.cl && CRnw(CRq(HD)) && CRch();
           await CRgo(r.cl);
         } catch (e) {
           ErB(e);

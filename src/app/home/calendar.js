@@ -222,6 +222,8 @@ const $0 = {
       localStorage.setItem("tb_home", o.home);
     } catch {}
     (k("light"), A(), window.scrollTo(0, 0));
+    /* an empty list of clients: lost ones are asked for at once (restore-cards.js) */
+    o.home === "coach" && pv !== "coach" && !(o.cl || []).length && JCsy._t && JCsy().catch(ErB);
     const e = w(".hsw");
     e && pv !== o.home && !yo && !window.__hswD && ((e.dataset.on = pv), e.offsetWidth, (e.dataset.on = o.home));
   },
@@ -909,7 +911,10 @@ const $0 = {
     const DL = (o.cl || []).find(s => I(s.n, t));
     if (!ZapDr(DL)) return tt(a("На телефоне нет места. Освободите память и повторите."));
     /* deleted by the coach: the card must not come back (restore-cards.js) */
-    CRdel((o.cl || []).filter(n => I(n.n, t)).flatMap(n => [n.id, ...(n.cx || [])]));
+    CRdel(
+      (o.cl || []).filter(n => I(n.n, t)).flatMap(n => [n.id, ...(n.cx || [])]),
+      t,
+    );
     ((o.cl = (o.cl || []).filter(n => !I(n.n, t))),
       an(),
       DL && DL.sh && ShDl(DL.sh),

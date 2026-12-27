@@ -221,11 +221,14 @@ wellbeing + `WChart`, reports). Self check: «Для себе» tile `mywell` (b
 ## Lost client cards (27.12, the same request of the owner; `src/app/coach/restore-cards.js`, api `pgCards`, test `coach-lost-card.spec.js`)
 - The case above without its card: a card made and lost before the cloud had it took the workouts with it (`JRgo` needs `CiFi(ci)`), and the same name typed again is a new `cid`.
 - **The server keeps the coach's cards** (D1 `pg_cl`): `{ci, n, u, t, x: former ci, v}` = `CRw(c)`, sent inside `/api/pg/put` (`cl`) and `/api/pg/list` (`cl: {s, d}`, answer `cl` + `clx`). Only clients the server knows anyway: a sent program, `sh`, `bk`. Notes, payments, `pn`, measurements are never sent. Old server → no `cl` in the answer → nothing happens.
-- On the server and not in `o.cl` / any `cx` = lost → `CRgo`, before `JCsy` reads the programs: missing twice ≥15 s apart, the cloud's `cl` equal to ours → the card with the same `id`, then `JRgo` returns the workouts (≈ 1 min in all). Toast «Восстановлено клиентов: N», `/errors` «cards-lost restored N joined M».
-- The same name typed again → its old number goes to `cx` (one card); another @username or another access → «name (2)».
-- **Every place that removes a client's card calls `CRdel(ids)`** (then `CRch(1)` sends it at once), or it comes back. Deleted wins for good, on the server too. A number joined to another card (`clmergego`, `CiRm`) is found by itself (`CRq`).
+- On the server and not in `o.cl` / any `cx` = lost → `CRgo`, before `JCsy` reads the programs: missing twice ≥15 s apart, the cloud's `cl` equal to ours → the card with the same `id`, then `JRgo` returns the workouts (≈ 1 min in all). Toast «Восстановлено клиентов: N», `/errors` «cards-lost restored N of M».
+- The same name typed again → its old number goes to `cx` (one card, `clmergego` does the same); another @username or another access → «name (2)».
+- **Every place that removes a client's card calls `CRdel(ids, name?)`** (then `CRch(1)` sends it at once), or it comes back. Deleted wins for good, on the server too. `cldel` also passes the name: a card of that name lost earlier and not back yet is deleted with it (`tb_crd`, `CRok`).
+  `clmergego` / `CiAx` put the numbers in `cx` and mark those pushed out by the limit of 5; a live server card whose number is in somebody's `cx` is marked by `CRok`. Full phone memory → the marks live in `CRdel._m` / `_n` until the server has them.
+- Deleted on device A while its mark had not reached the server, put back on B: once the mark arrives, B removes the card with the workouts it had put back (`CRrm`), unless the coach has used it there (own plans, note, payment, reports).
+- What the server refused is asked again only at the usual look (`CRnw`), never in a loop.
 - Clients deleted before 27.12 have no copy on the server and do not return. Limits: a card deleted by an older app version on another device can come back once; a note, payments and the photo of a restored card are not restored from the server.
-- Phone only: `tb_crg` `{ci: hash of what the server has}` ≤500, `tb_crx` `{ci: 1 deleted, the server knows | 0 not yet}` ≤400.
+- Phone only: `tb_crg` `{ci: hash of what the server has}` ≤500, `tb_crx` `{ci: 1 deleted, the server knows | 0 not yet}` ≤400, `tb_crd` `[deleted names]` until the next answer, `tb_crb` `{ci: ms}` put back here ≤100.
 
 ## Failed requests (23.12)
 `tb_shd` (phone only) = access tokens of deleted clients the server has not unlinked yet, ≤20: `ShDl(tok)` on delete, again from `Mh` at every start; a token that is back in `o.cl` is dropped. `t.shl = 0` after a failed `/api/share/link` = name / notifications are sent again by `Mh`. `shoff` keeps the access open when `/api/share/stop` fails.

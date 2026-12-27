@@ -79,3 +79,43 @@ test('a client whose program was sent before 27.12 gets his card on the server; 
 test('an old server: nothing changes, nothing breaks; the list on the screen is not in the cloud yet → waits', async ({ phone, api }) => {
   api.pgNoCl = true; const c = await start(phone, api), W = await ids(c); await settle(c); expect(await names(c)).toEqual([WHO]); expect(await ids(c)).toEqual(W); expect(c.errs).toEqual([]);
 });
+
+// --- found by QA (27.12): ways a deleted client could come back ---
+const add = (p, x) => p.evaluate(x => { const o = window.__o; o.cl.push(x); window.__nt.set('cl', JSON.stringify(o.cl)); }, x);
+test('merged into another client: one card stays; then that one is deleted: nobody comes back', async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c), id = (await cards(c))[0].id; await add(c, { n: 'Олена Ш', at: 5, id: 'kolenash01', man: 1 });
+  await act(c, 'clmerge', WHO); await act(c, 'clmergego', 'Олена Ш'); await c.waitForTimeout(800); await act(c, 'close'); await settle(c);
+  expect((await cards(c)).map(x => [x.n, x.cx])).toEqual([['Олена Ш', [id]]]); expect(await ids(c)).toEqual(W);
+  await del(c, 'Олена Ш'); await settle(c); await lose(c); await open(c); await settle(c); expect(await names(c)).toEqual([]); expect(await ids(c)).toEqual([]); expect(srv(api).every(x => x.del)).toBe(true); expect(c.errs).toEqual([]);
+});
+
+test('lost, typed again and deleted before the old card came back: the old one does not come back either', async ({ phone, api }) => {
+  const c = await start(phone, api); await lose(c); await open(c); await add(c, { n: WHO, at: 6, id: 'kagain0001', man: 1 }); await del(c);
+  await settle(c); expect(await names(c)).toEqual([]); expect(await ids(c)).toEqual([]); expect(srv(api).every(x => x.del)).toBe(true);
+  // the same name later is a new client as usual
+  await add(c, { n: WHO, at: 7, id: 'kagain0002', man: 1 }); await program(c); await settle(c); expect((await cards(c)).map(x => x.id)).toEqual(['kagain0002']); expect((await ids(c)).length).toBe(3); expect(c.errs).toEqual([]);
+});
+
+for (const used of [0, 1]) test('deleted on another device, the mark came to the server after the card was put back here: ' + (used ? 'used since → stays' : 'gone again with its workouts'), async ({ phone, api }) => {
+  const c = await start(phone, api), W = await ids(c), id = (await cards(c))[0].id; await lose(c); await open(c); await settle(c); await expect.poll(() => ids(c), { timeout: 15000 }).toEqual(W);
+  if (used) await c.evaluate(() => { window.__o.cl[0].c = 'note'; });
+  Object.values(api.pgCl)[0].set(id, { ci: id, del: 1 }); await settle(c); expect(await names(c)).toEqual(used ? [WHO] : []); expect(await ids(c)).toEqual(used ? W : []);
+  await open(c); await settle(c); expect(await names(c)).toEqual(used ? [WHO] : []); expect(c.errs).toEqual([]);
+});
+
+test('the phone memory is full: a deleted client does not come back', async ({ phone, api }) => {
+  const c = await start(phone, api); await c.evaluate(() => { const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/^tb_cr/.test(k)) throw new DOMException('full', 'QuotaExceededError'); return f.call(this, k, v); }; });
+  await del(c); await settle(c); expect(await names(c)).toEqual([]); expect(srv(api).every(x => x.del)).toBe(true); await open(c); await settle(c); expect(await names(c)).toEqual([]);
+});
+
+test('six numbers on one card: the one pushed out does not become a client', async ({ phone, api }) => {
+  const c = await start(phone, api, { cl: { n: WHO, at: 1, id: 'kmain00001', cx: ['kold000001', 'kold000002', 'kold000003', 'kold000004', 'kold000005'] } });
+  Object.values(api.pgCl)[0].set('kold000001', { ci: 'kold000001', n: 'Стара' }); await add(c, { n: 'Шоста', at: 5, id: 'ksixth0001', man: 1 });
+  await act(c, 'clmerge', 'Шоста'); await act(c, 'clmergego', WHO); await c.waitForTimeout(800); await act(c, 'close'); await settle(c); expect(await names(c)).toEqual([WHO]); expect(c.errs).toEqual([]);
+});
+
+test('a card the server refuses is not sent in a loop; a client phone asks for nothing', async ({ phone, api }) => {
+  const c = await start(phone, api); await add(c, { n: '<>', at: 5, id: 'krefused01', man: 1, sh: 'TOKENTOKEN01' }); Object.values(api.pgCl)[0].set = function (k, v) { return k === 'krefused01' ? this : Map.prototype.set.call(this, k, v); };
+  await later(c); const n = api.pgLog.filter(x => /list/.test(x.p)).length; await c.waitForTimeout(20000); expect(api.pgLog.filter(x => /list/.test(x.p)).length - n).toBeLessThan(2);
+  const m = await phone({ first: 'Клієнт', html: HTML, ls: LS }); await m.open(); await m.waitForTimeout(4500); expect(api.pgLog.filter(x => x.uid === m.uid)).toEqual([]); expect([...c.errs, ...m.errs]).toEqual([]);
+});
