@@ -135,6 +135,8 @@ const ZapF = (t, v) => a(t).replace(/\{(\w)\}/g, (m, k) => (v[k] == null ? "" : 
         pack: "Тренер изменил абонементы. Выберите ещё раз.",
         off: "Запись временно недоступна.",
         net: "Не удалось. Проверьте связь.",
+        unk: "Не удалось подтвердить изменение. Проверьте позже.",
+        unkb: "Не удалось подтвердить запись. Проверьте расписание позже.",
       }[r && r.error] ||
         (r && r.s && r.s !== 429 && r.s < 500 ? "Не получилось. Обновите экран и попробуйте ещё раз." : "Не удалось. Проверьте связь."),
     );
@@ -164,6 +166,23 @@ async function ZapQ(op, body) {
     return { s: 0, error: "net" };
   }
 }
+/* An action of a button. No answer does not mean «not done»: the server may have saved it before the connection was lost, or be saving it now (27.12).
+   So the state is asked for several times and `find` looks there for the result, as fields of the answer; found = the usual success.
+   Not found = «could not confirm», never «it did not work». sy = the state has been asked for already */
+async function ZapAsk(op, body, find) {
+  const r = await ZapQ(op, body);
+  if (r.ok || r.error === "off" || (r.s && r.s < 500 && r.error !== "net")) return r;
+  const end = Date.now() + 15e3;
+  for (const ms of [1e3, 2e3, 4e3]) {
+    await new Promise(s => setTimeout(s, ms));
+    /* only a fresh state counts: the copy on the phone may have a booking that the coach has cancelled since */
+    const x = (await ZapSy()) && find(ZapS());
+    if (x) return Object.assign({ s: 200, ok: 1, sy: 1 }, x);
+    if (Date.now() > end) break;
+  }
+  return Object.assign(r, { sy: 1, error: op === "book" ? "unkb" : "unk" });
+}
+const ZapBi = (S, id) => ((S.co && S.co.bk) || []).find(x => x.id === id);
 /* only rows of the right shape get in: from the server and from the phone copy */
 function ZapNm(x) {
   const n = v => Number.isFinite(v),
@@ -776,7 +795,7 @@ async function ZapDo(f) {
 }
 const ZapDs = () => (ZapX().w ? " disabled" : "");
 const ZapFi = (r, t) => {
-  (k(r.ok ? "ok" : "warn"), tt(r.ok ? t : ZapEr(r), r.ok ? 2600 : 3600));
+  (k(r.ok ? "ok" : "warn"), tt(r.ok ? t : ZapEr(r), r.ok ? 2600 : /^unk/.test(r.error) ? 6e3 : 3600));
 };
 
 /* ---------- coach: «Запись» ---------- */
@@ -1259,6 +1278,26 @@ function ZapBd(D) {
     pk.push({ id: p.id, n, s, price: pr0, days: dy });
   }
   return { b: { on: D.on ? 1 : 0, tz: D.tz, len, cut, wd, off: D.off, packs: pk, how: String(D.how || "").trim(), v: D.v } };
+}
+
+/* the settings `c` of the server are the ones that were sent (`cleanSet` there drops past days off, sorts, cuts long texts) */
+function ZapSm(c, b) {
+  const t = (v, n) =>
+      String(v || "")
+        .trim()
+        .slice(0, n),
+    f = x =>
+      JSON.stringify([
+        +x.on ? 1 : 0,
+        x.tz,
+        x.len,
+        x.cut,
+        [1, 2, 3, 4, 5, 6, 7].map(d => (x.wd && x.wd[d]) || []),
+        [...new Set(x.off || [])].filter(d => d >= ZapTd(b.tz)).sort(),
+        (x.packs || []).map(p => [p.id, t(p.n, 40), p.s, p.price, p.days]),
+        t(x.how, 300),
+      ]);
+  return f(c) === f(b);
 }
 
 /* ---------- choosing a time (client: only free times of the schedule; coach: also any other time) ---------- */
@@ -1827,11 +1866,11 @@ const ZapG = {
   zapclr() {
     ZapTw("zapclr", () =>
       ZapDo(async () => {
-        const r = await ZapQ("clear"),
+        const r = await ZapAsk("clear", {}, S => S.co && S.co.clr && S.co.clr >= ZapTd(S.co.set.tz) && { clr: S.co.clr }),
           S = ZapS();
         /* shown at once, even when the next answer does not come */
         r.ok && S.co && r.clr && ((S.co.clr = r.clr), ZapSv());
-        (ZapFi(r, a("Список очищен. Остатки занятий не изменились.")), await ZapSy());
+        (ZapFi(r, a("Список очищен. Остатки занятий не изменились.")), r.sy || (await ZapSy()));
       }),
     );
   },
@@ -1844,15 +1883,19 @@ const ZapG = {
       b = ((ZapS().co || {}).bk || []).find(x => x.id === id);
     if (!b || b.st === st) return;
     return ZapDo(async () => {
-      const r = await ZapQ("mark", { id, st });
-      (ZapFi(r, a(st === "f" ? "Занятие не списано" : "Отмечено")), await ZapSy());
+      const r = await ZapAsk("mark", { id, st }, S => {
+        /* a forgiven late cancel becomes a free one */
+        const x = ZapBi(S, id);
+        return x && (x.st === st || (st === "f" && x.st === "c")) && { st: x.st };
+      });
+      (ZapFi(r, a(st === "f" ? "Занятие не списано" : "Отмечено")), r.sy || (await ZapSy()));
     });
   },
   zapcx(id) {
     ZapTw("zapcx" + id, () =>
       ZapDo(async () => {
-        const r = await ZapQ("cancel", { id });
-        (ZapFi(r, a("Запись отменена")), await ZapSy());
+        const r = await ZapAsk("cancel", { id }, S => (ZapBi(S, id) || {}).st === "x" && { st: "x" });
+        (ZapFi(r, a("Запись отменена")), r.sy || (await ZapSy()));
       }),
     );
   },
@@ -1860,12 +1903,17 @@ const ZapG = {
     const [id, ok] = String(t).split("|"),
       go = () =>
         ZapDo(async () => {
-          const r = await ZapQ("order", { id, ok: +ok });
+          const r = await ZapAsk("order", { id, ok: +ok }, S => {
+            const L = (S.co && S.co.ord) || [],
+              x = L.find(y => y.id === id),
+              w = +ok && x && x.st === "x" && L.find(y => y.cl === x.cl && y.st === "w");
+            return w ? { rep: w } : x && x.st === (+ok ? "p" : "x") && { st: x.st };
+          });
           /* the client has chosen another membership since: this order is closed, nothing was paid by it */
           if (r.rep && DvO(r.rep.pack))
             (k("warn"), tt(ZapF("Клиент выбрал другой абонемент: {n}", { n: r.rep.pack.n + " · " + ZapPr(r.rep.pack.price) }), 4200));
           else ZapFi(r, a(+ok ? "Оплата принята, абонемент обновлён" : "Клиент узнает, что оплата не получена"));
-          await ZapSy();
+          r.sy || (await ZapSy());
         });
     return +ok ? go() : ZapTw("zapno" + id, go);
   },
@@ -1986,9 +2034,14 @@ const ZapG = {
     if (x.e) return er(x.e);
     if (ZapX().w) return;
     ((ZapX().w = 1), ZapSd());
-    const r = await ZapQ("set", { set: x.b });
+    let r = await ZapAsk("set", { set: x.b }, S => S.co && ZapSm(S.co.set, x.b) && { set: S.co.set });
+    /* the answer to the first tap was lost, the second one finds these very settings saved */
+    r.error === "stale" && r.set && ZapSm(r.set, x.b) && (r = { s: 200, ok: 1, set: r.set });
     ZapX().w = 0;
-    if (Jt !== "zapset" || o._zs !== D) return void ZapSy();
+    if (Jt !== "zapset" || o._zs !== D) {
+      ZapFi(r, a("Настройки сохранены"));
+      return void (r.sy || ZapSy());
+    }
     if (!r.ok) {
       r.error === "stale" && r.set && (D.v = r.set.v);
       ZapHv();
@@ -1998,7 +2051,7 @@ const ZapG = {
       );
     }
     o._zs = null;
-    await ZapSy();
+    r.sy || (await ZapSy());
     (k("ok"), tt(a("Настройки сохранены")));
     /* from «Открыть запись» of a client → back to that client */
     Jt === "zapset" && (ZapX().inv ? G.clcardh(ZapX().inv) : ZapO("zapco"));
@@ -2043,8 +2096,11 @@ const ZapG = {
       fr = X.fr,
       cl = X.cl;
     return ZapDo(async () => {
-      const r = await ZapQ("book", { cl, t0: t });
-      await ZapSy();
+      const r = await ZapAsk("book", { cl, t0: t }, S => {
+        const b = ((C.co ? S.co && S.co.bk : (ZapMe(cl) || {}).bk) || []).find(x => x.t0 === t && x.st === "b" && (!C.co || x.cl === cl));
+        return b && { id: b.id, cut: b.cut, late: t - ZapNw() < b.cut * 3600 ? 1 : 0 };
+      });
+      r.sy || (await ZapSy());
       /* the sheet may be closed by now: the result is told anyway, only the screens do not change (25.12) */
       const op = Jt === "zapok" && X.t === t && X.cl === cl;
       if (!r.ok) {
@@ -2079,14 +2135,22 @@ const ZapG = {
     const X = ZapX(),
       id = X.b;
     return ZapDo(async () => {
-      const r = await ZapQ("cancel", Object.assign({ id }, +t ? { late: 1 } : {}));
+      const r = await ZapAsk("cancel", Object.assign({ id }, +t ? { late: 1 } : {}), S => {
+        for (const m of S.me) {
+          const b = m.bk.find(x => x.id === id);
+          if (b)
+            return ["c", "l"].includes(b.st)
+              ? { st: b.st, inf: m.uu && b.d <= m.uu ? 1 : 0 }
+              : /* the coach was first */ b.st !== "b" && { ok: 0, s: 409, error: "state" };
+        }
+      });
       if (r.error === "late") {
         /* the free time ended while the sheet was open: nothing has changed on the server, ask again with the warning */
         (X.b === id && (X.lt = { cut: +r.cut || 0, inf: r.inf ? 1 : 0 }), k("warn"));
         (Jt !== "zapcan" || X.b !== id) && tt(a("Не отменено: бесплатная отмена уже закончилась"), 5e3);
         return;
       }
-      await ZapSy();
+      r.sy || (await ZapSy());
       const op = Jt === "zapcan" && X.b === id;
       ZapFi(r, a(r.st === "l" && !r.inf ? "Запись отменена, списано 1 занятие" : "Запись отменена, занятие не списано"));
       op && (r.ok || r.s) && ZapO("zapme");
@@ -2106,8 +2170,11 @@ const ZapG = {
       p = m && m.packs.find(x => x.id === pk);
     if (!p) return;
     return ZapDo(async () => {
-      const r = await ZapQ("buy", { cl, pack: pk });
-      await ZapSy();
+      const r = await ZapAsk("buy", { cl, pack: pk }, () => {
+        const w = ((ZapMe(cl) || {}).ord || []).find(x => x.st === "w" && x.pack.id === pk);
+        return w && { ord: w };
+      });
+      r.sy || (await ZapSy());
       const op = Jt === "zappay" && X.cl === cl && X.pk === pk;
       if (!r.ok) {
         ZapFi(r);
@@ -2145,7 +2212,7 @@ const ZapG = {
     o.confirm === "zapleave" || (X.ln = 0);
     ZapTw("zapleave", () =>
       ZapDo(async () => {
-        const r = await ZapQ("leave", Object.assign({ cl: id }, X.ln ? { late: 1 } : {}));
+        const r = await ZapAsk("leave", Object.assign({ cl: id }, X.ln ? { late: 1 } : {}), () => !ZapMe(id) && {});
         /* another coach may be open by now: his question and his number of lessons are his own (25.12) */
         const op = Jt === "zapme" && X.cl === id;
         if (r.error === "late") {
@@ -2155,7 +2222,7 @@ const ZapG = {
         }
         X.cl === id && (X.ln = 0);
         r.ok && ((ZapS().me = ZapS().me.filter(x => x.cl !== id)), ZapSv());
-        await ZapSy();
+        r.sy || (await ZapSy());
         if (r.ok && Jt === "zapme" && X.cl === id) W();
         (A(), ZapFi(r, a("Вы отключились от записи")));
       }),
