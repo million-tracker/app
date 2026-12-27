@@ -124,9 +124,17 @@ const CRst = c => {
     const k = O && typeof O == "object" && Object.keys(O).find(k => I(k, c.n));
     return k ? O[k] : 0;
   };
-  const { at, ...x } = c;
+  /* set by the app itself: shl (the access is linked), sno */
+  const { at, shl, sno, ...x } = c;
   return CkH([x, L(rt), L(WL), L(CLB), ((o.mp && o.mp.list) || []).filter(m => m && I(m.who, c.n)).length]);
 };
+/* the app itself changes the measurements of client n (his access copy, MSy): not a use by the coach → a function to call after the change */
+function CRkp(n) {
+  const c = CiC0(n),
+    b = c && JRl("tb_crb", {})[c.id];
+  if (!Array.isArray(b) || b[1] !== CRst(c)) return () => 0;
+  return () => JRs("tb_crb", Object.assign(JRl("tb_crb", {}), { [c.id]: [b[0], CRst(c)] }));
+}
 /* a card put back here whose delete on the coach's other device reached the server later: gone again with the workouts put back, unless he has used it since */
 function CRrm(D) {
   const B = JRl("tb_crb", {}),
@@ -153,7 +161,11 @@ function CRrm(D) {
     )
       continue;
     R.push(c);
-    T2 || (o.plans = o.plans.filter(p => !P.includes(p)));
+    if (T2) continue;
+    o.plans = o.plans.filter(p => !P.includes(p));
+    /* as cldel: a name left there would stay in the list of clients */
+    const K = rt && Object.keys(rt).find(k => I(k, c.n));
+    K && (delete rt[K], js());
   }
   JRs("tb_crb", B);
   if (!R.length) return;

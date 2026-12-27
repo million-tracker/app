@@ -2,7 +2,7 @@
 const { test, expect, URL0 } = require('../fixtures');
 const fs = require('fs'), path = require('path');
 const SRC = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
-const HTML = SRC.replace('const DvL={}', () => 'window.__o=o;window.__nt=nt;const DvL={}');
+const HTML = SRC.replace('const DvL={}', () => 'window.__o=o;window.__nt=nt;window.__ms=async(w,L)=>{await Gn();MSy(w,L)};window.__rt=()=>rt;const DvL={}');
 if (HTML === SRC) throw new Error('hook');
 const J = JSON.stringify, WHO = 'Олена', SHOTS = process.env.SHOTS || '';
 const MON = (() => { const d = new Date(); d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7)); return d.toISOString().slice(0, 10); })();
@@ -133,4 +133,12 @@ test('typed again on another device while this one deletes the old card: the new
   Object.values(api.pgCl)[0].set(nw.id, { ci: nw.id, n: WHO }); await c.evaluate(L => localStorage.setItem('cs:cl', JSON.stringify(L)), [old, nw]);
   await del(c); await settle(c); expect(srv(api).find(x => x.ci === nw.id).del).toBeFalsy(); expect(srv(api).find(x => x.ci === old.id).del).toBe(1); expect((await cards(c)).map(x => x.id)).toEqual([nw.id]);
   await lose(c); await open(c); await settle(c); expect((await cards(c)).map(x => x.id)).toEqual([nw.id]); expect(c.errs).toEqual([]);
+});
+
+test('a card with open access, not used here since: the late delete mark removes it; the access and measurements the app fills in itself do not count', async ({ phone, api }) => {
+  const T = 'ABCDEFGHIJ', c = await start(phone, api, { cl: { n: WHO, at: 1, sh: T, un: 'olena_a' } }), W = await ids(c), id = (await cards(c))[0].id; api.kv.set('lk:' + Object.keys(api.pgCl)[0], [T]);
+  await lose(c); await open(c); await settle(c); await expect.poll(() => ids(c), { timeout: 15000 }).toEqual(W); expect((await cards(c)).map(x => x.sh)).toEqual([T]);
+  await open(c); await settle(c); await c.evaluate(([w, d]) => window.__ms(w, [d]), [WHO, [MON, 70]]); await c.waitForTimeout(500);
+  expect(await c.evaluate(() => JSON.stringify(window.__rt()))).toContain('70');
+  Object.values(api.pgCl)[0].set(id, { ci: id, del: 1 }); await settle(c); expect(await names(c)).toEqual([]); expect(await ids(c)).toEqual([]); expect(await c.evaluate(() => JSON.stringify(window.__rt()))).not.toContain('70'); expect(c.errs).toEqual([]);
 });
