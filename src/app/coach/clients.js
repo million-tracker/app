@@ -510,7 +510,7 @@ function Un() {
     s
   );
 }
-const an = () => (DvCl(o.cl), CiV(), nt.set("cl", JSON.stringify(o.cl || [])));
+const an = () => (DvCl(o.cl), CiV(), nt.set("cl", JSON.stringify(o.cl || [])), CRch());
 function We() {
   try {
     const me = ha().toLowerCase(),

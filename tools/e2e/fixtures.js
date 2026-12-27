@@ -50,7 +50,8 @@ function mockApi() {
         if (!to && body.un) { const u = kv.get('un:' + String(body.un).toLowerCase()); if (u && u !== uid && kv.get('rel:' + uid + ':' + u)) to = u; }
         const w = new Map(L.map((x, i) => [x.w, { w: x.w, d: x.d, b: JSON.stringify(x.b), x: 0, v: 1, o: x.o ?? i }]));
         api.pg.set(pid, { id: pid, coach: uid, client: to || null, ci: body.ci || null, nm: body.nm, cn: body.c, ck, n: 1, at: now(), w, ev: [{ n: 1, w: null, by: 'c', op: 'new', d: {}, at: now() }], q: new Map() });
-        return { ok: true, id: pid, ck, n: 1, to: to ? 1 : 0 };
+        if (body.cl && !api.pgNoCl) { const M = (api.pgCl = api.pgCl || {})[uid] || (api.pgCl[uid] = new Map()); (M.get(body.cl.ci) || {}).del || M.set(body.cl.ci, { ...body.cl }); }
+        return { ok: true, id: pid, ck, n: 1, to: to ? 1 : 0, ...(body.cl && !api.pgNoCl ? { cl: 1 } : {}) };
       }
       const V = r => Math.max(r.v, r.kdn || 0, r.kxn || 0, r.dnn || 0);
       const eff = r => ({ d: (r.kdn || 0) > (r.cdn ?? r.v) ? r.kd : r.d, x: r.x ? 1 : r.kx && (r.kxn || 0) > r.v ? 1 : 0 });
@@ -59,11 +60,19 @@ function mockApi() {
       const head = (g, me) => ({ id: g.id, me, nm: g.nm || '', c: g.cn || '', ci: g.ci, n: g.n, st: g.st === 0 ? 0 : 1, at: g.at || 0, to: g.client ? 1 : 0, ...(me === 'c' ? { ck: g.ck } : {}) });
       const ev = (g, w, by, op, d, q) => { g.n++; g.at = now(); (g.ev = g.ev || []).push({ n: g.n, w, by, op, d: d || {}, at: now() }); q && (g.q = g.q || new Map()).set(q, g.n); return g.n; };
       api.pgEv = ev; api.pgOut = out; // tests change the server by hand («another phone of the coach»)
+      // client cards of the coach (27.12): api.pgCl {uid: Map(ci → {ci, n, …, del})}, api.pgNoCl = server before 27.12
+      const cards = c => {
+        if (api.pgNoCl || !c || typeof c !== 'object') return {};
+        const M = (api.pgCl = api.pgCl || {})[uid] || (api.pgCl[uid] = new Map());
+        for (const x of c.s || []) (M.get(x.ci) || {}).del || M.set(x.ci, { ...x }); for (const i of c.d || []) M.set(i, { ci: i, del: 1 });
+        const L = [...M.values()], lk = kv.get('lk:' + uid) || [];
+        return { cl: L.filter(x => !x.del).map(({ t, ...x }) => (t && lk.includes(t) ? { ...x, t } : x)), clx: L.filter(x => x.del).map(x => x.ci) };
+      };
       if (p === '/api/pg/list') { // newest first; ≤100 as the coach and ≤100 as the client, more = cut; api.pgOldList = server before 23.12: ≤100 together, no «more»
         const by = f => [...api.pg.values()].filter(f).sort((a, b) => (b.at || 0) - (a.at || 0)), h = g => head(g, g.coach === uid ? 'c' : 'k');
         if (api.pgOldList) return { list: by(g => g.coach === uid || g.client === uid).slice(0, 100).map(h) };
         const c = by(g => g.coach === uid), k = by(g => g.client === uid);
-        return { list: [...c.slice(0, 100), ...k.slice(0, 100)].map(h), more: { c: c.length > 100 ? 1 : 0, k: k.length > 100 ? 1 : 0 } };
+        return { list: [...c.slice(0, 100), ...k.slice(0, 100)].map(h), ...cards(body.cl), more: { c: c.length > 100 ? 1 : 0, k: k.length > 100 ? 1 : 0 } };
       }
       const g = api.pg.get(String(body.id || '')); if (!g) return [400, { error: 'no program' }];
       const me = g.coach === uid ? 'c' : g.client === uid ? 'k' : '';

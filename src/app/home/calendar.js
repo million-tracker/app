@@ -908,7 +908,14 @@ const $0 = {
     ((o.confirm = null), await Gn());
     const DL = (o.cl || []).find(s => I(s.n, t));
     if (!ZapDr(DL)) return tt(a("На телефоне нет места. Освободите память и повторите."));
-    ((o.cl = (o.cl || []).filter(n => !I(n.n, t))), an(), DL && DL.sh && ShDl(DL.sh), (o.plans = o.plans.filter(n => !I(n.who, t))), jt());
+    /* deleted by the coach: the card must not come back (restore-cards.js) */
+    CRdel((o.cl || []).filter(n => I(n.n, t)).flatMap(n => [n.id, ...(n.cx || [])]));
+    ((o.cl = (o.cl || []).filter(n => !I(n.n, t))),
+      an(),
+      DL && DL.sh && ShDl(DL.sh),
+      (o.plans = o.plans.filter(n => !I(n.who, t))),
+      jt(),
+      CRch(1));
     const e = o.reps.filter(n => I(Qt(n), t));
     if ((e.forEach(n => nt.del("r_" + n.id)), (o.reps = o.reps.filter(n => !e.includes(n))), Gs(), rt)) {
       let n = !1;
