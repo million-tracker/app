@@ -237,3 +237,14 @@ test('two clients at once: the open card of either shows the workouts, no line l
   await lose(c); await open(c); await act(c, 'clcardh', WHO); await expect(c.locator('#sheetBody')).toContainText(T); await c.evaluate(() => localStorage.setItem('NOR', '1'));
   await later(c, 13e4); await act(c, 'clcardh', WHO); await expect(c.locator('#sheetBody')).not.toContainText(T); expect(c.errs).toEqual([]);
 });
+
+test('the search and the return do not take the field away from a coach who is typing a set', async ({ phone, api }) => {
+  const c = await start(phone, api), P = (await plans(c))[0], W = await ids(c);
+  await c.context().addInitScript(() => { const s = window.setTimeout; window.__late = []; window.setTimeout = (f, t, ...a) => (t === 121e3 ? (window.__late.push(f), 0) : s(f, t, ...a)); });
+  await lose(c, [{ id: 'mine1', date: new Date().toISOString().slice(0, 10), name: 'X', items: P.items }]); await open(c);
+  await act(c, 'pstart', 'mine1'); await c.waitForTimeout(1200); await c.evaluate(() => { const o = window.__o; o.openEx = o.act.order[0]; }); await act(c, 'help', 'x'); await act(c, 'snd'); await c.waitForTimeout(800);
+  const f = c.locator('#view input:visible').first(); await f.scrollIntoViewIfNeeded(); await f.tap(); await c.waitForTimeout(600); await c.evaluate(() => { window.__f = document.activeElement; });
+  const same = () => c.evaluate(() => document.activeElement === window.__f && document.contains(window.__f) && window.__f.tagName); expect(await same()).toBe('INPUT');
+  expect(await ids(c), 'not back yet').toEqual([]); await expect.poll(() => ids(c), { timeout: 45000 }).toEqual(W); await c.waitForTimeout(1000); expect(await same(), 'after the return').toBe('INPUT');
+  expect(await c.evaluate(() => (window.__late.forEach(f => f()), window.__late.length))).toBeGreaterThan(0); await c.waitForTimeout(700); expect(await same(), 'after the timer').toBe('INPUT'); expect(c.errs).toEqual([]);
+});

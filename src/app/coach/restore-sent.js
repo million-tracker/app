@@ -170,6 +170,10 @@ const JRpg = (p, x, h, d) => ({
   h: d ? JPh(p, d) : "",
   ...(d ? { d } : {}),
 });
+/* only the open client card; the main screen may have a field being typed in (SyA waits for that) */
+const JRui = () => {
+  !w("#sheet").hidden && Jt === "clcard" && o._cln && CdRe();
+};
 async function JRgo(H) {
   if (JRgo._b || o.demo) return;
   JRgo._b = 1;
@@ -179,7 +183,7 @@ async function JRgo(H) {
     const p0 = Object.keys(JRm).length;
     for (const w in JRm) F.has(w) || delete JRm[w];
     for (const [w, f] of F) JRm[w] = [JRm[w] ? JRm[w][0] : now, f.c.n];
-    p0 !== Object.keys(JRm).length && (JCui(""), setTimeout(() => JCui(""), 121e3));
+    p0 !== Object.keys(JRm).length && (JRui(), setTimeout(JRui, 121e3));
     if (F.size && [...F.keys()].some(w => now - JRm[w][0] < 15e3)) {
       /* the other device may have deleted them a moment ago, or its list with them has not come here yet: once more in 20 s */
       CqL(1).catch(ErB);
@@ -238,8 +242,9 @@ async function JRgo(H) {
       N.length &&
         (ErR("plans-lost restored " + N.length + (xe.plans || CqH("plans") ? " cloud refuses " + CsWE : ""), ""),
         tt(a("Восстановлено планов: ") + N.length),
-        JCui(""));
-      RM.length && !N.length && JCui("");
+        JRui(),
+        w("#sheet").hidden && SyA());
+      RM.length && !N.length && (JRui(), w("#sheet").hidden && SyA());
     }
     await JRlk();
   } catch (e) {
