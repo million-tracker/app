@@ -101,6 +101,7 @@ async function JPput0(who, L) {
     tok = c && /^[A-Za-z0-9]{8,24}$/.test(String(c.sh || "")) ? c.sh : "",
     un = ga(Ve(who) || (c && c.u) || ""),
     ci = CiPf(L[0]),
+    cw = !o.demo && c && c.id === ci && CiV0(ci) && !_i(c.n) ? CRw(c) : null,
     L0 = L.slice(0, 60),
     Hs0 = L0.map(p => JPh(p)),
     Ds0 = L0.map(p => p.date),
@@ -112,10 +113,12 @@ async function JPput0(who, L) {
         CiV0(ci) ? { ci } : {},
         tok ? { tok } : {},
         un ? { un } : {},
+        /* the card of this client (restore-cards.js) */ cw ? { cl: cw } : {},
       ),
       15e3,
     );
   if (!r || !r.id || !/^[A-Za-z0-9]{12}$/.test(String(r.id)) || !/^[A-Za-z0-9]{4,24}$/.test(String(r.ck || ""))) return;
+  r.cl && cw && JRs("tb_crg", Object.assign(JRl("tb_crg", {}), { [ci]: CkH(cw) }));
   L.forEach((p, j) => {
     p.pg = Object.assign(
       { i: r.id, k: r.ck, w: p.id, c: CiPf(p) || "", v: j < 60 ? 1 : 0, h: j < 60 ? Hs0[j] : "" },
@@ -319,7 +322,7 @@ function JPr(on) {
   });
   if (!Ot || !ht || JPoff > Date.now()) return;
   JPdq().catch(ErB);
-  o.plans && (o.plans.some(JPl) && JPsy().catch(ErB), (o.plans.some(JPl) || JRon()) && JCsy().catch(ErB));
+  o.plans && (o.plans.some(JPl) && JPsy().catch(ErB), (o.plans.some(JPl) || CRon()) && JCsy().catch(ErB));
   JKsy().catch(ErB);
 }
 /* Rebuild step 3, part 4 (20.12, api docs/sync-design.md): the COACH reads the journal of his programs (/api/pg/list → /api/pg/get since, from JPr).
@@ -434,7 +437,7 @@ function JCui(who) {
 async function JCsy() {
   if (JCsy._b) return JCsy._p;
   const P = (o.plans || []).filter(JPl);
-  if ((!P.length && !JRon()) || !Ot || !ht || JPoff > Date.now()) {
+  if ((!P.length && !CRon()) || !Ot || !ht || JPoff > Date.now()) {
     JCsy._t = 1;
     return;
   }
@@ -445,7 +448,8 @@ async function JCsy() {
       HD = {}; /* my programs as the coach (restore-sent.js) */
     let ch = 0;
     try {
-      const r = await JPq("/api/pg/list", {});
+      const cq = o.demo ? null : CRq(),
+        r = await JPq("/api/pg/list", cq ? { cl: { s: cq.s, d: cq.d } } : {});
       if (!r || !Array.isArray(r.list)) return;
       ok = 1;
       /* 23.12: in portions, ≤30 get in any 62 s (server: 60 requests a minute for everything this person does), the rest by a timer. First: his own move waits for the answer (JPsy, force), then programs with workouts ahead, then the newest */
@@ -465,6 +469,15 @@ async function JCsy() {
         HD[h.id] = h;
         ids.has(h.id) && N.set(h.id, +h.n || 0);
       });
+      /* client cards: the server's answer, lost ones come back; programs of clients sent before 27.12 → their cards go to the server */
+      if (cq)
+        try {
+          await CRok(cq, r);
+          r.cl && CRnw(CRq(HD)) && CRch();
+          await CRgo(r.cl);
+        } catch (e) {
+          ErB(e);
+        }
       /* read before, not in the cut list, nothing of his waits for it: asked last, in turn */
       const old = i => !!JCs[i] && !N.has(i) && rk[i] < 3,
         L = [...N.keys()].filter(i => !(JCs[i] && JCs[i].n >= N.get(i)));

@@ -528,7 +528,8 @@ function MSy(t, m) {
       .catch(ErB);
     return 0;
   }
-  const K = Object.keys(rt).find(x => I(x, t)) || t,
+  const KP = CRkp(t),
+    K = Object.keys(rt).find(x => I(x, t)) || t,
     R0 = (rt[K] = Array.isArray(rt[K]) ? rt[K] : []);
   let c = 0;
   for (const r of L) {
@@ -537,7 +538,7 @@ function MSy(t, m) {
       for (let p = 1; p < r.length; p++) r[p] > 0 && x[p] !== r[p] && ((x[p] = r[p]), (c = 1));
     } else (R0.push(r), (c = 1));
   }
-  return (c && (R0.sort((p, d) => (p[0] < d[0] ? -1 : 1)), js()), c);
+  return (c && (R0.sort((p, d) => (p[0] < d[0] ? -1 : 1)), js(), KP()), c);
 }
 function kh(t, e) {
   if (!Se() || !e) return 0;
@@ -1061,6 +1062,10 @@ const Eh = {
     if ((s || ((s = { n: t, at: Date.now() }), o.cl.push(s)), n)) {
       for (const l of ["sh", "shl", "sno", "un", "u"]) n[l] != null && s[l] == null && (s[l] = n[l]);
       ZapMg(s, n);
+      /* his number and former ones go to the card that stays: data under them finds it, the removed card does not come back (restore-cards.js) */
+      const X = [...new Set([...(s.cx || []), ...(n.cx || []), n.id])].filter(i => CiV0(i) && i !== s.id);
+      X.length && (s.cx = X.slice(-5));
+      CRdel(X);
       (n.c && !s.c && (s.c = n.c), n.sh && s.sh !== n.sh && ((s.sh = n.sh), (s.shl = 0)), (o.cl = o.cl.filter(l => l !== n)));
     }
     if (

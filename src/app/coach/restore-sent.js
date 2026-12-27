@@ -189,7 +189,8 @@ async function JRgo(H) {
       N.push(p);
     }
     if (N.length) {
-      N.forEach(p => (T[p.id] = [0, p.gen || 0, p.gd == null ? -1 : p.gd, p.gk || 0, 1]));
+      /* the last one: as it was put back (CRrm compares) */
+      N.forEach(p => (T[p.id] = [0, p.gen || 0, p.gd == null ? -1 : p.gd, p.gk || 0, JPh(p)]));
       JRs("tb_pgi", T);
     }
     let ch = N.length + RM.length;
