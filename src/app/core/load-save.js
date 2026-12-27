@@ -51,7 +51,7 @@ const He = () => nt.set("ex", JSON.stringify(o.ex)),
       "cfg",
       JSON.stringify({ rest: o.restSec, demo: o.demo, bw: o.bw, met: o.met, unit: o.unit, lang: o.lang || Q, snd: o.snd !== !1 }),
     ),
-  jt = () => (DvPl(o.plans), CiPl(), CiCh && ((CiCh = 0), an()), nt.set("plans", JSON.stringify(o.plans))),
+  jt = () => (DvPl(o.plans), CiPl(), CiCh && ((CiCh = 0), an()), JRre(), nt.set("plans", JSON.stringify(o.plans))),
   Gs = () => nt.set("ridx", JSON.stringify([...new Set([...o.reps.map(t => t.id), ...SyNl.ridx])]));
 function An(t) {
   DvR1(t) && (CiRp(t), nt.set("r_" + t.id, JSON.stringify(t)), Gs());

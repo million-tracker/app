@@ -249,6 +249,7 @@ const JPdg = () => {
     }
   };
 function JPdel(PL) {
+  JRdel(PL);
   const Q = JPdg();
   let ch = 0;
   PL.forEach(p => {
@@ -318,7 +319,7 @@ function JPr(on) {
   });
   if (!Ot || !ht || JPoff > Date.now()) return;
   JPdq().catch(ErB);
-  o.plans && o.plans.some(JPl) && (JPsy().catch(ErB), JCsy().catch(ErB));
+  o.plans && (o.plans.some(JPl) && JPsy().catch(ErB), (o.plans.some(JPl) || JRon()) && JCsy().catch(ErB));
   JKsy().catch(ErB);
 }
 /* Rebuild step 3, part 4 (20.12, api docs/sync-design.md): the COACH reads the journal of his programs (/api/pg/list → /api/pg/get since, from JPr).
@@ -433,14 +434,15 @@ function JCui(who) {
 async function JCsy() {
   if (JCsy._b) return JCsy._p;
   const P = (o.plans || []).filter(JPl);
-  if (!P.length || !Ot || !ht || JPoff > Date.now()) {
+  if ((!P.length && !JRon()) || !Ot || !ht || JPoff > Date.now()) {
     JCsy._t = 1;
     return;
   }
   JCsy._b = 1;
   return (JCsy._p = (async () => {
     let ok = 0;
-    const MV = [];
+    const MV = [],
+      HD = {}; /* my programs as the coach (restore-sent.js) */
     let ch = 0;
     try {
       const r = await JPq("/api/pg/list", {});
@@ -458,7 +460,11 @@ async function JCsy() {
           k = u && JPfd(p) ? 3 : u && p.date >= dy ? 2 : u ? 1 : 0;
         rk[p.pg.i] = Math.max(rk[p.pg.i] || 0, k);
       });
-      r.list.forEach(h => h && h.me === "c" && ids.has(h.id) && N.set(h.id, +h.n || 0));
+      r.list.forEach(h => {
+        if (!h || h.me !== "c" || !/^[A-Za-z0-9]{12}$/.test(String(h.id))) return;
+        HD[h.id] = h;
+        ids.has(h.id) && N.set(h.id, +h.n || 0);
+      });
       /* read before, not in the cut list, nothing of his waits for it: asked last, in turn */
       const old = i => !!JCs[i] && !N.has(i) && rk[i] < 3,
         L = [...N.keys()].filter(i => !(JCs[i] && JCs[i].n >= N.get(i)));
@@ -472,6 +478,8 @@ async function JCsy() {
             .slice(0, 10),
         );
       }
+      /* programs of my clients without a workout here: last */
+      JRls(HD, ids).forEach(i => ((rk[i] = -1), L.push(i)));
       const ix = new Map(L.map((i, j) => [i, j]));
       L.sort((a, b) => old(a) - old(b) || rk[b] - rk[a] || ix.get(a) - ix.get(b));
       JCsy._g = (JCsy._g || []).filter(t => Date.now() - t < 62e3);
@@ -482,7 +490,8 @@ async function JCsy() {
         const g = JCs[id];
         let since = g ? g.n : 0,
           n1 = since,
-          W = null;
+          W = null,
+          q0 = null;
         const EV = [];
         LA[id] = Date.now();
         for (let t = 0; t < 5; t++) {
@@ -494,6 +503,7 @@ async function JCsy() {
           q.err && X.add(id);
           if (q.err || q.same || !Array.isArray(q.w)) break;
           W = q.w;
+          q0 = q.pg;
           const ev = Array.isArray(q.ev) ? q.ev : [];
           EV.push(...ev);
           ev.forEach(e => (since = Math.max(since, +e.n || 0)));
@@ -506,7 +516,7 @@ async function JCsy() {
         W.forEach(x => {
           x && typeof x.w == "string" && (R[x.w] = x);
         });
-        JCs[id] = { n: n1, r: R };
+        JCs[id] = { n: n1, r: R, ck: String((q0 && q0.ck) || "") };
         const a0 = JCap(id, R, EV);
         a0.ch && (ch = 1);
         MV.push(...a0.M);
@@ -536,6 +546,7 @@ async function JCsy() {
           );
       }
       (ch || pm) && JCui(MV.length ? MV[MV.length - 1].who : "");
+      ok && !JCur.size && JRgo(HD);
     }
   })());
 }

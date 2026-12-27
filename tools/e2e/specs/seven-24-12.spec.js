@@ -5,7 +5,8 @@ const HTML = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', 
 const NT = HTML.replace('const DvL={}', () => 'window.__f=()=>({DxC,CqLo,DvQL,DvQA,DvDt,CqG,SyRf,SyTx,yt});window.__nt=nt;window.__o=o;window.__xe=xe;const DvL={}');
 if (NT === HTML) throw new Error('hook');
 const J = JSON.stringify, EX = { 'cs:ex': '["Жим лежачи","Присід"]', tb_gc3: '1', tb_prec: '1', tb_house: '2999-01-01' };
-const iso = d => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+// the day of the phone (fixtures.js: Kyiv): by UTC the test failed from midnight to 2 a.m. in Kyiv
+const iso = d => new Date(Date.now() + d * 864e5).toLocaleDateString('sv', { timeZone: 'Europe/Kyiv' });
 const plan = (id, name, d = 1, x = 0, more = {}) => ({ id, date: typeof d === 'string' ? d : iso(d), name, items: [{ x, s: [[40, 10]] }], ...more });
 const ls = (p, o) => p.evaluate(o => { for (const k in o) o[k] === null ? localStorage.removeItem(k) : localStorage.setItem(k, o[k]); }, o);
 const cloud = (p, k) => p.evaluate(k => localStorage.getItem('cs:' + k), k);

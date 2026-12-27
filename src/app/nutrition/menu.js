@@ -207,6 +207,7 @@ const Oh = {
         o.plans.sort((c, p) => (c.date < p.date ? -1 : 1)),
         jt(),
         OLS.length && PDel(OLS, 1),
+        JPdel(OLD.filter(N => N.who && !OLS.includes(N))),
         OLD.length &&
           tt(a("Удалено будущих тренировок прошлой программы: ") + OLD.length + (OLS.length ? " (" + a("у клиента тоже") + ")" : "")),
         k("ok"),

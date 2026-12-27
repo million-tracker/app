@@ -1181,6 +1181,11 @@ const G = {
     if (!t.id) ((t.id = "p" + Date.now().toString(36)), o.plans.push(t));
     else {
       const l = o.plans.findIndex(r => r.id === t.id);
+      /* the link came back while the editor was open (restore-sent.js) */
+      l >= 0 &&
+        t.who &&
+        I(o.plans[l].who, t.who) &&
+        ["pg", "sid", "wsid", "lk", "rv", "rvh"].forEach(f => t[f] == null && o.plans[l][f] != null && (t[f] = o.plans[l][f]));
       l >= 0 ? (o.plans[l] = t) : o.plans.push(t);
     }
     (n.upd.forEach(l => {
@@ -1224,7 +1229,8 @@ const G = {
       return;
     }
     const t = o.pe.who,
-      PD = o.plans.find(e => e.id === o.pe.id);
+      /* gone from the list while it was open here: the delete still counts (restore-sent.js) */
+      PD = o.plans.find(e => e.id === o.pe.id) || (t && o.pe.id ? o.pe : null);
     PD && !PD.who && RdAdd(PD);
     (PlX(o.pe.id), jt(), (o.pe = null), Fs(), W(), A(), t && jo(t));
     PD && PD.who && (LkA(PD).length ? PDel(PD) : /* its first send is still on its way */ JPdel([PD]));
@@ -1246,12 +1252,12 @@ const G = {
     if (!e || !o.pe) return;
     if (e.who && e.sent) {
       o.pe.id = e.id;
-      (["sent", "sid", "wsid", "lk", "gd", "got", "cpid", "auto", "cmf"].forEach(f => e[f] != null && (o.pe[f] = e[f])),
+      (["sent", "sid", "wsid", "lk", "gd", "got", "cpid", "auto", "cmf", "pg", "rv", "rvh"].forEach(f => e[f] != null && (o.pe[f] = e[f])),
         k("light"),
         G.psave());
       return;
     }
-    e.who || RdAdd(e);
+    e.who ? JPdel([e]) : RdAdd(e);
     (PlX(t), jt(), k("light"), G.psave());
   },
   pswap(t) {
@@ -2259,6 +2265,7 @@ const G = {
         sn: 1,
         off: 1,
         ci: void 0,
+        ...(t.wpid ? { pid: t.wpid } : {}),
       });
       e.bw || delete s.bw;
       (we() && (s.by = we()), o.reps.unshift(s), An(s));

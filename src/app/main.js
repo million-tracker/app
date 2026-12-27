@@ -38,6 +38,7 @@
       /* @include app/coach/links-report.js */
       /* @include app/coach/plan-inbox.js */
       /* @include app/coach/program-journal.js */
+      /* @include app/coach/restore-sent.js */
       /* @include app/coach/plan-accept.js */
       /* @include app/coach/booking.js */
       /* @include app/coach/coach-link.js */
