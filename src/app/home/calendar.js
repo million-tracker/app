@@ -913,7 +913,7 @@ const $0 = {
     /* deleted by the coach: the card must not come back (restore-cards.js) */
     CRdel(
       (o.cl || []).filter(n => I(n.n, t)).flatMap(n => [n.id, ...(n.cx || [])]),
-      t,
+      DL || { n: t },
     );
     ((o.cl = (o.cl || []).filter(n => !I(n.n, t))),
       an(),

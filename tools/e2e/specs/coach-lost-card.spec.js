@@ -96,11 +96,14 @@ test('lost, typed again and deleted before the old card came back: the old one d
   await add(c, { n: WHO, at: 7, id: 'kagain0002', man: 1 }); await program(c); await settle(c); expect((await cards(c)).map(x => x.id)).toEqual(['kagain0002']); expect((await ids(c)).length).toBe(3); expect(c.errs).toEqual([]);
 });
 
-for (const used of [0, 1]) test('deleted on another device, the mark came to the server after the card was put back here: ' + (used ? 'used since → stays' : 'gone again with its workouts'), async ({ phone, api }) => {
+const USE = { '': null, note: c => c.evaluate(() => { window.__o.cl[0].c = 'note'; }),
+  edit: async c => { await act(c, 'pedit', (await ids(c))[0]); await c.locator('#pname').fill('MINE'); await act(c, 'psave'); await expect.poll(() => c.evaluate(() => window.__o.plans.some(p => p.chg)), { timeout: 15000 }).toBe(false); },
+  rename: async c => { await act(c, 'cledit', WHO); await c.locator('#clrn').fill('Олена Нова'); await act(c, 'cleditsave', WHO); await c.waitForTimeout(800); await act(c, 'close'); } };
+for (const used of Object.keys(USE)) test('deleted on another device, the mark came to the server after the card was put back here: ' + (used ? 'used since (' + used + ') → stays' : 'gone again with its workouts'), async ({ phone, api }) => {
   const c = await start(phone, api), W = await ids(c), id = (await cards(c))[0].id; await lose(c); await open(c); await settle(c); await expect.poll(() => ids(c), { timeout: 15000 }).toEqual(W);
-  if (used) await c.evaluate(() => { window.__o.cl[0].c = 'note'; });
-  Object.values(api.pgCl)[0].set(id, { ci: id, del: 1 }); await settle(c); expect(await names(c)).toEqual(used ? [WHO] : []); expect(await ids(c)).toEqual(used ? W : []);
-  await open(c); await settle(c); expect(await names(c)).toEqual(used ? [WHO] : []); expect(c.errs).toEqual([]);
+  if (used) await USE[used](c); const N = used === 'rename' ? 'Олена Нова' : WHO;
+  Object.values(api.pgCl)[0].set(id, { ci: id, del: 1 }); await settle(c); expect(await names(c)).toEqual(used ? [N] : []); expect(await ids(c)).toEqual(used ? W : []);
+  await open(c); await settle(c); expect(await names(c)).toEqual(used ? [N] : []); expect(c.errs).toEqual([]);
 });
 
 test('the phone memory is full: a deleted client does not come back', async ({ phone, api }) => {
@@ -118,4 +121,16 @@ test('a card the server refuses is not sent in a loop; a client phone asks for n
   const c = await start(phone, api); await add(c, { n: '<>', at: 5, id: 'krefused01', man: 1, sh: 'TOKENTOKEN01' }); Object.values(api.pgCl)[0].set = function (k, v) { return k === 'krefused01' ? this : Map.prototype.set.call(this, k, v); };
   await later(c); const n = api.pgLog.filter(x => /list/.test(x.p)).length; await c.waitForTimeout(20000); expect(api.pgLog.filter(x => /list/.test(x.p)).length - n).toBeLessThan(2);
   const m = await phone({ first: 'Клієнт', html: HTML, ls: LS }); await m.open(); await m.waitForTimeout(4500); expect(api.pgLog.filter(x => x.uid === m.uid)).toEqual([]); expect([...c.errs, ...m.errs]).toEqual([]);
+});
+
+test('a namesake with another username is deleted: the lost client of that name still comes back', async ({ phone, api }) => {
+  const c = await start(phone, api, { cl: { n: WHO, at: 1, un: 'olena_a' } }), W = await ids(c); await lose(c, [{ n: WHO, at: 2, id: 'knamesake1', un: 'olena_b', man: 1 }]); await open(c); await del(c); await settle(c);
+  await expect.poll(() => ids(c), { timeout: 15000 }).toEqual(W); expect((await cards(c)).map(x => [x.n, x.un])).toEqual([[WHO, 'olena_a']]); expect(c.errs).toEqual([]);
+});
+
+test('typed again on another device while this one deletes the old card: the new card keeps its protection', async ({ phone, api }) => {
+  const c = await start(phone, api), old = (await cards(c))[0], nw = { n: WHO, at: 9, id: 'kotherdev1', man: 1 };
+  Object.values(api.pgCl)[0].set(nw.id, { ci: nw.id, n: WHO }); await c.evaluate(L => localStorage.setItem('cs:cl', JSON.stringify(L)), [old, nw]);
+  await del(c); await settle(c); expect(srv(api).find(x => x.ci === nw.id).del).toBeFalsy(); expect(srv(api).find(x => x.ci === old.id).del).toBe(1); expect((await cards(c)).map(x => x.id)).toEqual([nw.id]);
+  await lose(c); await open(c); await settle(c); expect((await cards(c)).map(x => x.id)).toEqual([nw.id]); expect(c.errs).toEqual([]);
 });

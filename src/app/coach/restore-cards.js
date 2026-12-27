@@ -4,7 +4,7 @@
    (a sent program, open access, booking); notes, payments and measurements are not sent. A card that is on the server and not in the list = lost; the coach's own delete is written there (d) and never comes back.
    Missing twice, ≥15 s apart, with the list of clients re-read from the cloud → the card is put back with the same number, then JRgo puts back its workouts. A card with the same name typed again
    takes the old number (cx) instead of a second card. Phone only: tb_crg {number: hash of what the server has} ≤500, tb_crx {number: 1 = the server knows it was deleted, 0 = not yet} ≤400,
-   tb_crd [names deleted here, until the next answer of the server], tb_crb {number: ms} = cards put back here ≤100.
+   tb_crd [JSON [name, username, access] deleted here, until the next answer of the server] ≤50, tb_crb {number: [ms, hash]} = cards put back here ≤100.
    An old server ignores the field and answers without cl → nothing happens. docs/zones/coach-client.md «Lost client cards» */
 const CRm = {},
   CRw = c => {
@@ -20,7 +20,17 @@ const CRm = {},
   },
   /* the marks of deleted cards: the phone's memory may be full, then they live here until the server has them */
   CRx = () => Object.assign(JRl("tb_crx", {}), CRdel._m),
-  CRnm = () => [...new Set([...JRl("tb_crd", []), ...CRdel._n])],
+  CRnm = () => [...new Set([...JRl("tb_crd", []), ...CRdel._n])].filter(x => typeof x == "string"),
+  CRus = u =>
+    ga(u || "")
+      .toLowerCase()
+      .slice(0, 32),
+  /* r = a card of the server, L = CRnm(): was it deleted here by its name? Another @username or another access = another person */
+  CRby = (r, L) =>
+    L.some(x => {
+      const [n, u, t] = zt(x, null) || [];
+      return n === String(r.n).trim().toLowerCase() && !(u && r.u && u !== CRus(r.u)) && !(t && r.t && t !== r.t);
+    }),
   CRh = c => CkH(CRw(c)),
   /* every number the list knows: cards and the numbers joined to them */
   CRid = () => new Set((o.cl || []).flatMap(c => (c ? [c.id, ...(Array.isArray(c.cx) ? c.cx : [])] : []))),
@@ -35,14 +45,14 @@ function CRxs(X) {
   const V = JRl("tb_crx", {});
   CRdel._m = Object.fromEntries(Object.entries(X).filter(([i, v]) => V[i] !== v));
 }
-/* deleted by the coach, or joined to another card: its number is not a lost card any more. n = the name he deleted: a card of that name lost before and not back yet is deleted with it (CRok, at the next answer) */
+/* deleted by the coach, or joined to another card: its number is not a lost card any more. n = the card {n, un, u, sh} he deleted: a card of that name lost before and not back yet is deleted with it (CRok, at the next answer) */
 function CRdel(L, n) {
   if (o.demo) return;
   const X = CRx();
   L.filter(CiV0).forEach(i => X[i] || (X[i] = 0));
   CRxs(X);
   if (!n) return;
-  CRdel._n.add(String(n).trim().toLowerCase());
+  CRdel._n.add(JSON.stringify([String(n.n).trim().toLowerCase(), CRus(n.un || n.u), n.sh || ""]));
   JRs("tb_crd", CRnm().slice(-50));
 }
 CRdel._m = {};
@@ -66,7 +76,7 @@ function CRq(H) {
   };
 }
 /* the server's answer to q = CRq(): what it has now */
-function CRok(q, r) {
+async function CRok(q, r) {
   if (!Array.isArray(r.cl)) return;
   const G = JRl("tb_crg", {}),
     S = new Set(r.cl.map(x => x && x.ci)),
@@ -83,10 +93,13 @@ function CRok(q, r) {
   const K = Object.keys(G);
   K.slice(0, Math.max(0, K.length - 500)).forEach(i => delete G[i]);
   JRs("tb_crg", G);
-  /* a number joined to another card, or a card of a name he has deleted here: not a lost one */
-  const J = r.cl.filter(x => x && !CiI(x.ci) && (ID.has(x.ci) || q.n.includes(String(x.n).trim().toLowerCase()))).map(x => x.ci);
+  /* a number joined to another card: not a lost one */
+  const J = r.cl.filter(x => x && !CiI(x.ci) && ID.has(x.ci)).map(x => x.ci);
   J.length && CRdel(J);
-  if (q.n.length) {
+  /* cards of a name he has deleted here: the list is read from the cloud first, a card made on his other device is not lost. No cloud now → at the next look (CRls keeps them out) */
+  const NM = () => r.cl.filter(x => x && !CRid().has(x.ci) && CRby(x, q.n)).map(x => x.ci);
+  if (q.n.length && (!NM().length || (await CRcl()))) {
+    CRdel(NM());
     q.n.forEach(n => CRdel._n.delete(n));
     JRs(
       "tb_crd",
@@ -98,6 +111,22 @@ function CRok(q, r) {
   CRxs(X);
   CRrm(D);
 }
+/* the list of clients here = the one in the cloud */
+async function CRcl() {
+  if (!se) return !0;
+  await CqL(1);
+  const s = await $s(["cl"]);
+  return !!s && !xe.cl && SySame("cl", String(s.cl || ""));
+}
+/* all this phone has under a client, except workouts and reports: changed since the card was put back = he uses it */
+const CRst = c => {
+  const L = O => {
+    const k = O && typeof O == "object" && Object.keys(O).find(k => I(k, c.n));
+    return k ? O[k] : 0;
+  };
+  const { at, ...x } = c;
+  return CkH([x, L(rt), L(WL), L(CLB), ((o.mp && o.mp.list) || []).filter(m => m && I(m.who, c.n)).length]);
+};
 /* a card put back here whose delete on the coach's other device reached the server later: gone again with the workouts put back, unless he has used it since */
 function CRrm(D) {
   const B = JRl("tb_crb", {}),
@@ -111,11 +140,20 @@ function CRrm(D) {
     }
     if (!D.has(i)) continue;
     const P = o.plans.filter(p => p.who != null && I(p.who, c.n));
+    const b = B[i];
     delete B[i];
-    if (c.c || c.pay || c.bk || c.man || P.some(p => !(T[p.id] || [])[4] || p.done || p.st === "done" || p.chg || JRop(p))) continue;
-    if (o.reps.some(r => I(Qt(r), c.n))) continue;
+    /* the coach has another card of this name: the workouts are left to it */
+    const T2 = o.cl.some(x => x !== c && (I(x.n, c.n) || (x.cx || []).includes(i)));
+    if (
+      !T2 &&
+      (!Array.isArray(b) ||
+        b[1] !== CRst(c) ||
+        P.some(p => (T[p.id] || [])[4] !== JPh(p) || p.done || p.st === "done" || p.chg || JRop(p)) ||
+        o.reps.some(r => I(Qt(r), c.n)))
+    )
+      continue;
     R.push(c);
-    o.plans = o.plans.filter(p => !P.includes(p));
+    T2 || (o.plans = o.plans.filter(p => !P.includes(p)));
   }
   JRs("tb_crb", B);
   if (!R.length) return;
@@ -126,7 +164,7 @@ function CRrm(D) {
 /* something the server has not been asked yet in this session: what it refused waits for the usual look (JPr) */
 const CRnw = q => {
   const T = CRq._t || {};
-  return q.s.some(x => T[x.ci] !== CkH(x)) || q.d.some(i => T[i] !== 0) || q.n.length > 0;
+  return q.s.some(x => T[x.ci] !== CkH(x)) || q.d.some(i => T[i] !== 0);
 };
 /* a change of a card (an): to the server in 5 s, a delete (go) at once, not at the next look in 2 min */
 function CRch(go) {
@@ -135,10 +173,10 @@ function CRch(go) {
   CRch._t = setTimeout(
     () => {
       CRch._t = 0;
-      if (JCsy._b) return CRch();
+      if (JCsy._b) return go ? setTimeout(() => CRch(1), 1500) : CRch();
       try {
         const q = CRq();
-        CRnw(q) && JCsy._t && JCsy().catch(ErB);
+        (go || CRnw(q)) && JCsy._t && JCsy().catch(ErB);
       } catch (e) {
         ErB(e);
       }
@@ -148,8 +186,9 @@ function CRch(go) {
 }
 const CRls = L => {
   const X = CRx(),
+    N = CRnm(),
     ID = CRid();
-  return L.filter(r => r && CiV0(r.ci) && typeof r.n == "string" && r.n.trim() && !ID.has(r.ci) && X[r.ci] == null);
+  return L.filter(r => r && CiV0(r.ci) && typeof r.n == "string" && r.n.trim() && !ID.has(r.ci) && X[r.ci] == null && !CRby(r, N));
 };
 /* L = the server's cards; before JCsy reads the programs: a card put back brings its workouts in the same way as before */
 async function CRgo(L) {
@@ -166,12 +205,8 @@ async function CRgo(L) {
     CRgo._t = setTimeout(() => JCsy().catch(ErB), 2e4);
     return;
   }
-  if (se) {
-    await CqL(1);
-    const s = await $s(["cl"]);
-    if (!s || xe.cl || !SySame("cl", String(s.cl || ""))) return;
-    M = CRls(L);
-  }
+  if (!(await CRcl())) return;
+  M = CRls(L);
   const N = [],
     J = [];
   o.cl = o.cl || [];
@@ -209,7 +244,10 @@ async function CRgo(L) {
   J.length && CRdel(J);
   {
     const B = JRl("tb_crb", {});
-    M.forEach(r => CiI(r.ci) && (B[r.ci] = now));
+    M.forEach(r => {
+      const c = CiI(r.ci);
+      c && (B[r.ci] = [now, CRst(c)]);
+    });
     const K = Object.keys(B);
     K.slice(0, Math.max(0, K.length - 100)).forEach(i => delete B[i]);
     JRs("tb_crb", B);

@@ -472,7 +472,7 @@ async function JCsy() {
       /* client cards: the server's answer, lost ones come back; programs of clients sent before 27.12 → their cards go to the server */
       if (cq)
         try {
-          CRok(cq, r);
+          await CRok(cq, r);
           r.cl && CRnw(CRq(HD)) && CRch();
           await CRgo(r.cl);
         } catch (e) {
