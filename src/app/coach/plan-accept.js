@@ -165,7 +165,7 @@ async function LkM() {
 }
 async function Qs(t, quiet, LL) {
   if (!Ot || !ht || !t || !t.who || !LkA(t).length) return !1;
-  JPsy().catch(ErB);
+  const X = MbN();
   try {
     const C = LkA(t),
       L = LL || [t];
@@ -175,17 +175,24 @@ async function Qs(t, quiet, LL) {
       });
     const K = [...new Set(L.flatMap(LkA))],
       ok = {},
-      SG = () => JSON.stringify(o.plans.filter(p => p.who && LkA(p).some(c => K.includes(c))).map(p => [p.id, p.rv, p.chg, p.lk])),
+      SG = () => JSON.stringify(o.plans.filter(p => p.who && LkA(p).some(c => K.includes(c))).map(p => [p.id, p.rv, p.chg, p.lk, p.bs])),
       S0 = quiet ? SG() : "";
     for (const c of K) {
       try {
         let e;
         if (c[0] === "w") {
           const g = o.plans.filter(p => p.who && LkA(p).includes(c)).sort((x, y) => (x.date < y.date ? -1 : 1));
-          e = "W" + (await Zn(Object.assign({ v: 1, c: we(), wk: g.map(Wi) }, PDLc(c))));
-        } else e = await Xr(L.find(p => LkA(p).includes(c)));
+          e = "W" + (await Zn(Object.assign({ v: 1, c: we(), wk: g.map(p => MbW(p, X)) }, PDLc(c))));
+        } else
+          e = await Zn(
+            MbW(
+              L.find(p => LkA(p).includes(c)),
+              X,
+            ),
+          );
         const s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e } });
         ok[c] = s && s.ok ? 1 : 0;
+        MbA(s, X);
       } catch (x) {
         ok[c] = / 40[34]$/.test(String(x && x.message)) ? 2 : 0;
       }
@@ -200,15 +207,21 @@ async function Qs(t, quiet, LL) {
     L.forEach(p => {
       const cur = ["s" + p.sid, "w" + p.wsid];
       Array.isArray(p.lk) && ((p.lk = p.lk.filter(c => ok[c] !== 2 || cur.includes(c))), p.lk.length || delete p.lk);
-      LkA(p).every(c => ok[c] === 1 || (ok[c] === 2 && !cur.includes(c))) ? p.chg && (delete p.chg, (p.auto = Date.now())) : (all = !1);
+      LkA(p).every(c => ok[c] === 1 || (ok[c] === 2 && !cur.includes(c)))
+        ? p.chg && !MbCh(p, X) && (delete p.chg, (p.auto = Date.now()))
+        : (all = !1);
     });
+    MbDone(X, p => LkA(p).every(c => ok[c] === 1));
     /* 17.12: a quiet retry (ChgR, every 2 min) that changed nothing does not save or re-render */ return (
       (!quiet || S0 !== SG()) && (jt(), A()),
       all && !quiet && tt(a("Изменения отправлены — у клиента план обновится сам")),
       all
     );
-  } catch {
+  } catch (e) {
+    ErB(e);
     return !1;
+  } finally {
+    /* the journal after the link: it gets the joined workout, not the older copy of this phone (28.12) */ JPsy().catch(ErB);
   }
 }
 /* 17.12 (owner: moves that never reached the client): a coach change that could not be sent (no network, server error) stays «chg»; it is sent again quietly at start, on return to the app, when the network is back and every 2 min — one upd per link, no messages; ≤6 tries per plan until the next return */ async function ChgR() {
@@ -474,17 +487,21 @@ async function PDel(P0, QT) {
   } catch {}
   if (!Ot || !ht) return;
   let ok = 1;
+  const X = MbN(),
+    K1 = {};
   for (const c of C) {
     try {
       const g = o.plans.filter(x => x.who && LkA(x).includes(c)).sort((x, v) => (x.date < v.date ? -1 : 1)),
-        e = "W" + (await Zn({ v: 1, c: we(), wk: g.map(Wi), del: T[c] })),
+        e = "W" + (await Zn({ v: 1, c: we(), wk: g.map(p => MbW(p, X)), del: T[c] })),
         s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e } });
-      (s && s.ok) || (ok = 0);
+      s && s.ok ? ((K1[c] = 1), MbA(s, X)) : (ok = 0);
     } catch (x) {
       / 40[34]$/.test(String(x && x.message)) || (ok = 0);
     }
   }
+  const n = MbDone(X, p => LkA(p).every(c => K1[c]));
   jt();
+  n && A();
   /* QA 16.12: Wi gives the coach plans rv/rvh, save them, or the next send raises rv again */ if (QT && ok) return;
   tt(
     a(ok ? "Тренировка удалена — у клиента она тоже исчезнет" : "Тренировка удалена, но сообщить клиенту не удалось — проверьте интернет"),

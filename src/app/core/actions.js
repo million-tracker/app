@@ -1185,7 +1185,7 @@ const G = {
       l >= 0 &&
         t.who &&
         I(o.plans[l].who, t.who) &&
-        ["pg", "sid", "wsid", "lk", "rv", "rvh"].forEach(f => t[f] == null && o.plans[l][f] != null && (t[f] = o.plans[l][f]));
+        ["pg", "sid", "wsid", "lk", "rv", "rvh", "bs"].forEach(f => t[f] == null && o.plans[l][f] != null && (t[f] = o.plans[l][f]));
       l >= 0 ? (o.plans[l] = t) : o.plans.push(t);
     }
     (n.upd.forEach(l => {
@@ -1206,6 +1206,7 @@ const G = {
           delete c.lk,
           delete c.chg,
           delete c.auto,
+          delete c.bs,
           delete c.pgk,
           o.plans.push(c));
       }));
@@ -1252,7 +1253,9 @@ const G = {
     if (!e || !o.pe) return;
     if (e.who && e.sent) {
       o.pe.id = e.id;
-      (["sent", "sid", "wsid", "lk", "gd", "got", "cpid", "auto", "cmf", "pg", "rv", "rvh"].forEach(f => e[f] != null && (o.pe[f] = e[f])),
+      (["sent", "sid", "wsid", "lk", "gd", "got", "cpid", "auto", "cmf", "pg", "rv", "rvh", "bs"].forEach(
+        f => e[f] != null && (o.pe[f] = e[f]),
+      ),
         k("light"),
         G.psave());
       return;

@@ -216,6 +216,9 @@ function DvPl(L) {
           DvO(p.pg) && p.pg.d != null && DvDt(p.pg.d) !== p.pg.d && (delete p.pg.d, DvN("plans.pg.fix"), c++);
           JPok(p.pg) || (DvQA("plans.pg", "pg", { pid: p.id, v: p.pg }), delete p.pg, c++);
         }
+        /* 28.12: the version agreed with the server (plan-base.js); a broken one alone goes, MbI makes a new one */ p.bs !== void 0 &&
+          !MbOk(p.bs) &&
+          (delete p.bs, DvN("plans.bs.fix"), c++);
         /* 20.12 step 3 part 3: link of a client copy to the server program (JKok); numeric strings → numbers; any other wrong shape or a plan with who → field to the quarantine (the old way goes on) */ if (
           p.pgk !== void 0
         ) {

@@ -63,7 +63,7 @@ const SyH = r => PlH(JSON.stringify(r)),
   /* the record without the fields the app writes by itself: a deletion on the other device wins over a change of only these */
   SyU = (t, r) => {
     if (!DvO(r) || (t !== "plans" && t !== "cl")) return r;
-    const { got, ...p } = r,
+    const { got, bs, ...p } = r,
       { sh, shl, sno, at, ...y } = SyZp(p);
     return t === "cl" ? y : p;
   },

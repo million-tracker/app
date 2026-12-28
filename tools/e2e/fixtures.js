@@ -20,7 +20,7 @@ function mockApi() {
   let n = 0;
   const id = () => 'T' + String(++n).padStart(8, '0');
   const now = () => Math.floor(Date.now() / 1000);
-  const api = { kv, log, pg: new Map(), pgLog: [], noInbox: false, noMenuInbox: false, noT0: false }; // noT0 = server before api 14.12 (share/get without t0) // noMenuInbox = server before api 12.12 (inbox only for s/x)
+  const api = { kv, log, updLog: [], pg: new Map(), pgLog: [], noInbox: false, noMenuInbox: false, noT0: false }; // noT0 = server before api 14.12 (share/get without t0) // noMenuInbox = server before api 12.12 (inbox only for s/x)
   const handle = (p, body, uid) => {
     // client booking (24.12): bk-mock.js as on the live server; api.bk = null → old server (404), api.bkOff = no D1 (503); requests in api.bkLog
     if (p.startsWith('/api/bk/')) {
@@ -125,7 +125,7 @@ function mockApi() {
       case '/api/status':
         return { plan: 'coach', until: Math.floor(Date.now() / 1000) + 30 * 864e2, trial: true, lite: 0, coach: 0, td: 14, prices: { lite: 1, coach: 1 }, ct: true, cc: false, tipOff: false, remOff: false, sh: 0 };
       case '/api/mplan/put': { const i = id(); kv.set('mp:' + i, { by: uid, at: Math.floor(Date.now() / 1000), plan: body.plan }); return { id: i, at: Math.floor(Date.now() / 1000) }; }
-      case '/api/mplan/upd': { const v = kv.get('mp:' + body.id); if (!v) return [404, { error: 'not found' }]; v.plan = body.plan; v.at++; return { ok: true, at: v.at }; }
+      case '/api/mplan/upd': { const v = kv.get('mp:' + body.id); if (!v) return [404, { error: 'not found' }]; api.updLog.push(body.plan.w); return (api.updQ = (api.updQ || Promise.resolve()).then(async () => { const [w, wk] = api.oldUpd ? [body.plan.w, []] : await require('./pack-mock')(v.plan.w, body.plan.w, v.at); v.plan = { ...body.plan, w }; v.at++; return { ok: true, at: v.at, ...(wk.length ? { wk } : {}) }; })); } // api.oldUpd = server before 28.12
       case '/api/mplan/get': { const v = kv.get('mp:' + body.id); return v ? { plan: v.plan, at: v.at, cc: true, ...(api.noInbox || v.by !== uid ? {} : { own: 1 }) } : [404, { error: 'not found' }]; }
       // like the server: only plans with a newer version than the client's «since» come back (16.12: was always empty, so coach edits after sending were never tested)
       case '/api/mplan/many': { const r = {}, since = body.since && typeof body.since === 'object' ? body.since : {}; (body.ids || []).forEach(i => { const v = kv.get('mp:' + i); if (v && v.by !== uid) { v.got = v.got || now(); kv.set('rel:' + v.by + ':' + uid, 1); } if (v && v.plan && v.plan.k === 'w' && (v.at || 0) > (+since[i] || 0)) r[i] = { at: v.at || 0, plan: v.plan }; }); return { r, cc: true }; }
