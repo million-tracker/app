@@ -447,7 +447,7 @@ const G = {
     let n = 0;
     for (const [id, d] of z.L) {
       const p = o.plans.find(x => x.id === id && x.who && I(x.who, z.who) && LkA(x).includes(t) && !x.done && x.st !== "done");
-      p && /^\d{4}-\d{2}-\d{2}$/.test(d) && p.date !== d && ((p.date = d), delete p.cmf, n++);
+      p && /^\d{4}-\d{2}-\d{2}$/.test(d) && p.date !== d && ((p.date = d), delete p.cmf, MbDt(p), n++);
     }
     (SrvD(t, z.at), o.plans.sort((x, v) => (x.date < v.date ? -1 : 1)), jt(), NtHp("ok"), W(), A(), tt(a("Даты восстановлены: ") + TrN(n)));
   },
@@ -820,7 +820,15 @@ const G = {
     e && (e.scrollIntoView({ block: "center" }), e.classList.add("flash"), setTimeout(() => e.classList.remove("flash"), 1400));
   },
   prm(t) {
-    (Et(), o.pe.items.splice(+t, 1), Dt());
+    Et();
+    const I = o.pe.items,
+      i = +t;
+    /* the first exercise of a superset goes: the next one is the first now, not a part of the superset above */ (I[i] &&
+      !I[i].ss &&
+      I[i + 1] &&
+      delete I[i + 1].ss,
+      I.splice(i, 1),
+      Dt());
   },
   pst(t) {
     Et();
@@ -1185,12 +1193,14 @@ const G = {
       l >= 0 &&
         t.who &&
         I(o.plans[l].who, t.who) &&
-        ["pg", "sid", "wsid", "lk", "rv", "rvh", "bs"].forEach(f => t[f] == null && o.plans[l][f] != null && (t[f] = o.plans[l][f]));
+        ["pg", "sid", "wsid", "lk", "rv", "rvh", ...(t.bs || t.bo ? [] : ["bs", "bo"])].forEach(
+          f => t[f] == null && o.plans[l][f] != null && (t[f] = o.plans[l][f]),
+        );
       l >= 0 ? (o.plans[l] = t) : o.plans.push(t);
     }
     (n.upd.forEach(l => {
       const r = En(l.name) === En(t.name) && En(t.name);
-      ((l.items = r && Oi ? PrM(Oi, t.items, l.items) : JSON.parse(JSON.stringify(t.items))),
+      ((l.items = MbKe(l.items, r && Oi ? PrM(Oi, t.items, l.items) : JSON.parse(JSON.stringify(t.items)))),
         r || (l.name = t.name),
         l.who && l.sent && (l.chg = Date.now()));
     }),
@@ -1207,6 +1217,7 @@ const G = {
           delete c.chg,
           delete c.auto,
           delete c.bs,
+          delete c.bo,
           delete c.pgk,
           o.plans.push(c));
       }));

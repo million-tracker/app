@@ -192,6 +192,7 @@ function DvPl(L) {
             continue;
           }
           Co(x);
+          x.k !== void 0 && !(typeof x.k == "string" && MbKre.test(x.k)) && (delete x.k, DvN("plans.item.fix"), c++);
           if (!Array.isArray(x.s)) continue;
           for (let r = 0; r < x.s.length; r++) {
             const z = x.s[r];
@@ -218,7 +219,11 @@ function DvPl(L) {
         }
         /* 28.12: the version agreed with the server (plan-base.js); a broken one alone goes, MbI makes a new one */ p.bs !== void 0 &&
           !MbOk(p.bs) &&
+          !MbO1(p.bs) &&
           (delete p.bs, DvN("plans.bs.fix"), c++);
+        /* the changes not agreed yet: a broken record alone goes, the whole workout is sent as changed */ p.bo !== void 0 &&
+          !MbOb(p.bo) &&
+          (delete p.bo, DvN("plans.bo.fix"), c++);
         /* 20.12 step 3 part 3: link of a client copy to the server program (JKok); numeric strings → numbers; any other wrong shape or a plan with who → field to the quarantine (the old way goes on) */ if (
           p.pgk !== void 0
         ) {

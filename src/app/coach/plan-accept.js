@@ -175,7 +175,8 @@ async function Qs(t, quiet, LL) {
       });
     const K = [...new Set(L.flatMap(LkA))],
       ok = {},
-      SG = () => JSON.stringify(o.plans.filter(p => p.who && LkA(p).some(c => K.includes(c))).map(p => [p.id, p.rv, p.chg, p.lk, p.bs])),
+      SG = () =>
+        JSON.stringify(o.plans.filter(p => p.who && LkA(p).some(c => K.includes(c))).map(p => [p.id, p.rv, p.chg, p.lk, p.bs, p.bo])),
       S0 = quiet ? SG() : "";
     for (const c of K) {
       try {
@@ -192,7 +193,7 @@ async function Qs(t, quiet, LL) {
               B,
             ),
           );
-        const s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e }, bs: B });
+        const s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e }, mb: { w: B, del: MbDl(PDLg()[c]) } });
         ok[c] = s && s.ok ? 1 : 0;
         MbA(s, X);
       } catch (x) {
@@ -482,6 +483,7 @@ async function PDel(P0, QT) {
     }),
   );
   if (!C.length) return;
+  MbDa(PL.map(p => p.id));
   const K0 = Object.keys(T);
   K0.length > 200 && K0.slice(0, K0.length - 200).forEach(k => delete T[k]);
   try {
@@ -496,7 +498,7 @@ async function PDel(P0, QT) {
       const B = {},
         g = o.plans.filter(x => x.who && LkA(x).includes(c)).sort((x, v) => (x.date < v.date ? -1 : 1)),
         e = "W" + (await Zn({ v: 1, c: we(), wk: g.map(p => MbW(p, X, B)), del: T[c] })),
-        s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e }, bs: B });
+        s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e }, mb: { w: B, del: MbDl(T[c]) } });
       s && s.ok ? ((K1[c] = 1), MbA(s, X)) : (ok = 0);
     } catch (x) {
       / 40[34]$/.test(String(x && x.message)) || (ok = 0);
