@@ -40,6 +40,7 @@
       /* @include app/coach/program-journal.js */
       /* @include app/coach/restore-sent.js */
       /* @include app/coach/restore-cards.js */
+      /* @include app/coach/plan-base.js */
       /* @include app/coach/plan-accept.js */
       /* @include app/coach/booking.js */
       /* @include app/coach/coach-link.js */
