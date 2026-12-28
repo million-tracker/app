@@ -156,8 +156,12 @@ async function Es(t, e) {
     const i = await zc(),
       l = Js(JSON.stringify(Object.assign({}, i, { at: 0 })));
     if (!t && l === n.hs) return;
-    const r = await ShP(v ? { snap: i, ev: v } : { snap: i });
-    if (r && r.tok) {
+    /* 28.12: au = sent by the app itself: an access that was closed on the other phone stays closed (off); dv = this phone, so its late request does not replace a newer snapshot */
+    const r = await ShP(Object.assign({ snap: i, au: 1, dv: MbQ()[0] }, v ? { ev: v } : {}));
+    if (r && r.off) {
+      const n2 = As();
+      n2 && n2.tok === n.tok && (kl(null), ShQs([]), A(), Jt === "share" && H(Jo(), "share"));
+    } else if (r && r.tok) {
       Es._ok = Date.now();
       const n2 = As();
       n2 && n2.on && kl(Object.assign(n2, { tok: r.tok, at: s, hs: l }));
@@ -165,8 +169,10 @@ async function Es(t, e) {
         const j = JSON.stringify(v);
         q = ShQ().filter(x => JSON.stringify(x.ev) !== j);
         ShQs(q);
+        Es._w = 0;
         q.length && setTimeout(() => Es(!0), 2500);
-      }
+      } else if (v && (Es._w = (Es._w || 0) + 1) < 6)
+        /* the bot could not send it now: again in a minute, later at the next start */ setTimeout(() => Es(!0), 65e3);
     }
   } catch (e) {
     ErB(e);
@@ -210,7 +216,7 @@ function Kc(t) {
     }
     m.length && l.push(h + (f ? " (lb)" : "") + ": " + m.map(b => (b[1] ? c(p, b[1]) + "×" : "") + b[2]).join(", "));
   }
-  return { k: "w", i: t.id, t: Y(t.pname, 60), m: st((t.e || t.s) - t.s), s: i, v: Math.round(s), u: a("кг"), e: l.slice(0, 8) };
+  return { k: "w", i: t.id, b: t.s, t: Y(t.pname, 60), m: st((t.e || t.s) - t.s), s: i, v: Math.round(s), u: a("кг"), e: l.slice(0, 8) };
 }
 const yh = () => {
   (clearTimeout(Uc), (Uc = setTimeout(() => Es(!1), 2e4)));
@@ -223,7 +229,7 @@ async function wh() {
   const t = Object.assign(As() || {}, { on: 1 });
   try {
     const e = await zc(),
-      n = await _t("/api/share/put", { snap: e });
+      n = await _t("/api/share/put", { snap: e, dv: MbQ()[0] });
     if (!n || !n.tok) throw 0;
     return ((t.tok = n.tok), (t.at = Date.now()), (t.hs = Js(JSON.stringify(Object.assign({}, e, { at: 0 })))), kl(t), t);
   } catch {

@@ -2,7 +2,7 @@
 const { test, expect, URL0 } = require('../fixtures');
 const H = require('../helpers'), fs = require('fs'), path = require('path');
 const SRC = fs.readFileSync(process.env.APP_HTML || path.join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
-const HTML = SRC.replace('const DvL={}', () => 'window.__o=o;const DvL={}');
+const HTML = SRC.replace('const DvL={}', () => 'window.__o=o;window.__ShE=ShE;const DvL={}');
 if (HTML === SRC) throw new Error('hook');
 const J = JSON.stringify, WHO = 'Олена', day = n => new Date(Date.now() + 2 * 36e5 + n * 864e5).toISOString().slice(0, 10);
 const open = async p => { await p.goto(URL0); await p.waitForTimeout(6500); };
@@ -103,4 +103,29 @@ test('deleted here once, put back by the coach in the journal without a change o
   const g = [...api.pg.values()].find(g => g.w.has(id)); r.x = 0; r.cdn = r.cbn = 1; r.v = r.cxn = api.pgEv(g, id, 'c', 'set', { x: 0 });
   await open(c); await c.waitForTimeout(5000);
   expect(!!row(api, id)[0].x).toBe(false);
+});
+
+test('access closed on the other phone: this one does not open it again, the button does', async ({ phone, api }) => {
+  const puts = [], h = api.handle; api.handle = (p, b, u) => { if (p === '/api/share/put') puts.push(b); return h(p, b, u); };
+  const m = await phone({ html: HTML, ls: { tb_shq: J([{ ev: { k: 'w', i: 'q', t: 'T' }, t: Date.now() }]) } }); await m.open(); await m.act('shopen'); await m.act('shon'); await m.waitForTimeout(1000);
+  const sh = () => m.evaluate(() => localStorage.getItem('tb_sh')); expect(await sh()).toContain('"on":1'); expect(puts[0].au).toBeUndefined(); expect(puts[0].dv).toMatch(/^[a-z0-9]{6}$/);
+  api.shOff = 1; await m.act('shopen'); await m.act('shnow'); await expect.poll(sh).toBe(null); expect(puts.at(-1).au).toBe(1); expect(puts.at(-1).dv).toBe(puts[0].dv);
+  expect(await m.evaluate(() => localStorage.getItem('tb_shq'))).toBe(null); const n = puts.length; await m.open(); await m.waitForTimeout(7000); expect(puts.length).toBe(n);
+  api.shOff = 0; await m.act('shopen'); await m.act('shon'); await expect.poll(sh).toContain('"on":1'); expect(m.errs).toEqual([]);
+});
+
+test('a workout the bot could not tell about is sent again in a minute, with its start time', async ({ phone, api }) => {
+  const puts = [], h = api.handle; api.handle = (p, b, u) => { if (p === '/api/share/put' && b.ev) puts.push(b); return h(p, b, u); }; api.evr = 0;
+  const m = await phone({ html: HTML.replace('65e3', '900') }); await m.open(); await m.act('shopen'); await m.act('shon'); await m.waitForTimeout(800);
+  await m.evaluate(() => window.__ShE({ id: 'w1', s: 1e12, e: 1e12 + 36e5, pname: 'T', sets: [[0, 60, 10, 0, 5]] })); await expect.poll(() => puts.length, { timeout: 8000 }).toBeGreaterThan(1); expect(puts[0].ev.b).toBe(1e12);
+  api.evr = 1; await expect.poll(() => m.evaluate(() => localStorage.getItem('tb_shq'))).toBe(null); const n = puts.length; await m.waitForTimeout(1500); expect(puts.length).toBe(n);
+  api.evr = 0; puts.length = 0; await m.evaluate(() => window.__ShE({ id: 'w2', s: 2e12, e: 2e12, pname: 'T', sets: [[0, 60, 10, 0, 5]] })); await m.waitForTimeout(8500); expect(puts.length, 'not for ever').toBe(6); expect(m.errs).toEqual([]);
+});
+
+test('an old deletion without a number does not get one later', async ({ phone, api }) => {
+  const up = [], h = api.handle; api.handle = (p, b, u) => { if (p === '/api/mplan/upd') up.push(b); return h(p, b, u); }; api.pgOff = 1;
+  const c = await mk(phone); for (const [n, d] of [['Верх', 3], ['Низ', 4]]) await H.makePlan(c, { name: n, who: WHO, date: day(d), ex: [{ n: 'Тяга верхнього блока', s: [[50, 10]] }] });
+  const id = (await plans(c))[0].id; await send(c, id); const link = (await plans(c))[0].lk || await c.evaluate(i => { const p = window.__o.plans.find(x => x.id === i); return JSON.stringify(p).match(/"([sx][A-Za-z0-9]{9})"/)?.[1]; }, id);
+  await c.evaluate(l => { localStorage.setItem('tb_pdl', JSON.stringify({ [l]: ['oldgone'] })); }, [link].flat()[0]); await edit(c, id, '', 77); await expect.poll(() => up.length, { timeout: 15000 }).toBeGreaterThan(0);
+  expect(up.at(-1).mb.del.oldgone).toBeUndefined(); expect(await c.evaluate(() => localStorage.getItem('tb_pdq') || '')).not.toContain('oldgone');
 });
