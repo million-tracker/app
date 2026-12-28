@@ -231,9 +231,15 @@ async function Qs(t, quiet, LL) {
   if (!Ot || !ht || ChgR._b || navigator.onLine === !1) return;
   const N = ChgR._n || (ChgR._n = {}),
     P = o.plans.filter(p => p.who && p.sent && p.chg && LkA(p).length && (N[p.id] || 0) < 6 && p.date >= q(dt(new Date(), -60)));
-  if (!P.length) return;
+  /* links of the changed plans take their deletes along (PDLc) only when they are sent, so the deletes go first */
+  const DW = Object.keys(PDw()).filter(c => (N[c] || 0) < 6);
+  if (!P.length && !DW.length) return;
   ChgR._b = 1;
   try {
+    DW.forEach(c => (N[c] = (N[c] || 0) + 1));
+    DW.length && (await PDgo(DW));
+    const LW = PDw();
+    DW.forEach(c => LW[c] || delete N[c]);
     const S = new Set();
     for (const p of P) {
       if (S.has(p)) continue;
@@ -472,6 +478,42 @@ function RcD(t) {
   const R = RcDn(t);
   R.length && (o.plans = o.plans.filter(p => !R.includes(p)));
 }
+/* 28.12: links whose delete has not reached the server yet, tb_pdw {link: ms} (60 days). Set before the request, so closing the app does not lose it; ChgR sends them again. Before: a workout without the journal, deleted without a network, stayed with the client for good */
+const PDw = () => {
+    const T = JRl("tb_pdw", {});
+    return Object.fromEntries(
+      Object.entries(T).filter(([c, t]) => /^[sw][A-Za-z0-9]{6,16}$/.test(c) && Date.now() - (+t || 0) < 60 * 864e5),
+    );
+  },
+  PDwS = (L, on) => {
+    const T = PDw();
+    L.forEach(c => (on ? (T[c] = Date.now()) : delete T[c]));
+    JRs("tb_pdw", T);
+  };
+/* the pack of every link without the deleted workouts and with their ids (del) → 1 = every link has it */
+async function PDgo(C) {
+  let ok = 1;
+  const X = MbN(),
+    K1 = {},
+    T = PDLg();
+  for (const c of C) {
+    try {
+      const B = {},
+        t = PDw()[c],
+        g = o.plans.filter(x => x.who && LkA(x).includes(c)).sort((x, v) => (x.date < v.date ? -1 : 1)),
+        e = "W" + (await Zn({ v: 1, c: we(), wk: g.map(p => MbW(p, X, B)), del: T[c] || [] })),
+        s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e }, mb: { w: B, del: MbDl(T[c]) } });
+      /* one more delete made during the request waits for its own answer */
+      s && s.ok ? ((K1[c] = 1), MbA(s, X, B), PDw()[c] === t && PDwS([c])) : (ok = 0);
+    } catch (x) {
+      / 40[34]$/.test(String(x && x.message)) ? PDwS([c]) : (ok = 0);
+    }
+  }
+  const n = MbDone(X, p => LkA(p).every(c => K1[c]));
+  jt();
+  n && A();
+  return ok;
+}
 async function PDel(P0, QT) {
   const PL = Array.isArray(P0) ? P0 : [P0];
   JPdel(PL);
@@ -489,28 +531,11 @@ async function PDel(P0, QT) {
   try {
     localStorage.setItem("tb_pdl", JSON.stringify(T));
   } catch {}
+  PDwS(C, 1);
   if (!Ot || !ht) return;
-  let ok = 1;
-  const X = MbN(),
-    K1 = {};
-  for (const c of C) {
-    try {
-      const B = {},
-        g = o.plans.filter(x => x.who && LkA(x).includes(c)).sort((x, v) => (x.date < v.date ? -1 : 1)),
-        e = "W" + (await Zn({ v: 1, c: we(), wk: g.map(p => MbW(p, X, B)), del: T[c] })),
-        s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e }, mb: { w: B, del: MbDl(T[c]) } });
-      s && s.ok ? ((K1[c] = 1), MbA(s, X, B)) : (ok = 0);
-    } catch (x) {
-      / 40[34]$/.test(String(x && x.message)) || (ok = 0);
-    }
-  }
-  const n = MbDone(X, p => LkA(p).every(c => K1[c]));
-  jt();
-  n && A();
+  const ok = await PDgo(C);
   /* QA 16.12: Wi gives the coach plans rv/rvh, save them, or the next send raises rv again */ if (QT && ok) return;
-  tt(
-    a(ok ? "Тренировка удалена — у клиента она тоже исчезнет" : "Тренировка удалена, но сообщить клиенту не удалось — проверьте интернет"),
-  );
+  tt(a(ok ? "Тренировка удалена — у клиента она тоже исчезнет" : "Тренировка удалена. Клиент узнает, когда появится связь"));
 }
 async function PGt(nm) {
   if (!Ot || !ht) return;

@@ -158,6 +158,7 @@ async function Es(t, e) {
     if (!t && l === n.hs) return;
     const r = await ShP(v ? { snap: i, ev: v } : { snap: i });
     if (r && r.tok) {
+      Es._ok = Date.now();
       const n2 = As();
       n2 && n2.on && kl(Object.assign(n2, { tok: r.tok, at: s, hs: l }));
       if (v && (!("evr" in r) || r.evr)) {
@@ -990,7 +991,12 @@ const Eh = {
     !t || !t.tok || $e(Ye("h" + t.tok), Xc());
   },
   async shnow() {
-    (await Es(!0), tt(a("Обновлено")), H(Jo(), "share"));
+    /* 28.12: «Обновлено» was said after a refused request too */
+    const t0 = Date.now();
+    await Es(!0);
+    for (let i = 0; ShB && i < 40; i++) await new Promise(f => setTimeout(f, 250));
+    const ok = (Es._ok || 0) >= t0;
+    (k(ok ? "ok" : "warn"), tt(a(ok ? "Обновлено" : "Не удалось. Проверьте связь.")), H(Jo(), "share"));
   },
   async shoff() {
     if (o.confirm !== "shoff") {
