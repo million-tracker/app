@@ -195,7 +195,7 @@ async function Qs(t, quiet, LL) {
           );
         const s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e }, mb: { w: B, del: MbDl(PDLg()[c]) } });
         ok[c] = s && s.ok ? 1 : 0;
-        MbA(s, X);
+        MbA(s, X, B);
       } catch (x) {
         ok[c] = / 40[34]$/.test(String(x && x.message)) ? 2 : 0;
       }
@@ -499,7 +499,7 @@ async function PDel(P0, QT) {
         g = o.plans.filter(x => x.who && LkA(x).includes(c)).sort((x, v) => (x.date < v.date ? -1 : 1)),
         e = "W" + (await Zn({ v: 1, c: we(), wk: g.map(p => MbW(p, X, B)), del: T[c] })),
         s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e }, mb: { w: B, del: MbDl(T[c]) } });
-      s && s.ok ? ((K1[c] = 1), MbA(s, X)) : (ok = 0);
+      s && s.ok ? ((K1[c] = 1), MbA(s, X, B)) : (ok = 0);
     } catch (x) {
       / 40[34]$/.test(String(x && x.message)) || (ok = 0);
     }

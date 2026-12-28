@@ -103,6 +103,22 @@ test('28.12 (list 4): a retry after a lost answer; the first exercise of a super
   for (const x of [c, d, m]) expect(x.errs).toEqual([]);
 });
 
+test('28.12 (list 4, QA): an exercise added and moved before the answer keeps its place; two links that went apart come together', async ({ phone, api }) => {
+  test.setTimeout(240000);
+  const { c, d, id, get } = await setup(phone, api, 'uk', 2, ['Жим лежачи']), all = () => [...api.kv].filter(([k, v]) => k.startsWith('mp:') && v.plan.k === 'w').map(([, v]) => dec(v.plan.w).find(x => x.id === id).i.map(e => e[1][0][0]));
+  const on = async p => { await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(3000); }, h = api.handle;
+  // the exercise is deleted and agreed, then added again; its answer is lost; it is moved up
+  await edit(c, id, () => c.act('prm', '2')); expect(all()).toEqual([[50, 70], [50, 70]]);
+  api.lost = ['/api/mplan/upd']; await edit(c, id, () => H.addEx(c, 'Жим лежачи')); api.lost = null; expect((await get(c)).chg).toBeTruthy();
+  await edit(c, id, async () => { await c.act('pmv', '2:-1'); await c.act('pmv', '1:-1'); }); const n = (await get(c)).items.map(e => e.k); await on(c);
+  const p = await get(c); expect(p.items.map(e => e.k)).toEqual(n); const L = all(); expect(L[0].slice(1)).toEqual([50, 70]); expect(L[1]).toEqual(L[0]);
+  // the first change reaches one link only, the other device changes the same exercise in both, the retry comes after it
+  await edit(d, id, () => H.setSets(d, 2, [[71, 10]])); let k = 0; api.handle = (q, b, u) => (q === '/api/mplan/upd' && k++ === 1 ? [503, { error: 'busy' }] : h(q, b, u));
+  await edit(c, id, () => H.setSets(c, 1, [[55, 10]])); api.handle = h; await edit(d, id, () => H.setSets(d, 1, [[66, 10]])); await on(c); await on(c);
+  const M = all(); expect(M[1]).toEqual(M[0]); expect(M[0][1]).toBe(66); const q = await get(c); expect(kg(q)).toEqual(M[0]); expect(q.chg).toBeFalsy(); expect(kg(await get(d))).toEqual(M[0]);
+  for (const x of [c, d]) expect(x.errs).toEqual([]);
+});
+
 test('28.12 (list 4): the version of 15:42 (bs without numbers) and an unsent change of an older one go on', async ({ phone, api }) => {
   test.setTimeout(240000);
   const { c, d, id, get, srv } = await setup(phone, api, 'uk'), js = t => { let e = 5381; for (let n = 0; n < t.length; n++) e = ((e << 5) + e + t.charCodeAt(n)) | 0; return (e >>> 0).toString(36); };

@@ -15,9 +15,25 @@ const MbKre = /^[a-z0-9.]{1,14}$/,
     typeof b == "string" && b.length <= 600 && /^\d{1,10}(\|[a-z0-9]{1,7}){2}(\|[a-z0-9]{1,7}\.[a-z0-9]{1,7}\+?){0,20}$/.test(b),
   MbQk = q => Array.isArray(q) && /^[a-z0-9]{2,8}$/.test(q[0]) && Number.isSafeInteger(q[1]) && q[1] > 0,
   MbOb = b =>
-    DvO(b) && DvO(b.o) && DvO(b.s) && Object.values(b.o).every(MbQk) && Object.entries(b.s).every(MbQk) && (b.u === void 0 || MbQk(b.u));
+    DvO(b) &&
+    DvO(b.o) &&
+    DvO(b.s) &&
+    Object.values(b.o).every(MbQk) &&
+    Object.entries(b.s).every(MbQk) &&
+    (b.u === void 0 || MbQk(b.u)) &&
+    (b.k === void 0 || (Array.isArray(b.k) && b.k.every(k => typeof k == "string" && MbKre.test(k))));
 /* the next number of this device: [device, number]; the clock, so that a lost record never gives a number twice */
 let MbM = "";
+/* where the server puts new exercises: each goes after the one it stands after here; → what the order K becomes when only the exercises are sent, without the order */
+function MbOr(P, K) {
+  const L = [...P];
+  let at = -1;
+  for (const k of K) {
+    const j = L.indexOf(k);
+    j >= 0 ? (at = j) : L.splice(++at, 0, k);
+  }
+  return L.filter(k => K.includes(k)).join();
+}
 function MbQ() {
   let v = MbM;
   try {
@@ -151,13 +167,13 @@ function MbC(p) {
   for (const k of new Set([...B.E.keys(), ...Object.keys(O).flatMap(f => (f.startsWith("e:") ? [f.slice(2)] : []))]))
     K.includes(k) || put("e:" + k, B.E.has(k) ? B.E.get(k).h : "", "");
   {
-    const was = O.o ? O.o[2].split(",") : [...B.E.keys()],
-      x = K.filter(k => was.includes(k)),
-      y = was.filter(k => K.includes(k));
-    x.join() !== y.join() ? ((q = q || MbQ()), (N.o = [...q, K.join()]), c++) : O.o && (N.o = O.o);
+    /* also an exercise added a moment ago and moved after that: the server may have it in the older place (bo.k = the order written down last) */ const k =
+        K.join(),
+      P = [[...B.E.keys()], ...(p.bo && p.bo.k ? [p.bo.k] : [])];
+    (O.o ? O.o[2] !== k : P.some(x => MbOr(x, K) !== k)) ? ((q = q || MbQ()), (N.o = [...q, k]), c++) : O.o && (N.o = O.o);
   }
   if (c || Object.keys(N).length !== Object.keys(O).length)
-    p.bo = { ...(p.bo || {}), o: N, s: { ...((p.bo && p.bo.s) || {}), ...(q ? { [q[0]]: q[1] } : {}) } };
+    p.bo = { ...(p.bo || {}), o: N, s: { ...((p.bo && p.bo.s) || {}), ...(q ? { [q[0]]: q[1] } : {}) }, k: K };
 }
 /* one plan before it is saved or sent */
 function MbI1(p) {
@@ -169,7 +185,9 @@ function MbI1(p) {
   if (!p.chg) p.rv > 0 && p.rvh === h && MbSt(p, p.rv);
   else if (!p.bo || !p.bo.u || p.bo.u[2] !== h) {
     const q = MbQ();
-    p.bo = { o: {}, s: { ...((p.bo && p.bo.s) || {}), [q[0]]: q[1] }, u: [...q, h] };
+    /* r = the rv this phone sent last, known while the change has not been packed yet */ const r =
+      p.rvh !== h && p.rv > 0 ? p.rv : p.bo && p.bo.r;
+    p.bo = { o: {}, s: { ...((p.bo && p.bo.s) || {}), [q[0]]: q[1] }, u: [...q, h], ...(r > 0 ? { r } : {}) };
   }
 }
 /* from jt, before every save; a done or an old one does not need it */
@@ -187,26 +205,50 @@ function MbW(p, X, B) {
     t = MbT(w),
     s = X.S[p.id],
     b = p.bo || { o: {}, s: {} };
-  X.S[p.id] = { rv: w.rv, t, x: !!s && (s.x || s.t !== t) };
+  X.S[p.id] = { rv: w.rv, t, w, x: !!s && (s.x || s.t !== t) };
   B[p.id] = {
     o: Object.fromEntries(Object.entries(b.o).map(([f, v]) => [f, v.slice(0, 2)])),
     s: b.s,
     ...(b.u ? { u: b.u.slice(0, 2) } : {}),
-    ...(p.bs ? { r: MbP(p.bs).rv } : {}),
+    ...(p.bs ? { r: MbP(p.bs).rv } : b.r > 0 ? { r: b.r } : {}),
   };
   return w;
 }
-const MbN = () => ({ S: {}, R: {} }),
-  /* the server's answer to one link */ MbA = (s, X) => {
+const MbN = () => ({ S: {}, R: {}, L: {} }),
+  /* the server's answer to one link; B = the changes sent to it, X.L = what each link has now (none = what was sent) */ MbA = (
+    s,
+    X,
+    B,
+  ) => {
+    const G = {};
     for (const r of s && Array.isArray(s.wk) ? s.wk : []) {
       const x = r && X.S[r.id] && Ro(Object.assign({}, r, { c: "" }));
-      if (!x || !x.i.length || !(x.rv > 0) || (X.R[r.id] && X.R[r.id].rv >= x.rv)) continue;
+      if (!x || !x.i.length || !(x.rv > 0)) continue;
       x.k = Array.isArray(r.k) && r.k.length === x.i.length && r.k.every(k => MbKre.test(k)) ? r.k : MbKn(x.i.map(e => e[0]));
-      X.R[r.id] = x;
+      G[r.id] = x;
+      /* several links: the one with more changes of the other device, then the newest */ const f = X.S[r.id].w,
+        J = JSON.stringify,
+        fi = f.i.map(e => J(e));
+      x.nw =
+        (x.d !== f.d) +
+        (x.n !== f.n) +
+        (J(r.lb || []) !== J(f.lb || [])) +
+        r.i.filter(e => !fi.includes(J(e))).length +
+        Math.max(0, fi.length - r.i.length);
+      const R = X.R[r.id];
+      (R && (R.nw > x.nw || (R.nw === x.nw && R.rv >= x.rv))) || (X.R[r.id] = x);
     }
+    for (const id in B) (X.L[id] = X.L[id] || []).push(G[id]);
   },
   /* the plan was changed again while its older text was on the way */ MbCh = (p, X) =>
     !!X.S[p.id] && (X.S[p.id].x || MbT(Wi0(p)) !== X.S[p.id].t);
+/* the content of a plan; a version of the server put into it */
+const MbV = p => JSON.parse(JSON.stringify({ date: p.date, name: p.name, items: p.items }));
+function MbPut(p, r) {
+  Object.assign(p, { date: r.d, name: r.n, items: tc(r).map((e, j) => ({ ...e, k: r.k[j] })), rv: r.rv });
+  p.rvh = MbH(Wi0(p));
+  return p;
+}
 /* after all links: all(p) = every link of the plan has taken what was sent; until then the changes and their numbers stay, the retry sends them again */
 function MbDone(X, all) {
   let n = 0;
@@ -216,9 +258,22 @@ function MbDone(X, all) {
     if (!p || p.who == null || !all(p) || MbCh(p, X)) continue;
     if (r && !p.done && p.st !== "done" && !(o.act && o.act.pid === id)) {
       p.date !== r.d && (delete p.cmf, JPl(p) && p.pg.d && (p.pg.d = r.d));
-      Object.assign(p, { date: r.d, name: r.n, items: tc(r).map((e, j) => ({ ...e, k: r.k[j] })), rv: r.rv });
-      p.rvh = MbH(Wi0(p));
+      const t0 = MbV(p);
+      MbPut(p, r);
       n++;
+      MbSt(p, r.rv);
+      /* the links have different versions now (a change of the other device had reached only one of them): the difference goes to all links once more, as new changes */ for (const v of X
+        .L[id] || []) {
+        const x = v ? MbPut({ ...p }, v) : { ...p, ...t0 };
+        if (MbT(Wi0(x)) === MbT(Wi0(p))) continue;
+        (MbSt(x, r.rv), Object.assign(x, MbV(p)));
+        if (!x.bs) continue;
+        MbC(x);
+        x.bo &&
+          ((p.bo = { o: { ...((p.bo && p.bo.o) || {}), ...x.bo.o }, s: { ...((p.bo && p.bo.s) || {}), ...x.bo.s }, k: x.bo.k }),
+          (p.chg = Date.now()));
+      }
+      continue;
     }
     MbSt(p, r ? r.rv : X.S[id].rv);
   }
@@ -245,6 +300,10 @@ const MbDg = () => {
     } catch {}
   },
   MbDl = L => {
+    /* deleted by an older app: numbers for those too, or every pack would delete a workout that came back */ const N = (L || []).filter(
+      id => !MbQk(MbDg()[id]),
+    );
+    N.length && MbDa(N);
     const T = MbDg();
     return Object.fromEntries((L || []).filter(id => MbQk(T[id])).map(id => [id, T[id]]));
   };
