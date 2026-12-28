@@ -95,7 +95,9 @@ function JRls(H, ids) {
 /* open in the editor or being trained now */
 const JRop = p => !!((o.pe && o.pe.id === p.id) || (o.act && (o.act.wpid === p.id || o.act.pid === p.id)));
 /* the coach has not changed this workout in the journal since the program was put there */
-const JRnw = x => !!x.c && Array.isArray(x.c.n) && x.c.n[0] === 1 && x.c.n[1] === 1;
+const JRnw = x => !!x.c && Array.isArray(x.c.n) && x.c.n[0] === 1 && x.c.n[1] === 1 && !x.c.n[2];
+/* and this phone sent or changed it after the program was put there: its version is the later one. An older copy of the list is not (it was sent before) */
+const JRlt = (p, x, h) => JRnw(x) && +h.cr > 0 && Math.max(p.auto || 0, p.sent > 1 ? p.sent : 0) > h.cr * 1e3;
 /* every program is read: which workouts are lost */
 function JRfind(H) {
   const X = new Set([...DXg(), ...JRl("tb_pgx", []), ...JPdg().map(x => x[1]), ...(JRd._w || [])].map(String)),
@@ -229,13 +231,20 @@ async function JRgo(H) {
       JRs("tb_pgi", T);
     }
     let ch = N.length + RM.length;
+    /* in two programs (sent again before the first answer): the later one */ LK.sort((y, z) => (+z[2].cr || 0) - (+y[2].cr || 0));
     RM.length && (o.plans = o.plans.filter(p => !RM.includes(p)));
     for (const [p, x, h] of LK)
       if (!p.pg && !JRop(p) && o.plans.includes(p)) {
         /* 28.12: the answer of /api/pg/put was lost, so later changes of the coach went only by the link and the journal has the first version: this phone is right, the difference goes to the journal (JPsy).
            Before, the first version came back here and then to the client. An unsent change (chg) goes the same way; otherwise (the journal was changed since the put) this can be an older copy: the server's version is taken */
-        const it = p.chg || JRnw(x) ? null : JKit(x, "", x.d, (x.c && x.c.b) || x.b);
-        if (!p.chg && !JRnw(x) && !it) continue;
+        if (x.c && p.date === x.d && JSON.stringify(JPb(p)) === JSON.stringify(x.c.b)) {
+          /* nothing differs: only the link */ p.pg = JRpg(p, x, h, p.date);
+          JRgen(p, T);
+          ch = 1;
+          continue;
+        }
+        const it = p.chg || JRlt(p, x, h) ? null : JKit(x, "", x.d, (x.c && x.c.b) || x.b);
+        if (!p.chg && !JRlt(p, x, h) && !it) continue;
         if (it) {
           if (p.date !== x.d && o.plans.some(u => u !== p && u.date === x.d && u.who != null && I(u.who, p.who))) continue;
           const b0 = JSON.stringify(JPb(p));

@@ -49,15 +49,15 @@ function mockApi() {
         let to = 0; if (body.tok) { const sh = kv.get('sht:' + body.tok); if (sh && (kv.get('lk:' + uid) || []).includes(body.tok)) to = sh.uid; }
         if (!to && body.un) { const u = kv.get('un:' + String(body.un).toLowerCase()); if (u && u !== uid && kv.get('rel:' + uid + ':' + u)) to = u; }
         const w = new Map(L.map((x, i) => [x.w, { w: x.w, d: x.d, b: JSON.stringify(x.b), x: 0, v: 1, o: x.o ?? i }]));
-        api.pg.set(pid, { id: pid, coach: uid, client: to || null, ci: body.ci || null, nm: body.nm, cn: body.c, ck, n: 1, at: now(), w, ev: [{ n: 1, w: null, by: 'c', op: 'new', d: {}, at: now() }], q: new Map() });
+        api.pg.set(pid, { id: pid, coach: uid, client: to || null, ci: body.ci || null, nm: body.nm, cn: body.c, ck, n: 1, cr: now(), at: now(), w, ev: [{ n: 1, w: null, by: 'c', op: 'new', d: {}, at: now() }], q: new Map() });
         if (body.cl && !api.pgNoCl) { const M = (api.pgCl = api.pgCl || {})[uid] || (api.pgCl[uid] = new Map()); (M.get(body.cl.ci) || {}).del || M.set(body.cl.ci, { ...body.cl }); }
         return { ok: true, id: pid, ck, n: 1, to: to ? 1 : 0, ...(body.cl && !api.pgNoCl ? { cl: 1 } : {}) };
       }
       const V = r => Math.max(r.v, r.kdn || 0, r.kxn || 0, r.dnn || 0);
       const eff = r => ({ d: (r.kdn || 0) > (r.cdn ?? r.v) ? r.kd : r.d, x: r.x ? 1 : r.kx && (r.kxn || 0) > r.v ? 1 : 0 });
-      const out = r => { const e = eff(r); return { w: r.w, o: r.o, v: V(r), d: e.d, b: JSON.parse(r.b), x: e.x, c: { d: r.d, b: JSON.parse(r.b), x: r.x, n: [r.cdn ?? r.v, r.cbn ?? r.v, r.x ? r.v : 0] },
+      const out = r => { const e = eff(r); return { w: r.w, o: r.o, v: V(r), d: e.d, b: JSON.parse(r.b), x: e.x, c: { d: r.d, b: JSON.parse(r.b), x: r.x, n: [r.cdn ?? r.v, r.cbn ?? r.v, r.cxn || (r.x ? r.v : 0)] },
         ...(r.kdn || r.kxn || r.dnn ? { k: { d: r.kdn ? r.kd : null, b: null, x: r.kx || 0, dn: r.dn || null, n: [r.kdn || 0, 0, r.kxn || 0, r.dnn || 0] } } : {}) }; };
-      const head = (g, me) => ({ id: g.id, me, nm: g.nm || '', c: g.cn || '', ci: g.ci, n: g.n, st: g.st === 0 ? 0 : 1, at: g.at || 0, to: g.client ? 1 : 0, ...(me === 'c' ? { ck: g.ck } : {}) });
+      const head = (g, me) => ({ id: g.id, me, nm: g.nm || '', c: g.cn || '', ci: g.ci, n: g.n, st: g.st === 0 ? 0 : 1, cr: g.cr || 0, at: g.at || 0, to: g.client ? 1 : 0, ...(me === 'c' ? { ck: g.ck } : {}) });
       const ev = (g, w, by, op, d, q) => { g.n++; g.at = now(); (g.ev = g.ev || []).push({ n: g.n, w, by, op, d: d || {}, at: now() }); q && (g.q = g.q || new Map()).set(q, g.n); return g.n; };
       api.pgEv = ev; api.pgOut = out; // tests change the server by hand («another phone of the coach»)
       // client cards of the coach (27.12): api.pgCl {uid: Map(ci → {ci, n, …, del})}, api.pgNoCl = server before 27.12
@@ -109,8 +109,8 @@ function mockApi() {
             if (!dc && !bc && !xc) return { w, ok: 1, n: V(cur), same: 1 };
             if (!F && (dc && Math.max(c0, cur.kdn || 0) > base || bc && c1 > base || xc && cur.v > base)) return { w, err: 'stale', cur: out(cur) };
             const n = ev(g, w, 'c', 'set', { ...(dc ? { d, f: e.d } : {}), ...(bc ? { b: 1 } : {}) }, q);
-            Object.assign(cur, { cdn: dc ? n : c0, cbn: bc ? n : c1, x: 0, v: n }, dc ? { d } : {}, bc ? { b } : {}); return { w, ok: 1, n }; }
-          if (op.op === 'del') { if (cur.x) return { w, ok: 1, n: V(cur), same: 1 }; if (base < cur.v) return { w, err: 'stale', cur: out(cur) }; const n = ev(g, w, 'c', 'del', { f: e.d }, q); cur.x = 1; cur.v = n; return { w, ok: 1, n }; }
+            Object.assign(cur, { cdn: dc ? n : c0, cbn: bc ? n : c1, x: 0, v: n }, xc ? { cxn: n } : {}, dc ? { d } : {}, bc ? { b } : {}); return { w, ok: 1, n }; }
+          if (op.op === 'del') { if (cur.x) return { w, ok: 1, n: V(cur), same: 1 }; if (base < cur.v) return { w, err: 'stale', cur: out(cur) }; const n = ev(g, w, 'c', 'del', { f: e.d }, q); cur.x = 1; cur.v = cur.cxn = n; return { w, ok: 1, n }; }
           if (op.op === 'done') { if (!W.test(String(op.r || ''))) return { w, err: 'bad' }; if (cur.dn === op.r) return { w, ok: 1, n: V(cur), same: 1 }; const n = ev(g, w, 'k', 'done', { r: op.r, d: e.d }, q); cur.dn = op.r; cur.dnn = n; return { w, ok: 1, n }; }
           if (cur.x) return { w, err: 'gone', cur: out(cur) };
           if (op.op === 'mv') { if (!D.test(String(op.d || ''))) return { w, err: 'bad' }; if (op.d === e.d) return { w, ok: 1, n: V(cur), same: 1 }; if (!op.force && base < Math.max(cur.v, cur.kdn || 0)) return { w, err: 'stale', cur: out(cur) }; const n = ev(g, w, 'k', 'mv', { d: op.d, f: e.d }, q); cur.kd = op.d; cur.kdn = n; return { w, ok: 1, n }; }

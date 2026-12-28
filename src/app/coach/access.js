@@ -994,9 +994,11 @@ const Eh = {
     /* 28.12: «Обновлено» was said after a refused request too */
     const t0 = Date.now();
     await Es(!0);
-    for (let i = 0; ShB && i < 40; i++) await new Promise(f => setTimeout(f, 250));
+    /* another request was on its way: its repeat starts 0.4 s after it */
+    for (let i = 0, z = 0; i < 40 && z < 3 && !((Es._ok || 0) >= t0); i++)
+      (await new Promise(f => setTimeout(f, 250)), (z = ShB ? 0 : z + 1));
     const ok = (Es._ok || 0) >= t0;
-    (k(ok ? "ok" : "warn"), tt(a(ok ? "Обновлено" : "Не удалось. Проверьте связь.")), H(Jo(), "share"));
+    (k(ok ? "ok" : "warn"), tt(a(ok ? "Обновлено" : "Не удалось. Проверьте связь.")), Jt === "share" && H(Jo(), "share"));
   },
   async shoff() {
     if (o.confirm !== "shoff") {

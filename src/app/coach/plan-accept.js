@@ -494,11 +494,12 @@ const PDw = () => {
 async function PDgo(C) {
   let ok = 1;
   const X = MbN(),
-    K1 = {},
-    T = PDLg();
+    K1 = {};
   for (const c of C) {
     try {
+      /* read for every link: one more workout can be deleted during the request before */
       const B = {},
+        T = PDLg(),
         t = PDw()[c],
         g = o.plans.filter(x => x.who && LkA(x).includes(c)).sort((x, v) => (x.date < v.date ? -1 : 1)),
         e = "W" + (await Zn({ v: 1, c: we(), wk: g.map(p => MbW(p, X, B)), del: T[c] || [] })),
@@ -510,7 +511,7 @@ async function PDgo(C) {
     }
   }
   const n = MbDone(X, p => LkA(p).every(c => K1[c]));
-  jt();
+  (n || Object.keys(K1).length) && jt();
   n && A();
   return ok;
 }

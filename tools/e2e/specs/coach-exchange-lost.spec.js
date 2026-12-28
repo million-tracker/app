@@ -55,3 +55,52 @@ for (const [lang, ok, no] of [['uk', 'Оновлено', 'Не вдалося'],
   await m.route('**/api/share/put', r => r.fulfill({ status: 413, body: '{"error":"too large"}', headers: { 'access-control-allow-origin': '*' } }));
   await m.act('shnow'); await expect.poll(T).toContain(no); if (process.env.SHOTS) await m.screenshot({ path: process.env.SHOTS + '/dostup-ne-vdalosia-' + lang + '.png' });
 });
+
+// QA 28.12
+const plans = p => p.evaluate(() => JSON.parse(JSON.stringify(window.__o.plans.filter(x => x.who))));
+const kg = L => L.map(x => x.items.map(i => i.s.map(s => s[0]).join()).join());
+const row = (api, id) => [...api.pg.values()].map(g => g.w.get(id)).filter(Boolean);
+const mk = async phone => { const c = await phone({ first: 'Тренер', coach: true, html: HTML, ls: { 'cs:cl': J([{ n: WHO, at: 1 }]), tb_prec: '1', tb_gc3: '1' } }); await c.open(); return c; };
+const send = async (c, id) => { await c.act('psend', id); await c.waitForTimeout(2500); await c.act('sendtg'); await c.waitForTimeout(600); };
+const del0 = async (c, id) => { await c.act('pedit', id); await c.waitForTimeout(400); await c.act('pdel'); await c.act('pdel'); };
+
+test('older copy of the list (first send without the journal) vs newer first version in the journal', async ({ phone, api }) => {
+  api.pgOff = 1; const c = await mk(phone);
+  await H.makePlan(c, { name: 'Верх', who: WHO, date: day(3), ex: [{ n: 'Тяга верхнього блока', s: [[50, 10]] }] });
+  const id = (await plans(c))[0].id; await send(c, id); await c.waitForTimeout(800);
+  const old = await plans(c); expect(!!old[0].sent && !old[0].pg).toBe(true);
+  api.pgOff = 0; await open(c); await edit(c, id, '', 77); await send(c, id); await c.waitForTimeout(1500);
+  const p = (await plans(c))[0]; expect(!!p.pg).toBe(true); expect(row(api, id)[0].b).toContain('77');
+  // the older list of the other device (nothing of this phone is left)
+  await c.goto(new URL('/__blank', URL0).href);
+  await c.evaluate(L => { for (const k of Object.keys(localStorage)) /^tb_/.test(k) && !/^tb_(lang|consent|onb|home|prec|gc3|lkm)$/.test(k) && localStorage.removeItem(k); for (const k of Object.keys(localStorage)) /^cs:plans/.test(k) && localStorage.removeItem(k); localStorage.setItem('cs:plans', JSON.stringify(L)); }, old);
+  await c.goto(URL0); await c.waitForTimeout(1500); expect(kg(await plans(c))).toEqual(['50']);
+  await c.waitForTimeout(6000);
+  await c.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await c.waitForTimeout(5000);
+  expect(row(api, id)[0].b).toContain('77'); expect(kg(await plans(c))).toEqual(['77']);
+});
+
+test('second delete made during PDgo of two links, then the network goes', async ({ phone, api }) => {
+  api.pgOff = 1; const c = await mk(phone);
+  for (const [n, d] of [['A', 3], ['B', 4], ['C', 5]]) await H.makePlan(c, { name: n, who: WHO, date: day(d), ex: [{ n: 'Тяга верхнього блока', s: [[50, 10]] }] });
+  const P = await plans(c); for (const p of P) await send(c, p.id);
+  // two common links of A and B
+  await c.evaluate(([a, b]) => { const o = window.__o, A = o.plans.find(p => p.id === a), B = o.plans.find(p => p.id === b), l = ['s' + A.sid, 's' + B.sid]; A.lk = l.slice(); B.lk = l.slice(); delete A.sid; delete B.sid; }, [P[0].id, P[1].id]);
+  const h = api.handle; const log = []; let cut = 0; const b2 = await c.evaluate(b => window.__o.plans.find(p => p.id === b).lk[1].slice(1), P[1].id);
+  api.handle = async (p, b, u) => { if (p !== '/api/mplan/upd') return h(p, b, u); const d = Object.keys((b.mb && b.mb.del) || {}); const both = d.includes(P[0].id) && d.includes(P[1].id);
+    log.push([b.id, d.length, cut && both ? 'net' : 'ok']); if (both && b.id === b2) { log[log.length - 1][2] = 'net'; return [503, { error: 'x' }]; } await new Promise(r => setTimeout(r, 3500)); return h(p, b, u); };
+  await del0(c, P[0].id); await c.waitForTimeout(500); await del0(c, P[1].id); await c.waitForTimeout(14000);
+  const ls = await c.evaluate(() => [localStorage.tb_pdw, localStorage.tb_pdl]);
+  const left = Object.keys(JSON.parse(ls[0] || '{}'));
+  expect(left.length, 'the link that has not taken the second delete stays in the queue').toBeGreaterThan(0);
+});
+
+test('deleted here once, put back by the coach in the journal without a change of content (c.n = [1,1,k])', async ({ phone, api }) => {
+  const c = await mk(phone);
+  for (const [n, d] of [['A', 3], ['B', 5]]) await H.makePlan(c, { name: n, who: WHO, date: day(d), ex: [{ n: 'Тяга верхнього блока', s: [[50, 10]] }] });
+  const P = await plans(c); for (const p of P) await send(c, p.id); await c.waitForTimeout(1500);
+  const id = P[0].id; await del0(c, id); await c.waitForTimeout(3000); const r = row(api, id)[0]; expect(!!r.x).toBe(true);
+  const g = [...api.pg.values()].find(g => g.w.has(id)); r.x = 0; r.cdn = r.cbn = 1; r.v = r.cxn = api.pgEv(g, id, 'c', 'set', { x: 0 });
+  await open(c); await c.waitForTimeout(5000);
+  expect(!!row(api, id)[0].x).toBe(false);
+});
