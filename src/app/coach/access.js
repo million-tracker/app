@@ -115,6 +115,7 @@ const ShQk = "tb_shq",
     ShQs(q);
   };
 function ShE(w) {
+  Es._w = 0;
   try {
     ShQa(Kc(w));
   } catch (e) {
@@ -1003,8 +1004,11 @@ const Eh = {
     /* another request was on its way: its repeat starts 0.4 s after it */
     for (let i = 0, z = 0; i < 40 && z < 3 && !((Es._ok || 0) >= t0); i++)
       (await new Promise(f => setTimeout(f, 250)), (z = ShB ? 0 : z + 1));
-    const ok = (Es._ok || 0) >= t0;
-    (k(ok ? "ok" : "warn"), tt(a(ok ? "Обновлено" : "Не удалось. Проверьте связь.")), Jt === "share" && H(Jo(), "share"));
+    const ok = (Es._ok || 0) >= t0,
+      off = !As(); /* closed on the other phone (28.12) */
+    (k(ok ? "ok" : "warn"),
+      tt(a(off ? "Доступ закрыт" : ok ? "Обновлено" : "Не удалось. Проверьте связь.")),
+      Jt === "share" && H(Jo(), "share"));
   },
   async shoff() {
     if (o.confirm !== "shoff") {

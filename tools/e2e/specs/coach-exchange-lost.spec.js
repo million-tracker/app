@@ -109,7 +109,7 @@ test('access closed on the other phone: this one does not open it again, the but
   const puts = [], h = api.handle; api.handle = (p, b, u) => { if (p === '/api/share/put') puts.push(b); return h(p, b, u); };
   const m = await phone({ html: HTML, ls: { tb_shq: J([{ ev: { k: 'w', i: 'q', t: 'T' }, t: Date.now() }]) } }); await m.open(); await m.act('shopen'); await m.act('shon'); await m.waitForTimeout(1000);
   const sh = () => m.evaluate(() => localStorage.getItem('tb_sh')); expect(await sh()).toContain('"on":1'); expect(puts[0].au).toBeUndefined(); expect(puts[0].dv).toMatch(/^[a-z0-9]{6}$/);
-  api.shOff = 1; await m.act('shopen'); await m.act('shnow'); await expect.poll(sh).toBe(null); expect(puts.at(-1).au).toBe(1); expect(puts.at(-1).dv).toBe(puts[0].dv);
+  api.shOff = 1; await m.act('shopen'); await m.act('shnow'); await expect.poll(sh).toBe(null); await expect.poll(() => m.evaluate(() => document.getElementById('toast')?.textContent || '')).toContain('Доступ закрито'); if (process.env.SHOTS) await m.screenshot({ path: process.env.SHOTS + '/dostup-zakryto-na-inshomu.png' }); expect(puts.at(-1).au).toBe(1); expect(puts.at(-1).dv).toBe(puts[0].dv);
   expect(await m.evaluate(() => localStorage.getItem('tb_shq'))).toBe(null); const n = puts.length; await m.open(); await m.waitForTimeout(7000); expect(puts.length).toBe(n);
   api.shOff = 0; await m.act('shopen'); await m.act('shon'); await expect.poll(sh).toContain('"on":1'); expect(m.errs).toEqual([]);
 });
