@@ -63,8 +63,16 @@ const SyH = r => PlH(JSON.stringify(r)),
   /* the record without the fields the app writes by itself: a deletion on the other device wins over a change of only these */
   SyU = (t, r) => {
     if (!DvO(r) || (t !== "plans" && t !== "cl")) return r;
-    const { got, bs, ...p } = r,
+    const { got, bs, bo, ...p } = r,
       { sh, shl, sno, at, ...y } = SyZp(p);
+    /* the numbers of the exercises too (plan-base.js) */ t === "plans" &&
+      Array.isArray(p.items) &&
+      p.items.some(i => DvO(i) && i.k) &&
+      (p.items = p.items.map(i => {
+        if (!DvO(i)) return i;
+        const { k, ...x } = i;
+        return x;
+      }));
     return t === "cl" ? y : p;
   },
   /* a record in the start: its hash, and the one without the service fields when it differs */

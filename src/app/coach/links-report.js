@@ -11,6 +11,8 @@ const Te = (t, e, n) => Math.min(n, Math.max(e, +t || 0)),
       ci && (w.ci = ci);
     }
     JPl(t) && (w.pg = t.pg.i + "." + t.pg.k);
+    /* the numbers of the exercises (plan-base.js), only for the server; the client's app does not read them */ const k = MbKs(t);
+    k && (w.k = k);
     return w;
   },
   Wi0 = t => ({
