@@ -1056,7 +1056,7 @@ const gh = {
         "|" + JSON.stringify([(t.wd || []).slice().sort(), l ? l.join(",") : "", t.msl ? 1 : 0]),
       KM = new Map();
     let KN = 0;
-    for (const N of OLD) N.gk && N.gk.endsWith(SG) && N.date >= mt() && !KM.has(N.gk) && KM.set(N.gk, N.date);
+    for (const N of OLD) typeof N.gk === "string" && N.gk.endsWith(SG) && N.date >= mt() && !KM.has(N.gk) && KM.set(N.gk, N.date);
     (h.forEach(({ wk: m, di: f, off: b, dd: D }) => {
       const v = e[f],
         x0 = q(D || dt(c, b)),

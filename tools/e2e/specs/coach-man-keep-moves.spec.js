@@ -88,7 +88,8 @@ for (const lang of ['uk', 'ru', 'en']) {
   });
 }
 
-test('«Складу сам»: a workout moved in the first week, even past the next one, keeps its place after a repeated save', async ({ phone }) => {
+for (const past of [1, 3])
+test(`«Складу сам»: a workout moved in the first week past ${past === 1 ? 'the next one' : 'the same one of week 2'} keeps its place after a repeated save`, async ({ phone }) => {
   test.setTimeout(200000);
   const c = await phone({ first: 'Андрій', coach: true, lang: 'uk', ls: clients('Ан') });
   await c.open();
@@ -102,7 +103,7 @@ test('«Складу сам»: a workout moved in the first week, even past the 
   const done = () => expect.poll(() => c.txt('#sheetBody'), { timeout: 30000 }).toMatch(/Програма готова/);
   await c.act('gman'); await done(); await c.act('close');
   const by = (a, b) => (a.date < b.date ? -1 : 1), a = (await mine(c)).sort(by);
-  await move(c, a[0].id, plus(a[1].date, 1));
+  await move(c, a[0].id, plus(a[past].date, 1));
   const want = (await mine(c)).sort(by).map(p => [p.date, p.name, p.items.map(e => e.x)]);
   await save(c);
   expect(await c.evaluate(() => [...document.querySelectorAll('#sheetBody [data-a=gwd][aria-pressed=true]')].map(b => b.dataset.x).join(','))).toBe('0,2,4');

@@ -1409,6 +1409,8 @@ function ml(t) {
         : (b.name || "").replace(/^(Тиж\.|Нед\.|Wk) \d+ · /, "").trim() || b.items.map(v => o.ex[v.x] || "").join("|"),
     d = new Map(),
     F = x => x.date >= s && !x.done;
+  /* 29.12: a workout the coach moved counts by its own day of the program (gk = natural date | weekdays), else a repeated save lost his moves */
+  const nd = b => (typeof b.gk === "string" && b.gk.slice(0, 10) >= s ? b.gk.slice(0, 10) : b.date);
   for (const b of l) {
     const v = p(b),
       c0 = d.get(v);
@@ -1416,11 +1418,9 @@ function ml(t) {
       d.set(v, b);
       continue;
     }
-    F(b) ? (!F(c0) || b.date < c0.date) && d.set(v, b) : !F(c0) && b.date > c0.date && d.set(v, b);
+    F(b) ? (!F(c0) || nd(b) < nd(c0)) && d.set(v, b) : !F(c0) && b.date > c0.date && d.set(v, b);
   }
-  /* 29.12: a workout the coach moved counts by its own day of the program (gk = natural date | weekdays), else a repeated save lost his moves */
-  const nd = b => (b.gk && b.gk.slice(0, 10) >= s ? b.gk.slice(0, 10) : b.date),
-    u = [...d.values()].slice(0, 10).sort((b, v) => (nd(b) < nd(v) ? -1 : 1)),
+  const u = [...d.values()].slice(0, 10).sort((b, v) => (nd(b) < nd(v) ? -1 : 1)),
     h = u.length ? u : l.filter(b => b.date < q(dt(z(l[0].date), 7))),
     m = GkW(l) || [...new Set(h.map(b => (z(b.date).getDay() + 6) % 7))].sort((b, v) => b - v),
     f = l.filter(b => b.date < s || b.done).length;
