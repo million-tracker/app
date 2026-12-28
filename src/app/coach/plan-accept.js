@@ -179,18 +179,20 @@ async function Qs(t, quiet, LL) {
       S0 = quiet ? SG() : "";
     for (const c of K) {
       try {
+        const B = {};
         let e;
         if (c[0] === "w") {
           const g = o.plans.filter(p => p.who && LkA(p).includes(c)).sort((x, y) => (x.date < y.date ? -1 : 1));
-          e = "W" + (await Zn(Object.assign({ v: 1, c: we(), wk: g.map(p => MbW(p, X)) }, PDLc(c))));
+          e = "W" + (await Zn(Object.assign({ v: 1, c: we(), wk: g.map(p => MbW(p, X, B)) }, PDLc(c))));
         } else
           e = await Zn(
             MbW(
               L.find(p => LkA(p).includes(c)),
               X,
+              B,
             ),
           );
-        const s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e } });
+        const s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e }, bs: B });
         ok[c] = s && s.ok ? 1 : 0;
         MbA(s, X);
       } catch (x) {
@@ -491,9 +493,10 @@ async function PDel(P0, QT) {
     K1 = {};
   for (const c of C) {
     try {
-      const g = o.plans.filter(x => x.who && LkA(x).includes(c)).sort((x, v) => (x.date < v.date ? -1 : 1)),
-        e = "W" + (await Zn({ v: 1, c: we(), wk: g.map(p => MbW(p, X)), del: T[c] })),
-        s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e } });
+      const B = {},
+        g = o.plans.filter(x => x.who && LkA(x).includes(c)).sort((x, v) => (x.date < v.date ? -1 : 1)),
+        e = "W" + (await Zn({ v: 1, c: we(), wk: g.map(p => MbW(p, X, B)), del: T[c] })),
+        s = await _t("/api/mplan/upd", { id: c.slice(1), plan: { k: "w", w: e }, bs: B });
       s && s.ok ? ((K1[c] = 1), MbA(s, X)) : (ok = 0);
     } catch (x) {
       / 40[34]$/.test(String(x && x.message)) || (ok = 0);

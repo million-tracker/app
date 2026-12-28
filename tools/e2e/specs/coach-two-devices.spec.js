@@ -13,7 +13,7 @@ const edit = async (p, id, fn) => { await p.act('pedit', id); await p.waitForTim
 const comment = (p, i, t) => (async () => { const a = p.locator(`#sheetBody textarea[data-pc="ex"][data-pi="${i}"]`); await a.fill(t); await a.dispatchEvent('input'); })();
 const kg = p => p.items.map(x => x.s[0][0]);
 
-async function setup(phone, api, lang) {
+async function setup(phone, api, lang, links = 1) {
   const c = await phone({ first: 'Андрій', coach: true, lang, ls: clients('Ан') }); await c.open();
   const m = await phone({ first: 'Ан', un: 'an_s', lang }); await m.open();
   await c.act('clcardh', 'Ан'); await c.act('shask', 'Ан'); await c.waitForTimeout(800);
@@ -22,7 +22,7 @@ async function setup(phone, api, lang) {
   const names = await c.evaluate(() => 1) && EX[lang];
   await H.makePlan(c, { name: 'Full A', who: 'Ан', date: day(3), ex: names.map((n, i) => ({ n, s: [[50 + i * 20, 10]] })) });
   const id = (await c.store('plans')).find(p => p.who === 'Ан').id;
-  await c.act('psend', id); await c.waitForTimeout(2500); await c.act('close');
+  for (let i = 0; i < links; i++) { await c.act('psend', id); await c.waitForTimeout(2500); await c.act('close'); }
   // the second device: the same account, everything as the first one has it now, its cloud does not hear of the changes of the first
   const ls = await c.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k !== '__init')));
   const d = await phone({ first: 'Андрій', coach: true, lang, ls }), h = api.handle; api.handle = (p, b, u) => h(p, b, u === d.uid ? c.uid : u);
@@ -70,6 +70,20 @@ test('no answer of the server, a change while the older one is on its way, an ex
   p = await get(c); expect(kg(p)).toEqual([57, 71]); expect(p.chg).toBeFalsy(); expect(srv().i.map(e => e[1][0][0])).toEqual([57, 71]);
   // d (old copy) removes the second exercise: the weight of the first stays
   await edit(d, id, () => d.act('prm', '1')); expect(srv().i.map(e => e[1][0][0])).toEqual([57]); expect(kg(await get(d))).toEqual([57]);
+  for (const x of [c, d]) expect(x.errs).toEqual([]);
+});
+
+test('a workout with two links, one of them does not answer: the change reaches it with the retry', async ({ phone, api }) => {
+  test.setTimeout(240000);
+  const { c, d, id, get } = await setup(phone, api, 'uk', 2);
+  const all = () => [...api.kv].filter(([k, v]) => k.startsWith('mp:') && v.plan.k === 'w').map(([, v]) => dec(v.plan.w).find(x => x.id === id).i.map(e => e[1][0][0]));
+  expect(all().length).toBe(2);
+  await edit(d, id, () => H.setSets(d, 1, [[77, 10]])); expect(all()).toEqual([[50, 77], [50, 77]]);
+  const h = api.handle; let n = 0; api.handle = (p, b, u) => (p === '/api/mplan/upd' && n++ === 1 ? [503, { error: 'busy' }] : h(p, b, u));
+  await edit(c, id, () => H.setSets(c, 0, [[55, 10]])); api.handle = h; expect((await get(c)).chg).toBeTruthy();
+  await edit(d, id, () => H.setSets(d, 1, [[88, 10]]));
+  await c.evaluate(() => window.dispatchEvent(new Event('online'))); await c.waitForTimeout(3000);
+  expect(all()).toEqual([[55, 88], [55, 88]]); const p = await get(c); expect(kg(p)).toEqual([55, 88]); expect(p.chg).toBeFalsy();
   for (const x of [c, d]) expect(x.errs).toEqual([]);
 });
 
