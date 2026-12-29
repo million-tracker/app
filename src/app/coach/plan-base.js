@@ -299,11 +299,8 @@ const MbDg = () => {
       localStorage.setItem("tb_pdq", JSON.stringify(T));
     } catch {}
   },
-  MbDl = L => {
-    /* deleted by an older app: numbers for those too, or every pack would delete a workout that came back */ const N = (L || []).filter(
-      id => !MbQk(MbDg()[id]),
-    );
-    N.length && MbDa(N);
-    const T = MbDg();
-    return Object.fromEntries((L || []).filter(id => MbQk(T[id])).map(id => [id, T[id]]));
-  };
+  /* only deletions that were given a number on this phone: a number made later for an old one would delete a workout that has come back (28.12); the server ignores a repeated deletion without a number */ MbDl =
+    L => {
+      const T = MbDg();
+      return Object.fromEntries((L || []).filter(id => MbQk(T[id])).map(id => [id, T[id]]));
+    };

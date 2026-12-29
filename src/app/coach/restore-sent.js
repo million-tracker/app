@@ -94,6 +94,10 @@ function JRls(H, ids) {
 }
 /* open in the editor or being trained now */
 const JRop = p => !!((o.pe && o.pe.id === p.id) || (o.act && (o.act.wpid === p.id || o.act.pid === p.id)));
+/* the coach has not changed this workout in the journal since the program was put there */
+const JRnw = x => !!x.c && Array.isArray(x.c.n) && x.c.n[0] === 1 && x.c.n[1] === 1 && !x.c.n[2];
+/* and this phone sent or changed it after the program was put there: its version is the later one. An older copy of the list is not (it was sent before) */
+const JRlt = (p, x, h) => JRnw(x) && +h.cr > 0 && Math.max(p.auto || 0, p.sent > 1 ? p.sent : 0) > h.cr * 1e3;
 /* every program is read: which workouts are lost */
 function JRfind(H) {
   const X = new Set([...DXg(), ...JRl("tb_pgx", []), ...JPdg().map(x => x[1]), ...(JRd._w || [])].map(String)),
@@ -104,7 +108,9 @@ function JRfind(H) {
     F = new Map(),
     LK = [],
     RM = [],
-    CX = [];
+    DL = [],
+    CX = [],
+    XD = new Set(JRl("tb_pgx", []).map(String));
   for (const i in H) JCs[i] && Object.values(JCs[i].r).forEach(x => x.c && x.c.x && (X.add(x.w), String(x.d) >= lo && CX.push(x.w)));
   /* a workout can be in two programs: the one where it was deleted is not read after a restart */
   if (CX.length) {
@@ -138,6 +144,8 @@ function JRfind(H) {
     if (!c) continue;
     for (const x of V) {
       const p = IN.get(x.w);
+      /* deleted here before the answer of its first put came (28.12): the link to the journal was not known then, so the delete goes now. Changed there since the put = somebody put it back: not touched */
+      !p && XD.has(x.w) && JRnw(x) && !JPdg().some(d => d[0] === i && d[1] === x.w) && DL.push([i, x.w, +x.v || 1, Date.now()]);
       if (X.has(x.w)) continue;
       if (p) {
         /* put back by «Найти потерянные планы»: there, but without the link */
@@ -159,7 +167,7 @@ function JRfind(H) {
   const K = Object.keys(Z);
   K.slice(0, Math.max(0, K.length - 150)).forEach(k => delete Z[k]);
   JRs("tb_pgz", Z);
-  return { F, LK, RM };
+  return { F, LK, RM, DL };
 }
 const JRpg = (p, x, h, d) => ({
   i: h.id,
@@ -178,7 +186,11 @@ async function JRgo(H) {
   if (JRgo._b || o.demo) return;
   JRgo._b = 1;
   try {
-    let { F, LK, RM } = JRfind(H);
+    let { F, LK, RM, DL } = JRfind(H);
+    if (DL.length) {
+      JPds([...JPdg(), ...DL].slice(-500));
+      JPdq().catch(ErB);
+    }
     const now = Date.now();
     const p0 = Object.keys(JRm).length;
     for (const w in JRm) F.has(w) || delete JRm[w];
@@ -219,12 +231,20 @@ async function JRgo(H) {
       JRs("tb_pgi", T);
     }
     let ch = N.length + RM.length;
+    /* in two programs (sent again before the first answer): the later one */ LK.sort((y, z) => (+z[2].cr || 0) - (+y[2].cr || 0));
     RM.length && (o.plans = o.plans.filter(p => !RM.includes(p)));
     for (const [p, x, h] of LK)
       if (!p.pg && !JRop(p) && o.plans.includes(p)) {
-        /* his unsent change goes to the server; otherwise this can be an older copy: the server's version is taken, never overwritten */
-        const it = p.chg ? null : JKit(x, "", x.d, (x.c && x.c.b) || x.b);
-        if (!p.chg && !it) continue;
+        /* 28.12: the answer of /api/pg/put was lost, so later changes of the coach went only by the link and the journal has the first version: this phone is right, the difference goes to the journal (JPsy).
+           Before, the first version came back here and then to the client. An unsent change (chg) goes the same way; otherwise (the journal was changed since the put) this can be an older copy: the server's version is taken */
+        if (x.c && p.date === x.d && JSON.stringify(JPb(p)) === JSON.stringify(x.c.b)) {
+          /* nothing differs: only the link */ p.pg = JRpg(p, x, h, p.date);
+          JRgen(p, T);
+          ch = 1;
+          continue;
+        }
+        const it = p.chg || JRlt(p, x, h) ? null : JKit(x, "", x.d, (x.c && x.c.b) || x.b);
+        if (!p.chg && !JRlt(p, x, h) && !it) continue;
         if (it) {
           if (p.date !== x.d && o.plans.some(u => u !== p && u.date === x.d && u.who != null && I(u.who, p.who))) continue;
           const b0 = JSON.stringify(JPb(p));
@@ -233,7 +253,12 @@ async function JRgo(H) {
           /* the link may hold the older copy too: ChgR sends it */
           JSON.stringify(JPb(p)) !== b0 && (p.chg = Date.now());
           p.pg = JRpg(p, x, h, p.date);
-        } else p.pg = JRpg(p, x, h);
+        } else {
+          const cd = (x.c && x.c.d) || x.d;
+          p.pg = { ...JRpg(p, x, h), d: cd };
+          /* the client has moved it too: whose move is later is decided after a fresh read of the journal with its times (JPfd → JCap) */
+          x.k && x.k.d && x.k.d !== p.date && cd !== p.date && ((p.cmv = p.cmv || p.chg || p.auto || 1), delete JCs[h.id]);
+        }
         JRgen(p, T);
         ch = 1;
       }

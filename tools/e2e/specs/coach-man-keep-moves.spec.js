@@ -87,3 +87,28 @@ for (const lang of ['uk', 'ru', 'en']) {
     expect(c.errs).toEqual([]); expect(m.errs).toEqual([]);
   });
 }
+
+for (const past of [1, 3])
+test(`«Складу сам»: a workout moved in the first week past ${past === 1 ? 'the next one' : 'the same one of week 2'} keeps its place after a repeated save`, async ({ phone }) => {
+  test.setTimeout(200000);
+  const c = await phone({ first: 'Андрій', coach: true, lang: 'uk', ls: clients('Ан') });
+  await c.open();
+  await save(c);
+  await c.act('gmode', 'man'); await c.act('gsex', 'f'); await c.act('gweeks', '3'); await c.waitForTimeout(400);
+  for (let d = 0; d < 3; d++) {
+    await c.act('gmadd', String(d)); await c.waitForTimeout(400);
+    for (const p of (await c.acts('#sheetBody [data-a=gmpick]')).slice(d * 2, d * 2 + 2)) await c.act('gmpick', p.x);
+    await c.act('gmaddn'); await c.waitForTimeout(400);
+  }
+  const done = () => expect.poll(() => c.txt('#sheetBody'), { timeout: 30000 }).toMatch(/Програма готова/);
+  await c.act('gman'); await done(); await c.act('close');
+  const by = (a, b) => (a.date < b.date ? -1 : 1), a = (await mine(c)).sort(by);
+  await move(c, a[0].id, plus(a[past].date, 1));
+  const want = (await mine(c)).sort(by).map(p => [p.date, p.name, p.items.map(e => e.x)]);
+  await save(c);
+  expect(await c.evaluate(() => [...document.querySelectorAll('#sheetBody [data-a=gwd][aria-pressed=true]')].map(b => b.dataset.x).join(','))).toBe('0,2,4');
+  await c.act('gman'); await done();
+  expect(await c.txt('#toast')).toMatch(/Збережено ваші перенесення: 1/);
+  await c.act('close');
+  expect((await mine(c)).sort(by).map(p => [p.date, p.name, p.items.map(e => e.x)])).toEqual(want);
+});

@@ -1373,6 +1373,17 @@ function Wo(t) {
   );
 }
 const io = t => !!(t && t.lock && t.who != null && I(t.lock, t.who));
+/* weekdays the program was saved with («Складу сам», not a floating cycle); null = unknown, count them from the dates */
+function GkW(l) {
+  const b = l.find(v => typeof v.gk === "string" && v.gk[10] === "|");
+  if (!b) return null;
+  try {
+    const [W, c] = JSON.parse(b.gk.slice(11));
+    return !c && Array.isArray(W) && W.length && W.every(x => Number.isInteger(x) && x >= 0 && x < 7) ? W.slice() : null;
+  } catch {
+    return null;
+  }
+}
 function ml(t) {
   const e = b => (t ? I(b.who, t) : !b.who),
     n = o.plans.filter(e).sort((b, v) => (b.date < v.date ? -1 : 1));
@@ -1398,6 +1409,8 @@ function ml(t) {
         : (b.name || "").replace(/^(Тиж\.|Нед\.|Wk) \d+ · /, "").trim() || b.items.map(v => o.ex[v.x] || "").join("|"),
     d = new Map(),
     F = x => x.date >= s && !x.done;
+  /* 29.12: a workout the coach moved counts by its own day of the program (gk = natural date | weekdays), else a repeated save lost his moves */
+  const nd = b => (typeof b.gk === "string" && b.gk.slice(0, 10) >= s ? b.gk.slice(0, 10) : b.date);
   for (const b of l) {
     const v = p(b),
       c0 = d.get(v);
@@ -1405,11 +1418,11 @@ function ml(t) {
       d.set(v, b);
       continue;
     }
-    F(b) ? (!F(c0) || b.date < c0.date) && d.set(v, b) : !F(c0) && b.date > c0.date && d.set(v, b);
+    F(b) ? (!F(c0) || nd(b) < nd(c0)) && d.set(v, b) : !F(c0) && b.date > c0.date && d.set(v, b);
   }
-  const u = [...d.values()].slice(0, 10).sort((b, v) => (b.date < v.date ? -1 : 1)),
+  const u = [...d.values()].slice(0, 10).sort((b, v) => (nd(b) < nd(v) ? -1 : 1)),
     h = u.length ? u : l.filter(b => b.date < q(dt(z(l[0].date), 7))),
-    m = [...new Set(h.map(b => (z(b.date).getDay() + 6) % 7))].sort((b, v) => b - v),
+    m = GkW(l) || [...new Set(h.map(b => (z(b.date).getDay() + 6) % 7))].sort((b, v) => b - v),
     f = l.filter(b => b.date < s || b.done).length;
   return {
     ps: l,
