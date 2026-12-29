@@ -402,7 +402,7 @@ const $0 = {
       +Ll(e).w > 0 && (o.act.bw = +Ll(e).w),
       n &&
         Object.assign(o.act, {
-          plan: n.items.map(s => ({ x: s.x, s: s.s.map(i => i.slice()), ...(s.ss ? { ss: 1 } : {}) })),
+          plan: n.items.map(s => ({ x: s.x, s: SoT(s.s).map(i => i.slice()), ...(s.ss ? { ss: 1 } : {}) })),
           wpid: n.id,
           pname: n.name || "",
           pc: Object.fromEntries(n.items.filter(s => s.c).map(s => [s.x, s.c])),

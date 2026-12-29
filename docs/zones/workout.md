@@ -128,3 +128,9 @@ plan slots `o.act.plan[].s` stay «done first, pending after» and every button 
 
 ## Tests
 `tools/e2e/specs/workout.spec.js`, `superset-swap.spec.js`, `set-type-coach.spec.js`, `comment-side.spec.js`, `exercise-info.spec.js`, `workout-next-exercise.spec.js`, `workout-no-jitter.spec.js`, `no-jump.spec.js`, keyboard specs above.
+
+## Order of sets by type (29.12, owner)
+- Always warm-up (Р) → ramp-up (П) → working, in the editor, the workout, previews and plans for a client; inside a type the order is as entered. `SoT(sets)` = sorted copy (the same array when nothing moves), `SoI(items)`, `SoR(act, x)` = rows of the active workout (moves `t.so`, pending `rd` and their plan slots; logged sets stay in logged order).
+- Types are chosen by 1–3 taps on one number, so rows move 1.1 s after the last tap (`SoW`, `o._sot`), not while a finger is down or a field is focused; `psave` sorts at once. ✓ never moves a row.
+- Stored plans are not rewritten on load (the exchange and the journal compare them): they are sorted when shown (`Kp`, `qp`), opened in the editor (`Ur`), started (`pstart`, calendar «Почати з клієнтом»), saved. `PdE` ignores the order of types, so the coach does not see it as «Клієнт змінив ваш план». `PrM` compares a working set with its own old one after a warm-up was added above.
+- History and report chips stay in the order done.

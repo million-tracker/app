@@ -220,7 +220,7 @@ const G = {
       let x = o.ex.findIndex(n => ExK(n) === ExK(e.n));
       x < 0 && (o.ex.push(e.n), (x = o.ex.length - 1));
       const sets = e.s.map(z => (z[2] ? [z[0], z[1], z[2] === 2 ? 2 : 1] : [z[0], z[1]]));
-      return { x, s: sets.length ? sets : [[0, 10]] };
+      return { x, s: sets.length ? SoT(sets) : [[0, 10]] };
     });
     if (g === "p") {
       if (!o.pe) return;
@@ -233,7 +233,7 @@ const G = {
             let j = o.ex.findIndex(n => Re(n) === Re(x.n));
             j < 0 && (o.ex.push(x.n), (j = o.ex.length - 1));
             const ss = x.s.map(q => (q[2] ? [q[0], q[1], q[2] === 2 ? 2 : 1] : [q[0], q[1]]));
-            return { x: j, s: ss.length ? ss : [[0, 10]], src: { d: z.d }, aw: 1 };
+            return { x: j, s: ss.length ? SoT(ss) : [[0, 10]], src: { d: z.d }, aw: 1 };
           });
       if (kk === "all") {
         const A2 = L.slice()
@@ -1012,7 +1012,7 @@ const G = {
     Et();
     const [e, n] = t.split(":").map(Number),
       s = o.pe.items[e] && o.pe.items[e].s[n];
-    s && ((s[2] = s[2] === 1 ? 2 : s[2] === 2 ? 0 : 1), k(), Dt());
+    s && ((s[2] = s[2] === 1 ? 2 : s[2] === 2 ? 0 : 1), SoW(), k(), Dt());
   },
   pstep(t) {
     Et();
@@ -1102,7 +1102,8 @@ const G = {
     (Et(), (o.pe._prop = t), k("light"), Dt());
   },
   psave() {
-    if ((Et(), o.pe && o.pe._tpl != null)) {
+    (Et(), o.pe && (o.pe.items = SoI(o.pe.items)));
+    if (o.pe && o.pe._tpl != null) {
       const l = o.pe,
         r = Je(o.gen)[l._tpl];
       if (!r) return;
@@ -1200,7 +1201,7 @@ const G = {
     }
     (n.upd.forEach(l => {
       const r = En(l.name) === En(t.name) && En(t.name);
-      ((l.items = MbKe(l.items, r && Oi ? PrM(Oi, t.items, l.items) : JSON.parse(JSON.stringify(t.items)))),
+      ((l.items = MbKe(l.items, r && Oi ? PrM(SoI(Oi), t.items, SoI(l.items)) : JSON.parse(JSON.stringify(t.items)))),
         r || (l.name = t.name),
         l.who && l.sent && (l.chg = Date.now()));
     }),
@@ -1343,7 +1344,7 @@ const G = {
         (c.push([u.x, 0, 1, 0, r]), (r += 60));
         continue;
       }
-      for (const h of u.s) {
+      for (const h of SoT(u.s)) {
         const m = parseInt(String(h[1]).split(/[–-]/)[0], 10) || 0,
           f = [u.x, +h[0] || 0, m, h[2] ? (h[2] === 2 ? 2 : 1) : 0, r];
         (h[3] && (f[5] = h[3]), c.push(f), (r += 120));
@@ -1356,7 +1357,7 @@ const G = {
       e: l + r * 1e3 + 6e4,
       sets: c,
       man: 1,
-      plan: i.items.map(u => ({ x: u.x, s: u.s.map(h => h.slice()), ...(u.u ? { u: u.u } : {}) })),
+      plan: i.items.map(u => ({ x: u.x, s: SoT(u.s).map(h => h.slice()), ...(u.u ? { u: u.u } : {}) })),
       pu: Object.fromEntries(i.items.filter(u => u.u).map(u => [u.x, u.u])),
       co: i.co || void 0,
       pdate: i.date,
@@ -1409,10 +1410,10 @@ const G = {
         s: Date.now(),
         sets: [],
         order: e.items.map(n => n.x),
-        plan: e.items.map(n => ({ x: n.x, s: n.s.map(s => s.slice()), ...(n.ss ? { ss: 1 } : {}), ...(n.u ? { u: n.u } : {}) })),
+        plan: e.items.map(n => ({ x: n.x, s: SoT(n.s).map(s => s.slice()), ...(n.ss ? { ss: 1 } : {}), ...(n.u ? { u: n.u } : {}) })),
         pu: Object.fromEntries(e.items.filter(n => n.u).map(n => [n.x, n.u])),
         co: e.co || void 0,
-        p0: e.co ? PcS(e.items) : void 0,
+        p0: e.co ? PcS(SoI(e.items)) : void 0,
         pid: e.id,
         from: e.from || void 0,
         cpid: e.cpid || void 0,
@@ -1423,7 +1424,7 @@ const G = {
       }),
         (o.draft = {}),
         e.items.forEach(n => {
-          const s = n.s[0] || [0, 10];
+          const s = SoT(n.s)[0] || [0, 10];
           o.draft[n.x] = { w: s[0], r: s[1], wu: s[2] || 0 };
         }),
         (o.openEx = o.act.order[0]),
@@ -1882,7 +1883,7 @@ const G = {
       const c = pn(e);
       c.wu = l[2] || 0;
     }
-    (It(), k(), A());
+    (SoW(), It(), k(), A());
   },
   wu(t) {
     if (o.act && o.act.from) return TyL();
@@ -1944,7 +1945,7 @@ const G = {
       const c = s.plan && s.plan.find(p => p.x === e);
       c && c.s[n] && (c.s[n][2] = r.t);
     }
-    (It(), k("light"), A());
+    (SoW(), It(), k("light"), A());
   },
   srw(t) {
     const [e, n, s] = t.split(":").map(Number),

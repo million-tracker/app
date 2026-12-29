@@ -110,6 +110,7 @@ function Mp(t, e, n, s) {
         "</div>"
       : "")),
     i.forEach((D, S) => {
+      ce(o.ex[D]) || SoR(t, D);
       Yt = Xt(D);
       const L = pn(D),
         J = p(D),
@@ -303,7 +304,56 @@ function SoF(t, x, P) {
 function SoS(t, x, P, d) {
   t.so[x] = t.so[x].map(v => (v > P ? v + d : v));
 }
+/* order of sets by type (owner 29.12: «Сверху идут рабочие подходы, внизу идут разминочные, подводящие»): warm-up → ramp-up → working, the order inside a type stays. The same array when nothing moves */ function SoT(
+  s,
+  f,
+) {
+  const g = f || (v => v[2]),
+    r = v => ((v = g(v)) === 2 ? 1 : v ? 0 : 2);
+  return Array.isArray(s) && s.some((v, i) => i && r(v) < r(s[i - 1])) ? s.slice().sort((x, y) => r(x) - r(y)) : s;
+}
+/* copies of plan exercises with their sets in order */ function SoI(L) {
+  return (L || []).map(e => (e && Array.isArray(e.s) ? Object.assign({}, e, { s: SoT(e.s) }) : e));
+}
+/* active workout: rows of the screen by type. Moves only screen rows (t.so), pending sets and their plan slots; logged sets stay in logged order */ function SoR(
+  t,
+  x,
+  dry,
+) {
+  if (o._sot) return !1;
+  const D = t.sets.filter(s => s[0] === x),
+    P = pa(t, x),
+    n = D.length,
+    c = t.plan && t.plan.find(p => p.x === x),
+    L = SoL(t, x, n, P.length),
+    N = SoT(L, j => (j < n ? D[j][3] : P[j - n].t));
+  if (N === L || dry) return N !== L;
+  const q = N.filter(j => j >= n),
+    S = c && c.s.slice();
+  t.so[x] = D.map((s, j) => N.indexOf(j));
+  t.rd[x] = q.map(j => P[j - n]);
+  S && S.length === n + P.length && (c.s = S.slice(0, n).concat(q.map(j => S[j])));
+  const m = t.rd[x][0],
+    h = pn(x);
+  m && ((h.w = m.w), (h.r = m.r), (h.wu = m.t || 0));
+}
+/* the type of a set is chosen by 1–3 taps on the same number: the rows move a second after the last tap, never under the finger or an open keyboard */ let SoD = 0;
+["touchstart", "touchend", "touchcancel"].forEach(e =>
+  document.addEventListener(e, t => (SoD = t.touches.length), { passive: !0, capture: !0 }),
+);
+function SoW() {
+  clearTimeout(o._sot);
+  o._sot = setTimeout(() => {
+    const e = document.activeElement;
+    if (SoD || (e && /^(INPUT|TEXTAREA)$/.test(e.tagName))) return SoW();
+    o._sot = 0;
+    /* nothing to move → no re-render */
+    if (o.pe && w("#sheetBody .pitem")) o.pe.items.some(i => SoT(i.s) !== i.s) && (Et(), Dt());
+    else if (o.act && o.act.order.some(x => !ce(o.ex[x]) && SoR(o.act, x, 1))) ((o._keep = Date.now()), A());
+  }, 1100);
+}
 function Ap(t, e, n, s) {
+  SoR(t, e);
   const i = pa(t, e),
     l = Z(),
     r = h => (qt() ? String(Math.round(bt(h) * 2) / 2) : String(Fn(bt(h))));
