@@ -127,7 +127,7 @@ async function Yd() {
     if (document.visibilityState === "hidden") {
       (Ql(), clearTimeout(LsP2), o.act && LsPs(0, 1));
       try {
-        ShQ().length && Es(!0);
+        (ShQ().length || (As() || {}).rs) && Es(!0);
       } catch {}
       return;
     }
@@ -140,7 +140,7 @@ async function Yd() {
         Zs().then(() => {
           (w("#sheet").hidden && A(), Vc());
           try {
-            ShQ().length && Es(!0);
+            (ShQ().length || (As() || {}).rs) && Es(!0);
           } catch {}
         }),
       o.act && ts());

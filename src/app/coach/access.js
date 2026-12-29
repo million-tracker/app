@@ -139,6 +139,10 @@ async function ShP(b) {
   return r.json();
 }
 let ShB = 0;
+/* not taken by the server or the bot: again in a minute, ≤5 times in a row, later at the next start */
+function ShRt() {
+  (Es._w = (Es._w || 0) + 1) < 6 && (clearTimeout(Es._tm), (Es._tm = setTimeout(() => Es(!0), 65e3)));
+}
 async function Es(t, e) {
   const n = As();
   if (!n || !n.on || !ht || !Ot) return;
@@ -151,32 +155,36 @@ async function Es(t, e) {
     return;
   }
   const s = Date.now();
-  if (!t && n.at && s - n.at < 36e5) return;
+  if (!t && !n.rs && n.at && s - n.at < 36e5) return;
   ShB = 1;
   try {
     const i = await zc(),
       l = Js(JSON.stringify(Object.assign({}, i, { at: 0 })));
-    if (!t && l === n.hs) return;
+    if (!t && !n.rs && l === n.hs) return;
     /* 28.12: au = sent by the app itself: an access that was closed on the other phone stays closed (off); dv = this phone, so its late request does not replace a newer snapshot */
     const r = await ShP(Object.assign({ snap: i, au: 1, dv: MbQ()[0] }, v ? { ev: v } : {}));
     if (r && r.off) {
       const n2 = As();
       n2 && n2.tok === n.tok && (kl(null), ShQs([]), A(), Jt === "share" && H(Jo(), "share"));
     } else if (r && r.tok) {
-      Es._ok = Date.now();
+      r.busy || ((Es._ok = Date.now()), clearTimeout(Es._tm));
       const n2 = As();
-      n2 && n2.on && kl(Object.assign(n2, { tok: r.tok, at: s, hs: l }));
+      n2 && n2.on && (delete n2.rs, kl(Object.assign(n2, r.busy ? { tok: n2.tok || r.tok, rs: 1 } : { tok: r.tok, at: s, hs: l })));
+      v || (Es._w = 0);
       if (v && (!("evr" in r) || r.evr)) {
         const j = JSON.stringify(v);
         q = ShQ().filter(x => JSON.stringify(x.ev) !== j);
         ShQs(q);
         Es._w = 0;
         q.length && setTimeout(() => Es(!0), 2500);
-      } else if (v && (Es._w = (Es._w || 0) + 1) < 6)
-        /* the bot could not send it now: again in a minute, later at the next start */ setTimeout(() => Es(!0), 65e3);
+      } else if (v) ShRt();
     }
   } catch (e) {
     ErB(e);
+    /* 29.12: rs = this snapshot did not reach the server (no network, 503 while its database is away): sent again without waiting for a change or an hour */
+    const n2 = As();
+    n2 && n2.on && !n2.rs && kl(Object.assign(n2, { rs: 1 }));
+    ShRt();
   } finally {
     const b = ShB;
     ShB = 0;
@@ -232,7 +240,16 @@ async function wh() {
     const e = await zc(),
       n = await _t("/api/share/put", { snap: e, dv: MbQ()[0] });
     if (!n || !n.tok) throw 0;
-    return ((t.tok = n.tok), (t.at = Date.now()), (t.hs = Js(JSON.stringify(Object.assign({}, e, { at: 0 })))), kl(t), t);
+    return (
+      delete t.rs,
+      clearTimeout(Es._tm),
+      (Es._w = 0),
+      (t.tok = n.tok),
+      (t.at = Date.now()),
+      (t.hs = Js(JSON.stringify(Object.assign({}, e, { at: 0 })))),
+      kl(t),
+      t
+    );
   } catch {
     return (tt(a("Не удалось подключиться к серверу. Попробуйте позже.")), null);
   }
@@ -1023,6 +1040,8 @@ const Eh = {
       return;
     }
     kl(null);
+    /* 29.12: a workout still in the queue is not told to the coach who gets a new access later */ ShQs([]);
+    clearTimeout(Es._tm);
     try {
       localStorage.setItem("tb_shx", "1");
     } catch {}
