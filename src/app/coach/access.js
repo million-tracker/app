@@ -139,6 +139,10 @@ async function ShP(b) {
   return r.json();
 }
 let ShB = 0;
+/* not taken by the server or the bot: again in a minute, ≤5 times in a row, later at the next start */
+function ShRt() {
+  (Es._w = (Es._w || 0) + 1) < 6 && (clearTimeout(Es._tm), (Es._tm = setTimeout(() => Es(!0), 65e3)));
+}
 async function Es(t, e) {
   const n = As();
   if (!n || !n.on || !ht || !Ot) return;
@@ -151,7 +155,7 @@ async function Es(t, e) {
     return;
   }
   const s = Date.now();
-  if (!t && n.at && s - n.at < 36e5) return;
+  if (!t && !n.rs && n.at && s - n.at < 36e5) return;
   ShB = 1;
   try {
     const i = await zc(),
@@ -165,18 +169,22 @@ async function Es(t, e) {
     } else if (r && r.tok) {
       Es._ok = Date.now();
       const n2 = As();
-      n2 && n2.on && kl(Object.assign(n2, { tok: r.tok, at: s, hs: l }));
+      n2 && n2.on && (delete n2.rs, kl(Object.assign(n2, { tok: r.tok }, r.busy ? { rs: 1 } : { at: s, hs: l })));
+      v || (Es._w = 0);
       if (v && (!("evr" in r) || r.evr)) {
         const j = JSON.stringify(v);
         q = ShQ().filter(x => JSON.stringify(x.ev) !== j);
         ShQs(q);
         Es._w = 0;
         q.length && setTimeout(() => Es(!0), 2500);
-      } else if (v && (Es._w = (Es._w || 0) + 1) < 6)
-        /* the bot could not send it now: again in a minute, later at the next start */ setTimeout(() => Es(!0), 65e3);
+      } else if (v) ShRt();
     }
   } catch (e) {
     ErB(e);
+    /* 29.12: rs = this snapshot did not reach the server (no network, 503 while its database is away): sent again without waiting for a change or an hour */
+    const n2 = As();
+    n2 && n2.on && !n2.rs && kl(Object.assign(n2, { rs: 1 }));
+    ShRt();
   } finally {
     const b = ShB;
     ShB = 0;

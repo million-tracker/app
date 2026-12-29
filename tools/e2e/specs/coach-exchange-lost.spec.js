@@ -129,3 +129,15 @@ test('an old deletion without a number does not get one later', async ({ phone, 
   await c.evaluate(l => { localStorage.setItem('tb_pdl', JSON.stringify({ [l]: ['oldgone'] })); }, [link].flat()[0]); await edit(c, id, '', 77); await expect.poll(() => up.length, { timeout: 15000 }).toBeGreaterThan(0);
   expect(up.at(-1).mb.del.oldgone).toBeUndefined(); expect(await c.evaluate(() => localStorage.getItem('tb_pdq') || '')).not.toContain('oldgone');
 });
+
+test('a snapshot the server did not take (503) goes again in a minute and at the next start, not after an hour', async ({ phone, api }) => {
+  let n = 0, down = 0; const h = api.handle; api.handle = (p, b, u) => { if (p === '/api/share/put') { n++; if (down) return down === 1 ? [503, { error: 'busy' }] : { tok: 'Sbusy00001', evr: 0, busy: 1 }; } return h(p, b, u); };
+  const sh = m => m.evaluate(() => JSON.parse(localStorage.getItem('tb_sh') || '{}'));
+  const m = await phone({ html: HTML.replace('65e3', '900') }); await m.open(); await m.act('shopen'); await m.act('shon'); await expect.poll(async () => (await sh(m)).on).toBe(1);
+  down = 1; n = 0; await m.evaluate(() => window.__ShE({ id: 'w1', s: 1e12, e: 1e12 + 36e5, pname: 'T', sets: [[0, 60, 10, 0, 5]] })); await expect.poll(async () => (await sh(m)).rs).toBe(1); await expect.poll(() => n, { timeout: 8000 }).toBeGreaterThan(1);
+  down = 0; await expect.poll(async () => (await sh(m)).rs, { timeout: 8000 }).toBeUndefined(); expect(await m.evaluate(() => localStorage.getItem('tb_shq'))).toBe(null);
+  await m.evaluate(() => { const s = JSON.parse(localStorage.getItem('tb_sh')); s.rs = 1; s.hs = 'old'; s.at = Date.now(); localStorage.setItem('tb_sh', JSON.stringify(s)); });
+  n = 0; await open(m); await expect.poll(() => n, { timeout: 12000 }).toBeGreaterThan(0); expect((await sh(m)).rs).toBeUndefined();
+  const at0 = (await sh(m)).at; down = 1; n = 0; await m.evaluate(() => window.__ShE({ id: 'w2', s: 2e12, e: 2e12, pname: 'T', sets: [[0, 60, 10, 0, 5]] })); await m.waitForTimeout(8000); expect(n, 'not for ever').toBe(6);
+  down = 2; n = 0; await m.evaluate(() => window.__ShE({ id: 'w3', s: 3e12, e: 3e12, pname: 'T', sets: [[0, 60, 10, 0, 5]] })); await expect.poll(() => n, { timeout: 8000 }).toBeGreaterThan(0); const t = await sh(m); expect([t.rs, t.at], 'not counted as sent').toEqual([1, at0]);
+});
