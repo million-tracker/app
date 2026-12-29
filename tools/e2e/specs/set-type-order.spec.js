@@ -104,3 +104,62 @@ test('a plan saved before in the wrong order: preview, editor, workout, superset
   expect((await rows(p)).map(r => r[1])).toEqual([40, 70, 100]);
   expect(p.errs).toEqual([]);
 });
+
+const seed = (items, extra = []) => ({ 'cs:ex': JSON.stringify(['Жим лежачи', 'Присідання зі штангою']), 'cs:plans': JSON.stringify([{ id: 'pA', date: H.today(), name: 'Груди', items }, ...extra]) });
+
+test('superset: the type goes to the top and stays after «Роз’єднати»', async ({ phone }) => {
+  test.setTimeout(240000);
+  const B = [[50, 10], [50, 10], [50, 10]];
+  const p = await phone({ first: 'Taras', ls: seed([{ x: 0, s: [[100, 10], [90, 9], [40, 12]] }, { x: 1, ss: 1, s: B }]) });
+  await p.open(); await H.startPlan(p);
+  if (!(await p.locator('#view [data-a=apswu]').count())) await p.act('open', '0');
+  await p.act('apswu', '0:2'); await p.waitForTimeout(1700);
+  const plan = async () => (await act(p)).plan[0].s.map(s => [s[0], s[2] || 0]);
+  expect(await p.evaluate(() => [...document.querySelector('#view .setlist').children].map(e => /\bwu\b/.test(e.className) ? 1 : 0))).toEqual([1, 0, 0]);
+  await p.act('sround', '0'); await p.act('restskip');
+  expect((await act(p)).sets.filter(s => s[0] === 0).map(s => [s[1], s[2], s[3]])).toEqual([[40, 12, 1]]);
+  expect(await plan()).toEqual([[40, 1], [100, 0], [90, 0]]);
+  await p.act('apswu', '0:2'); await p.waitForTimeout(1700);
+  await p.act('ssun', '0'); await H.W(p, 300); await H.openCard(p, '0');
+  expect((await rows(p)).map(r => [r[1], r[3]])).toEqual([[40, true], [90, false], [100, false]]);
+  await p.act('sck', '0:1'); await p.act('restskip'); await p.act('sck', '0:2'); await p.act('restskip');
+  expect((await act(p)).sets.filter(s => s[0] === 0).map(s => [s[1], s[2], s[3]])).toEqual([[40, 12, 1], [90, 9, 1], [100, 10, 0]]);
+  expect(p.errs).toEqual([]);
+});
+
+test('superset: a typed weight of the next set stays when a later one becomes a ramp-up', async ({ phone }) => {
+  test.setTimeout(240000);
+  const p = await phone({ first: 'Taras', ls: seed([{ x: 0, s: [[40, 12, 1], [100, 10], [70, 6]] }, { x: 1, ss: 1, s: [[50, 10], [50, 10], [50, 10]] }]) });
+  await p.open(); await H.startPlan(p);
+  if (!(await p.locator('#view [data-a=apswu]').count())) await p.act('open', '0');
+  await H.typeIn(p, '#view input.win[data-x="0"]', 45);
+  await p.act('apswu', '0:2'); await p.act('apswu', '0:2'); await p.waitForTimeout(1700);
+  await p.act('sround', '0');
+  expect((await act(p)).sets.filter(s => s[0] === 0).map(s => [s[1], s[3]])).toEqual([[45, 1]]);
+  expect((await act(p)).plan[0].s.slice(1).map(s => [s[0], s[2] || 0])).toEqual([[70, 2], [100, 0]]);
+  expect(p.errs).toEqual([]);
+});
+
+test('editor: the open comment field moves with its set', async ({ phone }) => {
+  const p = await phone({ first: 'Taras', ls: seed([{ x: 0, s: [[100, 10], [100, 10], [40, 12]] }]) });
+  await p.open(); await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pedit'; b.dataset.x = 'pA'; document.querySelector('#view').append(b); b.click(); }); await H.W(p, 400);
+  await p.act('pswu', '0:2'); await p.act('pscm', '0:2');
+  await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.waitForTimeout(1700);
+  expect(await ed(p)).toEqual([[40, 12, 1], [100, 10, 0], [100, 10, 0]]);
+  expect(await p.evaluate(() => [...document.querySelectorAll('#sheetBody [data-pc=set]')].map(e => e.dataset.pj))).toEqual(['0']);
+  expect(p.errs).toEqual([]);
+});
+
+for (const [n, edit, want] of [
+  ['the last set becomes a warm-up', async p => { await p.act('pswu', '0:2'); await p.waitForTimeout(1700); }, [[70, 7, 1], [110, 11, 0], [97, 9, 0]]],
+  ['saved before the row has moved', async p => { await p.act('pswu', '0:2'); }, [[70, 7, 1], [110, 11, 0], [97, 9, 0]]],
+  ['the first set is deleted', async p => { await p.act('psdel', '0:0'); }, [[97, 9, 0], [65, 7, 0]]],
+]) test('next week keeps its weights and reps: ' + n, async ({ phone }) => {
+  const nx = new Date(Date.parse(H.today() + 'T12:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);
+  const p = await phone({ first: 'Taras', ls: seed([{ x: 0, s: [[100, 10], [90, 8], [60, 6]] }], [{ id: 'pB', date: nx, name: 'Груди', items: [{ x: 0, s: [[110, 11], [97, 9], [65, 7]] }] }]) });
+  await p.open(); await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'pedit'; b.dataset.x = 'pA'; document.querySelector('#view').append(b); b.click(); }); await H.W(p, 400);
+  await edit(p); await p.act('pprop', 'next'); await p.act('psave'); await H.W(p, 700);
+  const s = await p.evaluate(() => JSON.parse(localStorage.getItem('cs:plans')).find(q => q.id === 'pB').items[0].s.map(s => [s[0], s[1], s[2] || 0]));
+  expect(s).toEqual(want);
+  expect(p.errs).toEqual([]);
+});

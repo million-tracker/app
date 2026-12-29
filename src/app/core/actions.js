@@ -776,7 +776,7 @@ const G = {
   },
   pedit(t) {
     const e = o.plans.find(n => n.id === t);
-    e && ((o.pe = JSON.parse(JSON.stringify(e))), (o.confirm = null), H(Un(), "plan"));
+    e && ((o.pe = JSON.parse(JSON.stringify(e))), (o.pe.items = SoP(o.pe.items)), (o.confirm = null), H(Un(), "plan"));
   },
   padd(t) {
     (Et(), (t = +t), o.pe.items.push({ x: t, s: tp(o.pe, t) }), k(), Dt());
@@ -1878,7 +1878,9 @@ const G = {
       l = i && i.s[n];
     if (!l) return;
     ((l[2] = l[2] === 1 ? 2 : l[2] === 2 ? 0 : 1), l.length > 3 && !l[2] && !l[3] && (l.length = Math.max(2, l.length)));
-    const r = s.sets.filter(c => c[0] === e).length;
+    const r = s.sets.filter(c => c[0] === e).length,
+      q = pa(s, e)[n - r];
+    q && (q.t = l[2] || 0);
     if (n === r) {
       const c = pn(e);
       c.wu = l[2] || 0;

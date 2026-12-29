@@ -315,6 +315,13 @@ function SoS(t, x, P, d) {
 /* copies of plan exercises with their sets in order */ function SoI(L) {
   return (L || []).map(e => (e && Array.isArray(e.s) ? Object.assign({}, e, { s: SoT(e.s) }) : e));
 }
+/* the editor remembers which stored set each row was (index in type order), so a moved row is still compared with its own old one in `PrM` */ const SoO =
+  new WeakMap();
+function SoP(L) {
+  const R = SoI(L);
+  R.forEach(e => (e.s || []).forEach((s, j) => SoO.set(s, j)));
+  return R;
+}
 /* active workout: rows of the screen by type. Moves only screen rows (t.so), pending sets and their plan slots; logged sets stay in logged order */ function SoR(
   t,
   x,
@@ -335,7 +342,8 @@ function SoS(t, x, P, d) {
   S && S.length === n + P.length && (c.s = S.slice(0, n).concat(q.map(j => S[j])));
   const m = t.rd[x][0],
     h = pn(x);
-  m && ((h.w = m.w), (h.r = m.r), (h.wu = m.t || 0));
+  /* the next set is the same → its draft stays: a superset keeps the typed weight only there */
+  m && m !== P[0] && ((h.w = m.w), (h.r = m.r), (h.wu = m.t || 0));
 }
 /* the type of a set is chosen by 1–3 taps on the same number: the rows move a second after the last tap, never under the finger or an open keyboard */ let SoD = 0;
 ["touchstart", "touchend", "touchcancel"].forEach(e =>
