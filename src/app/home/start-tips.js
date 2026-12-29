@@ -256,7 +256,7 @@ function GPr(di, on0, op, qt) {
         return;
       const M = JSON.parse(JSON.stringify(M0)),
         nn = (String(N.name || "").match(WP) || [""])[0] + (v.n || a("День") + " " + (di + 1));
-      if (fo(Object.assign({}, N, { items: M, name: nn })) === fo(N)) return;
+      if (fo(Object.assign({}, N, { items: SoI(M), name: nn })) === fo(Object.assign({}, N, { items: SoI(N.items) }))) return;
       ((N.items = M), (N.name = nn), N.gen && (N.gd = di), n++, N.sent && ((N.chg = Date.now()), S.push(N)));
     });
     if (!n) return n;
@@ -281,7 +281,7 @@ function J0() {
   if (t) {
     if ((Jt === "plan" && Et(), t.id && t._tpl == null)) {
       const e = o.plans.find(n => n.id === t.id);
-      if (e && fo(e) === fo(t)) {
+      if (e && fo(Object.assign({}, e, { items: SoI(e.items) })) === fo(Object.assign({}, t, { items: SoI(t.items) }))) {
         Fs();
         return;
       }
@@ -303,7 +303,7 @@ function J0() {
       return;
     }
     try {
-      localStorage.setItem(Jl, JSON.stringify({ at: Date.now(), pe: t }));
+      localStorage.setItem(Jl, JSON.stringify({ at: Date.now(), pe: t, so: SoM(t.items) }));
     } catch {}
   }
 }
@@ -1287,7 +1287,7 @@ function ug() {
   const e = t.pe;
   {
     const n = e.id && o.plans.find(s => s.id === e.id);
-    if (n && fo(n) === fo(e)) return (Fs(), "");
+    if (n && fo(Object.assign({}, n, { items: SoI(n.items) })) === fo(Object.assign({}, e, { items: SoI(e.items) }))) return (Fs(), "");
   }
   if (KbH("tb_pedx", t.at)) return "";
   return (

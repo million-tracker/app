@@ -314,6 +314,7 @@ function Vs(t, e, n, s, i) {
   }
 }
 function Kp(t, e, n, s) {
+  e == null && (t = SoT(t));
   let i = 0;
   const l = Di(n);
   return (
@@ -378,7 +379,7 @@ function Br(t) {
   }
 }
 function qp(t) {
-  const e = t.s || [];
+  const e = SoT(t.s || []);
   if (!e.length) return "";
   if (e.every(s => s[0] === e[0][0] && s[1] === e[0][1] && (s[4] || 0) === (e[0][4] || 0)))
     return e.length + " × " + Ys(e[0]) + (e[0][0] > 0 ? " · " + Nt(e[0][0]) + " " + Z() : "");

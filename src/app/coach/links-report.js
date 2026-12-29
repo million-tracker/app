@@ -230,6 +230,7 @@ function RpM(A, c) {
   const W = A.filter(v => v[2]).map(v => [v[0], v[1], v[2] === 2 ? 2 : 1]),
     R = A.filter(v => !v[2]).map(v => [v[0], v[1]]);
   if (!Array.isArray(c) || !c.length) return A.map(v => (v[2] ? [v[0], v[1], v[2] === 2 ? 2 : 1] : [v[0], v[1]]));
+  c = SoT(c);
   let wi = 0,
     ri = 0;
   const Q = c.map(v => (v[2] ? (wi < W.length ? W[wi++] : [v[0], v[1], v[2] === 2 ? 2 : 1]) : ri < R.length ? R[ri++] : [v[0], v[1]]));
@@ -339,7 +340,8 @@ const Pch = t =>
   t,
   e,
 ) {
-  const n = c => (c || []).map(p => [Math.round((+p[0] || 0) * 100) / 100, +p[1] || 0, p[2] === 2 ? 2 : p[2] ? 1 : 0]),
+  /* the order of types is not a change */ const n = c =>
+      SoT((c || []).map(p => [Math.round((+p[0] || 0) * 100) / 100, +p[1] || 0, p[2] === 2 ? 2 : p[2] ? 1 : 0])),
     s = n(t),
     i = n(e);
   return s.length === i.length && s.every((l, r) => l[1] === i[r][1] && l[2] === i[r][2] && (!l[0] || l[0] === i[r][0]));

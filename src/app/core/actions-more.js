@@ -270,7 +270,7 @@ function Hg(t) {
     const l = [+s[1] || 0, +s[2] || 0, s[3] ? (s[3] === 2 ? 2 : 1) : 0];
     (s[5] ? (l[3] = s[5]) : l[2] || (l.length = 2), i.s.push(l));
   }
-  return e;
+  return SoI(e);
 }
 function ap(t) {
   let e = dt(z(t.d), 7);
@@ -291,7 +291,7 @@ function sp(t, e) {
       AA = e && RpA(t, _i),
       S = AA ? RpM(AA, c) : [...d, ...m];
     if (!S.length) continue;
-    const f = { x: p, s: S },
+    const f = { x: p, s: SoT(S) },
       b = n && n.items.find(v => v.x === p);
     (b && (b.c && (f.c = b.c), b.st && (f.st = b.st), b.ss && (f.ss = 1)), s.push(f));
   }

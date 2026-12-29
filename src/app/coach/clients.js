@@ -235,9 +235,17 @@ function PrM(O, N, T) {
       ti = T.find(e => K(e) === K(ni));
     if (!oi || !ti) return c;
     const off = tw(ti.s) - tw(oi.s);
+    /* each set is compared with its own old one (`SoP`); a draft of an older version has no marks: a warm-up added above (or removed) shifts the working sets */
+    const tg = ni.s.some(d => SoO.has(d)),
+      wn = v => v.filter(d => d[2] > 0).length,
+      wo = wn(oi.s),
+      wd = wn(c.s) - wo,
+      ld = c.s.length - oi.s.length,
+      sh = wd > 0 && ld > 0 ? Math.min(wd, ld) : wd < 0 && ld < 0 ? Math.max(wd, ld) : 0;
     c.s.forEach((d, j) => {
-      const od = oi.s[j],
-        td = ti.s[j];
+      const J = tg ? (SoO.get(ni.s[j]) ?? -1) : d[2] > 0 ? (sh > 0 && j >= wo ? -1 : j) : j - sh,
+        od = oi.s[J],
+        td = ti.s[J];
       if (od && td && +d[0] === +od[0] && (d[2] || 0) === (td[2] || 0)) d[0] = td[0];
       else if (off && +d[0] > 0) d[0] = Math.max(0, Math.round((+d[0] + off) * 100) / 100);
       if (od && td && d[1] === od[1] && (+d[4] || 0) === (+od[4] || 0)) {
@@ -291,6 +299,13 @@ function Ur(t, NP) {
   const e = new Set(t.items.map(s => s.x));
   let n = "",
     VPn = 0;
+  o._sot ||
+    t.items.forEach((s, i) => {
+      const S = SoT(s.s),
+        [oi, oj] = String(t._oc || "").split(":");
+      /* the open comment field goes with its set */ S !== s.s && t._oc && +oi === i && (t._oc = i + ":" + S.indexOf(s.s[+oj]));
+      s.s = S;
+    });
   return (
     t.items.length ? NP || (n += Wp(t)) : (n += a('<div class="empty sm">Добавьте упражнения ниже.</div>')),
     t.items.forEach((s, i) => {

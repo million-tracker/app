@@ -412,7 +412,7 @@ function Wc(t, e, K) {
   for (const r of t.e || []) {
     const c = i.items.find(p => n(o.ex[p.x]) === n(r[0]));
     c &&
-      ((r[2] = c.s.map(p => (p[2] ? [Math.round(p[0] * 100) / 100, p[1], p[2] === 2 ? 2 : 1] : [Math.round(p[0] * 100) / 100, p[1]]))),
+      ((r[2] = SoT(c.s).map(p => (p[2] ? [Math.round(p[0] * 100) / 100, p[1], p[2] === 2 ? 2 : 1] : [Math.round(p[0] * 100) / 100, p[1]]))),
       l++);
   }
   for (const r of i.items) {
@@ -422,7 +422,7 @@ function Wc(t, e, K) {
       t.e.push([
         c,
         [],
-        r.s.map(p => (p[2] ? [Math.round(p[0] * 100) / 100, p[1], p[2] === 2 ? 2 : 1] : [Math.round(p[0] * 100) / 100, p[1]])),
+        SoT(r.s).map(p => (p[2] ? [Math.round(p[0] * 100) / 100, p[1], p[2] === 2 ? 2 : 1] : [Math.round(p[0] * 100) / 100, p[1]])),
         "",
       ]);
   }
@@ -490,8 +490,9 @@ function WcT(t) {
   for (const r of t.e || []) {
     const c = Array.isArray(r[2]) && i.items.find(p => n(o.ex[p.x]) === n(r[0]));
     if (!c || c.s.length !== r[2].length) continue;
+    const S = SoT(c.s);
     r[2].forEach((p, j) => {
-      const d = c.s[j],
+      const d = S[j],
         v = d[2] === 2 ? 2 : d[2] ? 1 : 0;
       (p[2] || 0) !== v && +p[0] === Math.round(d[0] * 100) / 100 && +p[1] == +d[1] && (v ? (p[2] = v) : (p.length = 2), l++);
     });
