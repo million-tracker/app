@@ -139,5 +139,12 @@ test('a snapshot the server did not take (503) goes again in a minute and at the
   await m.evaluate(() => { const s = JSON.parse(localStorage.getItem('tb_sh')); s.rs = 1; s.hs = 'old'; s.at = Date.now(); localStorage.setItem('tb_sh', JSON.stringify(s)); });
   n = 0; await open(m); await expect.poll(() => n, { timeout: 12000 }).toBeGreaterThan(0); expect((await sh(m)).rs).toBeUndefined();
   const at0 = (await sh(m)).at; down = 1; n = 0; await m.evaluate(() => window.__ShE({ id: 'w2', s: 2e12, e: 2e12, pname: 'T', sets: [[0, 60, 10, 0, 5]] })); await m.waitForTimeout(8000); expect(n, 'not for ever').toBe(6);
-  down = 2; n = 0; await m.evaluate(() => window.__ShE({ id: 'w3', s: 3e12, e: 3e12, pname: 'T', sets: [[0, 60, 10, 0, 5]] })); await expect.poll(() => n, { timeout: 8000 }).toBeGreaterThan(0); const t = await sh(m); expect([t.rs, t.at], 'not counted as sent').toEqual([1, at0]);
+  down = 2; n = 0; await m.evaluate(() => window.__ShE({ id: 'w3', s: 3e12, e: 3e12, pname: 'T', sets: [[0, 60, 10, 0, 5]] })); await expect.poll(() => n, { timeout: 8000 }).toBeGreaterThan(0); const t = await sh(m); expect([t.rs, t.at, t.tok === 'Sbusy00001'], 'not counted as sent').toEqual([1, at0, false]);
+  // «Update» with a workout in the queue does not say «Updated»; the server is back: said once, nothing is sent after it; the button «open» takes rs away; closing empties the queue
+  const toast = () => m.evaluate(() => document.getElementById('toast')?.textContent || ''); await m.act('shopen'); await m.act('shnow'); await expect.poll(toast, { timeout: 15000 }).toContain('Не вдалося');
+  down = 0; await m.act('shnow'); await expect.poll(toast, { timeout: 15000 }).toContain('Оновлено'); await expect.poll(async () => m.evaluate(() => localStorage.getItem('tb_shq')), { timeout: 12000 }).toBe(null); n = 0; await m.waitForTimeout(1500); expect(n).toBe(0); expect((await sh(m)).rs).toBeUndefined();
+  const mark = x => m.evaluate(y => { const s = JSON.parse(localStorage.getItem('tb_sh')); Object.assign(s, y); localStorage.setItem('tb_sh', JSON.stringify(s)); }, x);
+  await mark({ rs: 1 }); n = 0; await open(m); await expect.poll(() => n, { timeout: 12000 }).toBeGreaterThan(0); await expect.poll(async () => (await sh(m)).rs, 'the same content is sent too').toBeUndefined();
+  await m.evaluate(() => localStorage.setItem('tb_shq', JSON.stringify([{ ev: { k: 'w', i: 'q9', t: 'T' }, t: Date.now() }]))); await m.act('shopen'); await m.act('shoff'); await m.act('shoff'); await expect.poll(() => m.evaluate(() => [localStorage.getItem('tb_sh'), localStorage.getItem('tb_shq')].join())).toBe(',');
+  expect(m.errs).toEqual([]);
 });

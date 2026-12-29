@@ -160,16 +160,16 @@ async function Es(t, e) {
   try {
     const i = await zc(),
       l = Js(JSON.stringify(Object.assign({}, i, { at: 0 })));
-    if (!t && l === n.hs) return;
+    if (!t && !n.rs && l === n.hs) return;
     /* 28.12: au = sent by the app itself: an access that was closed on the other phone stays closed (off); dv = this phone, so its late request does not replace a newer snapshot */
     const r = await ShP(Object.assign({ snap: i, au: 1, dv: MbQ()[0] }, v ? { ev: v } : {}));
     if (r && r.off) {
       const n2 = As();
       n2 && n2.tok === n.tok && (kl(null), ShQs([]), A(), Jt === "share" && H(Jo(), "share"));
     } else if (r && r.tok) {
-      Es._ok = Date.now();
+      r.busy || ((Es._ok = Date.now()), clearTimeout(Es._tm));
       const n2 = As();
-      n2 && n2.on && (delete n2.rs, kl(Object.assign(n2, { tok: r.tok }, r.busy ? { rs: 1 } : { at: s, hs: l })));
+      n2 && n2.on && (delete n2.rs, kl(Object.assign(n2, r.busy ? { tok: n2.tok || r.tok, rs: 1 } : { tok: r.tok, at: s, hs: l })));
       v || (Es._w = 0);
       if (v && (!("evr" in r) || r.evr)) {
         const j = JSON.stringify(v);
@@ -240,7 +240,16 @@ async function wh() {
     const e = await zc(),
       n = await _t("/api/share/put", { snap: e, dv: MbQ()[0] });
     if (!n || !n.tok) throw 0;
-    return ((t.tok = n.tok), (t.at = Date.now()), (t.hs = Js(JSON.stringify(Object.assign({}, e, { at: 0 })))), kl(t), t);
+    return (
+      delete t.rs,
+      clearTimeout(Es._tm),
+      (Es._w = 0),
+      (t.tok = n.tok),
+      (t.at = Date.now()),
+      (t.hs = Js(JSON.stringify(Object.assign({}, e, { at: 0 })))),
+      kl(t),
+      t
+    );
   } catch {
     return (tt(a("Не удалось подключиться к серверу. Попробуйте позже.")), null);
   }
@@ -1031,6 +1040,8 @@ const Eh = {
       return;
     }
     kl(null);
+    /* 29.12: a workout still in the queue is not told to the coach who gets a new access later */ ShQs([]);
+    clearTimeout(Es._tm);
     try {
       localStorage.setItem("tb_shx", "1");
     } catch {}
