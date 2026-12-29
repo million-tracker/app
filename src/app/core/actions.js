@@ -746,7 +746,7 @@ const G = {
   },
   pedraft() {
     const t = Xl();
-    t && ((o.pe = t.pe), (o.confirm = null), H(Un(), "plan"));
+    t && ((o.pe = t.pe), SoU(t.pe.items, t.so), (o.confirm = null), H(Un(), "plan"));
   },
   pedraftx() {
     (Fs(), A());
@@ -1043,7 +1043,8 @@ const G = {
     const e = o.pe,
       n = (e._pct != null ? e._pct : 5) * +t,
       s = e._scope === "wu" ? "wu" : "work",
-      i = JSON.stringify(e.items);
+      i = JSON.stringify(e.items),
+      so = SoM(e.items);
     let l = 0,
       r = 0;
     for (const c of e.items) {
@@ -1058,7 +1059,8 @@ const G = {
         Math.abs(f - u[0]) > 1e-6 && ((u[0] = f), r++);
       }
     }
-    ((e._undo = r ? i : e._undo),
+    (r && (e._uso = so),
+      (e._undo = r ? i : e._undo),
       (e._msg = l
         ? a("Изменено подходов: ") + r + a(" из ") + l + (r < l ? a(". Остальные без изменений: разница меньше шага.") : ".")
         : a("Нет подходов с весом для изменения.")),
@@ -1066,7 +1068,15 @@ const G = {
       Dt());
   },
   pundo() {
-    (Et(), o.pe._undo && ((o.pe.items = JSON.parse(o.pe._undo)), (o.pe._undo = null), (o.pe._msg = a("Изменение отменено."))), k(), Dt());
+    (Et(),
+      o.pe._undo &&
+        ((o.pe.items = JSON.parse(o.pe._undo)),
+        SoU(o.pe.items, o.pe._uso),
+        (o.pe._undo = null),
+        delete o.pe._uso,
+        (o.pe._msg = a("Изменение отменено."))),
+      k(),
+      Dt());
   },
   psdel(t) {
     Et();
@@ -1135,6 +1145,7 @@ const G = {
       delete t._pct,
       delete t._scope,
       delete t._undo,
+      delete t._uso,
       delete t._msg,
       delete t._oc,
       delete t._src,

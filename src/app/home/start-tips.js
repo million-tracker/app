@@ -303,7 +303,7 @@ function J0() {
       return;
     }
     try {
-      localStorage.setItem(Jl, JSON.stringify({ at: Date.now(), pe: t }));
+      localStorage.setItem(Jl, JSON.stringify({ at: Date.now(), pe: t, so: SoM(t.items) }));
     } catch {}
   }
 }

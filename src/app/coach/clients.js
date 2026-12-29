@@ -235,7 +235,7 @@ function PrM(O, N, T) {
       ti = T.find(e => K(e) === K(ni));
     if (!oi || !ti) return c;
     const off = tw(ti.s) - tw(oi.s);
-    /* each set is compared with its own old one (`SoP`); a restored draft has no marks: a warm-up added above (or removed) shifts the working sets */
+    /* each set is compared with its own old one (`SoP`); a draft of an older version has no marks: a warm-up added above (or removed) shifts the working sets */
     const tg = ni.s.some(d => SoO.has(d)),
       wn = v => v.filter(d => d[2] > 0).length,
       wo = wn(oi.s),

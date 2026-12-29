@@ -153,6 +153,8 @@ test('editor: the open comment field moves with its set', async ({ phone }) => {
 for (const [n, edit, want] of [
   ['the last set becomes a warm-up', async p => { await p.act('pswu', '0:2'); await p.waitForTimeout(1700); }, [[70, 7, 1], [110, 11, 0], [97, 9, 0]]],
   ['saved before the row has moved', async p => { await p.act('pswu', '0:2'); }, [[70, 7, 1], [110, 11, 0], [97, 9, 0]]],
+  ['after «+%» and «Скасувати зміну»', async p => { await p.act('pswu', '0:2'); await p.waitForTimeout(1700); await p.act('papply', '1'); await p.act('pundo'); }, [[70, 7, 1], [110, 11, 0], [97, 9, 0]]],
+  ['from a restored draft', async p => { await p.act('pswu', '0:2'); await p.waitForTimeout(1700); await p.act('close'); await H.W(p, 500); await p.act('pedraft'); await H.W(p, 500); }, [[70, 7, 1], [110, 11, 0], [97, 9, 0]]],
   ['the first set is deleted', async p => { await p.act('psdel', '0:0'); }, [[97, 9, 0], [65, 7, 0]]],
 ]) test('next week keeps its weights and reps: ' + n, async ({ phone }) => {
   const nx = new Date(Date.parse(H.today() + 'T12:00:00Z') + 7 * 864e5).toISOString().slice(0, 10);

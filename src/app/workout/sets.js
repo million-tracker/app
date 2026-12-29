@@ -322,6 +322,13 @@ function SoP(L) {
   R.forEach(e => (e.s || []).forEach((s, j) => SoO.set(s, j)));
   return R;
 }
+/* the marks do not survive JSON (draft, «undo»): saved beside it and put back */ function SoM(L) {
+  return (L || []).map(e => (e.s || []).map(s => SoO.get(s) ?? -1));
+}
+function SoU(L, M) {
+  Array.isArray(M) &&
+    (L || []).forEach((e, i) => (e.s || []).forEach((s, j) => Array.isArray(M[i]) && M[i][j] >= 0 && SoO.set(s, M[i][j])));
+}
 /* active workout: rows of the screen by type. Moves only screen rows (t.so), pending sets and their plan slots; logged sets stay in logged order */ function SoR(
   t,
   x,
