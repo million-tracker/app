@@ -85,7 +85,7 @@ test('after a lost client: add her again, «Знайти втрачені пла
 // 20.12: the daily cleanup had already run today on the old version — the first start of this version runs it at once (os(2)) and reports the key count.
 test('first start of this version: orphan chunks removed at once, key count reported', async ({ phone, api }) => {
   const ls = { tb_house: '9999-12-31' };
-  for (let i = 0; i < 700; i++) ls['cs:plans__yy' + (i % 9) + 'cd_' + i] = 'x';
+  for (let i = 0; i < 850; i++) ls['cs:plans__yy' + (i % 9) + 'cd_' + i] = 'x';
   const c = await phone({ first: 'Андрій', coach: true, ls });
   await c.open();
   await expect.poll(() => c.evaluate(() => Object.keys(localStorage).filter(x => x.startsWith('cs:plans__yy')).length), { timeout: 20000 }).toBe(0);
@@ -116,7 +116,7 @@ test('first start: orphan chunks of keys not read this session or already delete
 test('a write that keeps failing does not keep its old orphan chunks; removal is checked and the report says what is left', async ({ phone, api }) => {
   test.setTimeout(120000);
   const ls = { 'cs:cl': JSON.stringify([{ n: 'Ан', at: Date.now() - 864e5 }]), tb_house: '9999-12-31' };
-  for (let i = 0; i < 700; i++) ls['cs:cl__ww' + (i % 9) + 'ab_' + i] = 'x';
+  for (let i = 0; i < 850; i++) ls['cs:cl__ww' + (i % 9) + 'ab_' + i] = 'x';
   const c = await phone({ first: 'Андрій', coach: true, ls });
   await c.addInitScript(() => {
     const t = setInterval(() => {
@@ -128,7 +128,7 @@ test('a write that keeps failing does not keep its old orphan chunks; removal is
   await c.open();
   await expect.poll(() => c.evaluate(() => Object.keys(localStorage).filter(x => x.startsWith('cs:cl__ww')).length), { timeout: 30000 }).toBe(0);
   expect(await c.evaluate(() => window.__clw), 'the client list write was running').toBeGreaterThan(0);
-  await expect.poll(() => (api.err || []).map(x => x.m).join('\n'), { timeout: 20000 }).toMatch(/cloud-keys keys \d+ rm 700\/700 now \d+ cl~/);
+  await expect.poll(() => (api.err || []).map(x => x.m).join('\n'), { timeout: 20000 }).toMatch(/cloud-keys keys \d+ rm 850\/850 now \d+ cl~/);
   expect(c.errs).toEqual([]);
 });
 
@@ -155,5 +155,45 @@ test('every start removes cut plans/cl chunks; chunks a newer header (another de
   const left = () => c.evaluate(() => Object.keys(localStorage).filter(x => /^cs:(plans|cl)__/.test(x)).sort());
   await expect.poll(left, { timeout: 30000 }).toEqual(['cs:plans__gA_0', 'cs:plans__gA_1', 'cs:plans__gB_0', 'cs:plans__gB_1']);
   expect((api.err || []).filter(x => /cloud-/.test(x.m)), 'a quiet sweep, no report').toEqual([]);
+  expect(c.errs).toEqual([]);
+});
+
+// 30.12 (owner: two «cloud-save ? keys 450 rm 1/1» in a day, nothing had failed): the daily check is silent below 800 keys, above it says «cloud-keys».
+for (const [n, m] of [[440, null], [850, /^cloud-keys keys 850 rm 1\/1 now \d+ /]]) {
+  test(`daily check of a healthy store, ${n} keys: ${m ? '«cloud-keys»' : 'no report'}`, async ({ phone, api }) => {
+    const old = new Date(Date.now() - 25 * 864e5).toISOString().slice(0, 10);
+    const ls = { 'cs:cl': JSON.stringify([{ n: 'Ан', at: Date.now() - 864e5 }]), tb_gc3: '1', ['cs:eatt_' + old]: '[]' };
+    for (let i = 0; i < n; i++) ls['cs:mpd_m' + i + '_0'] = '[]';
+    const c = await phone({ first: 'Андрій', coach: true, ls });
+    await c.open();
+    await expect.poll(() => c.evaluate(k => localStorage.getItem(k), 'cs:eatt_' + old), { timeout: 20000 }).toBe(null);
+    const rep = () => (api.err || []).map(x => x.m).filter(x => /^cloud-/.test(x));
+    if (m) await expect.poll(() => rep().join('\n'), { timeout: 15000 }).toMatch(m);
+    else await c.waitForTimeout(6000);
+    expect(rep().length).toBe(m ? 1 : 0);
+    expect(c.errs).toEqual([]);
+  });
+}
+
+// 30.12: a write that gave up because the cloud did not answer the reading before it (no refusal, so no reason) says «no answer», not «?».
+test('the cloud does not answer the reading before a write: the report says «no answer», the change stays on the phone', async ({ phone, api }) => {
+  test.setTimeout(240000);
+  const ls = { 'cs:cl': JSON.stringify([{ n: 'Аня', at: Date.now() - 864e5 }]), tb_house: '9999-12-31', tb_gc3: '1' };
+  const c = await phone({ first: 'Марія', coach: true, ls });
+  await c.addInitScript(() => {
+    const t = setInterval(() => {
+      const CS = window.Telegram && Telegram.WebApp && Telegram.WebApp.CloudStorage; if (!CS || CS.__na) return;
+      const get = CS.getItems.bind(CS); CS.__na = 1; clearInterval(t);
+      CS.getItems = (k, cb) => window.__mute && k.includes('cl') ? setTimeout(() => cb('UNKNOWN_ERROR'), 20) : get(k, cb);
+    }, 1);
+  });
+  await c.open(); await c.waitForTimeout(5000);
+  await c.evaluate(() => { window.__mute = 1; });
+  await c.act('cladd'); await c.waitForTimeout(400);
+  await c.locator('#cln').fill('Ілонка'); await c.act('clsave');
+  await expect.poll(() => (api.err || []).map(x => x.m).join('\n'), { timeout: 180000, intervals: [3000] }).toMatch(/cloud-save no answer keys \d+/);
+  expect(await c.evaluate(() => Object.keys(localStorage).some(k => /^tb_q_.*_cl$/.test(k) && localStorage.getItem(k).includes('Ілонка'))), 'waits on the phone').toBe(true);
+  await c.evaluate(() => { window.__mute = 0; window.dispatchEvent(new Event('online')); });
+  await expect.poll(() => c.evaluate(() => (localStorage.getItem('cs:cl') || '').includes('Ілонка')), { timeout: 60000 }).toBe(true);
   expect(c.errs).toEqual([]);
 });
