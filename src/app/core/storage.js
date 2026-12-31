@@ -544,7 +544,8 @@ function os(F) {
                 }
               });
             }
-            if (F !== 3 && (F === 1 || e.length > 300)) {
+            /* 30.12 (owner): the daily check called itself «cloud-save ?» on every store above 300 keys although nothing had failed. Only a write that gave up (F=1) is «cloud-save»; the size of the store is told as «cloud-keys» from 800 keys (Telegram keeps ≤1024) */
+            if (F === 1 || (F !== 3 && e.length >= 800)) {
               const e2 = await new Promise(w => {
                 let d = 0;
                 const T = setTimeout(() => {
@@ -559,7 +560,7 @@ function os(F) {
                 }
               });
               ErR(
-                (F === 2 ? "cloud-keys" : "cloud-save " + ErC(CsWE || "?", 60)) +
+                (F === 1 ? "cloud-save " + ErC(CsWE || "no answer", 60) : "cloud-keys") +
                   " keys " +
                   Math.round(e.length / 50) * 50 +
                   " rm " +
