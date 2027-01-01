@@ -21,8 +21,8 @@ Auto mode (`on()`): after the form (and «Пульс для кардіо») the 
 One training day allowed in both modes: `gwd` keeps `days = max(1, wd.length)`, `uh`/`gman` set `days = wd.length`; 1 day → Full body A/B alternating weeks (`ll`: `n<=2`), weekly volume card shows the honest lower range.
 
 ## First entry chat (owner 01.01.2027)
-The first program of a new person is made by the chat (`design-i18n.md` «First entry chat»): `ObGen` fills the own profile (`mode: auto`, 4 weeks, `sa: 1`, `st: ""`, `bar: false`, «Підтримка» → `recomp`), `Cc` builds the days, the preview is shown before anything is saved.
-`GmPut(days, client|null)` = the one way of a program into the calendar, taken out of `gmake` without changes (replaces future undone workouts of earlier programs, skips days that already have a plan). Start = the nearest chosen day; after 21:00 `gS0` starts from tomorrow, as in the generator.
+The first program of a new person is made by the chat (`design-i18n.md` «First entry chat»): `ObGen` fills the own profile (`mode: auto`, 4 weeks, `sa: 1`, `st` = the date of «Коли почнемо?», `bar: false`, «Підтримка» → `recomp`), `Cc` builds the days, the preview is shown before anything is saved.
+`GmPut(days, client|null)` = the one way of a program into the calendar, taken out of `gmake` without changes (replaces future undone workouts of earlier programs, skips days that already have a plan). Start = the nearest chosen day (after 21:00 from tomorrow, `gS0`) or the date picked in the chat; the first workout is on that date even if it is not one of the days, then `gSch` goes on by the days.
 
 ## «Складу сам» always opens the current program (06.12, owner: «показує стару програму»)
 `vl` builds the template from current plans (`vl` → `ml`), keeps the draft in the profile (`based`) and a signature `bsig` = `BSg(ml())` (ids, names, items; in `tb_gen` and the client profile); reloads when plans changed, keeps an unsaved draft otherwise.

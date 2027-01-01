@@ -560,6 +560,8 @@ function DvOnb() {
       wd: list(num(0, 6)),
       p0: list(num(0, 6)),
       tr: num(1, 7),
+      sd: v => typeof v == "string" && DvDt(v) === v,
+      so: num(0, 1),
       sk: num(0, 99),
       nt: v =>
         DvO(v) &&

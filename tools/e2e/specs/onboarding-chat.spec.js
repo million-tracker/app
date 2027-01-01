@@ -48,7 +48,7 @@ async function slide(p, i) { const b = await p.locator('#ob .obst').boundingBox(
 async function program(p, { lvl, n, pl = 0, hl = ['none'] } = {}) { // from the norm to «Програма готова»
   await next(p); lvl != null && await set(p, 'lvl:' + lvl);
   await next(p); n && await set(p, 'n:' + n);
-  await next(p); await next(p); await set(p, 'pl:' + pl); await next(p);
+  await next(p); await next(p); await next(p); await set(p, 'pl:' + pl); await next(p);
   for (const x of hl) await set(p, 'hl:' + x);
   await next(p);
 }
@@ -109,7 +109,11 @@ for (const lang of ['uk', 'ru', 'en']) test(`whole way ${lang}`, async ({ phone,
   await next(p); await look('lvl'); await bf('norm', 'lvl');
   await next(p); await look('cnt'); await bf('lvl', 'cnt');
   await next(p); await look('days'); await bf('cnt', 'days');
-  await next(p); await look('place'); await bf('days', 'place');
+  const day = { uk: 'П’ятниця, 1 січня', ru: 'Пятница, 1 января', en: 'Friday, 1 January' }[lang];
+  await next(p); await look('start'); await bf('days', 'start');
+  await expect(p.locator('#ob .obt')).toHaveCount(2); await expect(p.locator('#ob .obt').first()).toContainText(day); await expect(p.locator('#ob .obt').first()).toHaveAttribute('aria-pressed', 'true');
+  await p.locator('#ob .obt[data-a=obcm]').tap(); await W(p, 200); expect(await p.txt('#ob .obpb')).not.toMatch(foreign); await back(p); expect(await step(p)).toBe('start'); await expect(p.locator('#ob .obcd')).toHaveCount(0); // «Back» closes the calendar, not the step
+  await next(p); await look('place'); await bf('start', 'place'); await expect(p.locator('#ob .obme').last()).toHaveText(day);
   await set(p, 'pl:0'); await next(p); await look('health'); await bf('place', 'health');
   await expect(p.locator('#ob [data-a=obnext]')).toBeDisabled();
   await set(p, 'hl:none'); await next(p); await look('prog'); await bf('health', 'prog');
@@ -170,9 +174,9 @@ test('an early answer changed, closed and continued', async ({ phone }) => {
   // closed in the middle: the card «Ваш старт» goes on from the same step
   const go = async () => { await p.open(); await W(p, 1200); await expect(p.locator('#sheet')).toBeHidden(); const b = p.locator('#view .onbl [data-a=onbme]'); await expect(b).toHaveText('Продовжити'); await b.tap(); await W(p, 500); };
   await go(); expect(await step(p)).toBe('cnt');
-  await next(p); await set(p, 'wd:5'); await next(p); // 4 days → 4 workouts a week
+  await next(p); await set(p, 'wd:5'); await next(p); await next(p); // 4 days → 4 workouts a week
   expect((await ob(p)).wd).toEqual([0, 2, 4, 5]); expect(await p.txt('#ob .obl')).toContain('4 тренування на тиждень');
-  await back(p); await back(p); await expect(p.locator('#ob [data-x="n:4"]')).toHaveAttribute('aria-pressed', 'true'); await next(p); await next(p);
+  await back(p); await back(p); await back(p); await expect(p.locator('#ob [data-x="n:4"]')).toHaveAttribute('aria-pressed', 'true'); await next(p); await next(p); await next(p);
   await set(p, 'pl:1'); await next(p); await set(p, 'hl:knee'); await next(p);
   expect(await step(p)).toBe('prog'); await next(p);
   const L = await own(p), g1 = new Set(L.map(x => x.gen)); expect(g1.size).toBe(1);
@@ -217,7 +221,7 @@ test('20 % below the basal rate is hidden; maintenance; health is required', asy
   await set(p, 'goal:keep'); await next(p); expect(await step(p)).toBe('norm');
   await back(p); expect(await step(p)).toBe('goal'); await next(p); // no pace step without fat loss
   await next(p); await next(p); expect(await p.txt('#ob .obl')).toMatch(/2–3 рази на тиждень/); // women: two full-body days and an upper day
-  await next(p); await next(p); await set(p, 'pl:2'); await next(p);
+  await next(p); await next(p); await next(p); await set(p, 'pl:2'); await next(p);
   const nx = p.locator('#ob [data-a=obnext]');
   await expect(nx).toBeDisabled();
   await set(p, 'hl:back'); await set(p, 'hl:heart'); await expect(nx).toBeEnabled();
@@ -254,7 +258,7 @@ test('pounds', async ({ phone }) => {
   expect(p.errs).toEqual([]);
 });
 
-const A0 = { v: 1, nm: 'Тест', sex: 'm', age: '32', h: '180', wt: '82', u: 'kg', st: 1, goal: 'keep', lvl: 0, n0: 3, wd: [0, 2, 4], pl: 0, hl: [] };
+const A0 = { v: 1, nm: 'Тест', sex: 'm', age: '32', h: '180', wt: '82', u: 'kg', st: 1, goal: 'keep', lvl: 0, n0: 3, wd: [0, 2, 4], sd: '2027-01-01', pl: 0, hl: [] };
 const at = async (p, o) => { await p.evaluate(v => localStorage.setItem('tb_ob', v), JSON.stringify({ ...A0, ...o })); await p.act('onbme'); await W(p, 450); }; // the chat at a step with these answers
 const USED = { tb_onb: JSON.stringify({ at: Date.parse(NOW), fresh: 1, hide: 0, w: 1 }) };
 
@@ -264,8 +268,9 @@ for (const lang of ['uk', 'ru', 'en']) test('buttons fit with a wide font ' + la
   await p.addStyleTag({ content: '.ob, .ob * { letter-spacing: .06em !important; }' });
   for (const width of [360, 390]) {
     await p.setViewportSize({ width, height: 664 });
-    for (const s of ['name', 'body', 'bmr', 'act', 'goal', 'pace', 'norm', 'lvl', 'cnt', 'days', 'place', 'health', 'prog']) {
-      await at(p, { s, goal: 'loss', pace: 15 }); expect(await step(p)).toBe(s);
+    for (const s of ['name', 'body', 'bmr', 'act', 'goal', 'pace', 'norm', 'lvl', 'cnt', 'days', 'start', 'cal0', 'place', 'health', 'prog']) {
+      if (s === 'cal0') { await at(p, { s: 'start' }); await p.locator('#ob .obt[data-a=obcm]').tap(); await W(p, 200); } else
+      await at(p, { s, goal: 'loss', pace: 15 }); if (s !== 'cal0') expect(await step(p)).toBe(s);
       const bad = await p.evaluate(() => {
         const R = e => e.getBoundingClientRect(), L = [...document.querySelectorAll('#ob .obsn span')].map(R);
         return [...document.querySelectorAll('#ob button:not(.obbk), #ob label.obch, #ob .obb, #ob .obme, #ob .obc')].filter(e => e.scrollWidth > e.clientWidth + 1 || R(e).right > innerWidth).map(e => e.textContent)
@@ -298,12 +303,12 @@ test('days picked by hand are not «suggested»; 7 days', async ({ phone }) => {
   await at(p, { s: 'cnt' }); await next(p); expect(await last()).toContain('Пропоную понеділок, середу й п’ятницю');
   for (const d of [0, 2, 4, 1, 3, 6]) await set(p, 'wd:' + d);
   expect(await last()).toContain('Пропоную понеділок'); // the message does not change under the finger
-  await next(p); expect(await step(p)).toBe('place'); await back(p);
+  await next(p); await next(p); expect(await step(p)).toBe('place'); await back(p); await back(p);
   expect(await last()).toMatch(/Ви обрали вівторок, четвер [йі] неділю/); expect(await p.txt('#ob .obl')).not.toContain('Пропоную понеділок');
   await back(p); await next(p); expect(await last()).toContain('Ви обрали вівторок'); // also after «Скільки разів»
   await back(p); await set(p, 'n:4'); await next(p); expect(await last()).toContain('Пропоную понеділок, вівторок, четвер');
   for (const d of [2, 5, 6]) await set(p, 'wd:' + d);
-  await next(p); await next(p); await next(p); expect(await step(p)).toBe('prog'); await next(p); expect(await step(p)).toBe('cal');
+  await next(p); await next(p); await next(p); await next(p); expect(await step(p)).toBe('prog'); await next(p); expect(await step(p)).toBe('cal');
   expect(await p.txt('#ob .obl')).toMatch(/Додав до норми 6 тренувань — більше на тиждень розрахунок не враховує/); expect((await food(p)).tr).toBe(6);
   const t = await target(p); await set(p, 'rm:off'); await next(p); await W(p, 400);
   const r = await recalc(p); expect({ k: r.k, p: r.p, f: r.f, c: r.c }).toEqual(t);
@@ -374,7 +379,7 @@ test('every broken field of the saved chat: it opens and goes on', async ({ phon
   test.setTimeout(240000);
   const p = await phone({ lang: 'uk', ls: USED }); await p.open();
   const C = [{ s: 'place', n0: 1, wd: [3], p0: 'x' }, { s: 'place', n0: 1, wd: [3], p0: [] }, { s: 'health', n0: 1, wd: [3] }, { s: 'days', n0: 1, wd: [], p0: null }, { s: 'cnt', n0: 9, wd: [], p0: [9] }];
-  for (const k of ['nm', 'sex', 'age', 'h', 'wt', 'u', 'st', 'goal', 'pace', 'lvl', 'n0', 'wd', 'p0', 'pl', 'hl', 'gid', 'gsg', 'sk', 'tr', 'rm', 'nt']) for (const v of [null, 'zz', { a: 1 }]) C.push({ s: 'prog', goal: 'loss', pace: 15, [k]: v });
+  for (const k of ['nm', 'sex', 'age', 'h', 'wt', 'u', 'st', 'goal', 'pace', 'lvl', 'n0', 'wd', 'p0', 'pl', 'hl', 'gid', 'gsg', 'sk', 'tr', 'sd', 'so', 'rm', 'nt']) for (const v of [null, 'zz', { a: 1 }]) C.push({ s: 'prog', goal: 'loss', pace: 15, [k]: v });
   for (const o of C) {
     await p.evaluate(v => { localStorage.setItem('tb_ob', v); localStorage.removeItem('tb_quar'); }, JSON.stringify({ ...A0, ...o })); await p.open();
     await p.act('onbme'); await W(p, 400); const n = JSON.stringify(o);
@@ -389,6 +394,75 @@ test('a saved «loss» that is not available is asked again', async ({ phone }) 
   await at(p, { s: 'cal', goal: 'loss', pace: 15, wt: '55' }); expect(await step(p)).toBe('goal'); expect((await ob(p)).goal).toBeUndefined();
   await expect(p.locator('#ob [data-a=obnext]')).toBeDisabled(); await expect(p.locator('#ob .obl')).not.toContainText('Жир іде');
   expect(p.errs).toEqual([]);
+});
+
+// «Коли почнемо?» (owner 02.01): the nearest training day with its date, or a date from the calendar
+const pick = async (p, d) => { await p.locator('#ob .obt[data-a=obcm]').tap(); await W(p, 200); while (!(await p.locator(`#ob .obcd [data-x="sd:${d}"]`).count())) { await p.locator('#ob .obcn[data-x="1"]').tap(); await W(p, 150); } await p.locator(`#ob .obcd [data-x="sd:${d}"]`).tap(); await W(p, 200); };
+const near = p => p.locator('#ob .obt').first();
+const dates = async p => (await own(p)).map(x => x.date + ' ' + x.name + ' ' + x.items.length).sort();
+
+test('start date: the nearest day, today, tomorrow, another month; the same program as the generator', async ({ phone }) => {
+  test.setTimeout(240000);
+  const p = await phone({ lang: 'uk', ls: USED, now: '2027-01-02T12:00:00+02:00' }); await p.open(); // Saturday
+  for (const [d, say] of [['', 'пн, 4 січ'], ['2027-01-02', 'сьогодні'], ['2027-01-03', 'завтра'], ['2027-02-18', 'чт, 18 лют']]) {
+    await p.evaluate(() => localStorage.removeItem('tb_ob')); await at(p, { s: 'start', sd: undefined, goal: 'loss', pace: 15 });
+    await expect(near(p)).toContainText('Понеділок, 4 січня'); await expect(near(p)).toContainText('радимо'); await expect(near(p)).toHaveAttribute('aria-pressed', 'true');
+    if (d) { await pick(p, d); await expect(near(p)).toHaveAttribute('aria-pressed', 'false'); await expect(p.locator('#ob .obt[data-a=obcm]')).toHaveAttribute('aria-pressed', 'true'); }
+    const first = d || '2027-01-04'; expect((await ob(p)).sd).toBe(first);
+    await next(p); await next(p); await next(p); expect(await step(p)).toBe('prog');
+    expect((await p.txt('#ob .obl')).toLowerCase()).toContain('перше тренування · ' + say);
+    await next(p); expect(await step(p)).toBe('cal'); const L = await dates(p); expect(L[0].slice(0, 10)).toBe(first); expect(L.filter(x => !/Кардіо/.test(x)).length).toBe(12);
+    const months = [...new Set((await own(p)).map(x => x.date.slice(0, 7)))]; await expect(p.locator('#ob .obc .obcal').last()).toBeVisible();
+    const caps = (await p.locator('#ob .obc:has(.obcal) .obcap').allInnerTexts()).join(' ').toLowerCase(); for (const m of months) expect(caps).toContain({ '2027-01': 'січень 2027', '2027-02': 'лютий 2027', '2027-03': 'березень 2027' }[m]);
+    await expect(p.locator('#ob .obcal .f')).toHaveText(String(+first.slice(8)));
+    await set(p, 'rm:off'); await next(p); await W(p, 300); expect((await food(p)).tr).toBe(3);
+    await expect(p.locator('#view .onbnx')).toContainText(d === '2027-01-02' ? 'Сьогодні тренування' : d === '2027-01-03' ? 'нд, 3 січ' : say, { ignoreCase: true });
+    // «Million складе» with the same start date
+    await p.act('genopen'); await W(p, 400); await p.act('gst', first); await p.act('gshow'); await W(p, 200); await p.act('gmake'); await W(p, 400); await p.act('close');
+    expect(await dates(p), d).toEqual(L);
+  }
+  expect(p.errs).toEqual([]);
+});
+
+test('start date: limits of the calendar, after 21:00', async ({ phone }) => {
+  const dis = (p, d) => p.locator(`#ob .obcd [data-x="sd:${d}"]`).isDisabled();
+  const p = await phone({ lang: 'uk', ls: USED }); await p.open(); // Friday 12:00 = a training day
+  await at(p, { s: 'start' }); await expect(near(p)).toContainText('П’ятниця, 1 січня');
+  await p.locator('#ob .obt[data-a=obcm]').tap(); await W(p, 200); expect([await dis(p, '2027-01-01'), await dis(p, '2027-01-02')]).toEqual([false, false]); await expect(p.locator('#ob .obcn[data-x="-1"]')).toBeDisabled();
+  for (let i = 0; i < 2; i++) { await p.locator('#ob .obcn[data-x="1"]').tap(); await W(p, 150); }
+  expect([await dis(p, '2027-03-02'), await dis(p, '2027-03-03')]).toEqual([false, true]); await expect(p.locator('#ob .obcn[data-x="1"]')).toBeDisabled();
+  await p.locator('#ob .obpx').tap({ position: { x: 100, y: 40 } }); await W(p, 300); expect(await step(p)).toBe('start'); await expect(p.locator('#ob .obcd')).toHaveCount(0); // a tap outside closes it
+  const q = await phone({ lang: 'uk', ls: USED, now: '2027-01-01T21:30:00+02:00' }); await q.open();
+  await at(q, { s: 'start', sd: undefined }); await expect(near(q)).toContainText('Понеділок, 4 січня');
+  await q.locator('#ob .obt[data-a=obcm]').tap(); await W(q, 200); expect([await dis(q, '2027-01-01'), await dis(q, '2027-01-02')]).toEqual([true, false]);
+  expect([...p.errs, ...q.errs]).toEqual([]);
+});
+
+test('start date: days changed, restart, a passed date, midnight, a chat saved before the question', async ({ phone }) => {
+  test.setTimeout(240000);
+  const p = await phone({ lang: 'uk', ls: USED }); await p.open();
+  await at(p, { s: 'start' }); await back(p); for (const d of [0, 2, 4, 1]) await set(p, 'wd:' + d); await next(p); // Tuesday only
+  await expect(near(p)).toContainText('Вівторок, 5 січня'); expect((await ob(p)).sd).toBe('2027-01-05'); // the proposed date follows the days
+  await pick(p, '2027-01-14'); await next(p); await back(p); await back(p); await set(p, 'wd:3'); await next(p);
+  expect((await ob(p)).sd).toBe('2027-01-14'); await expect(p.locator('#ob .obt[data-a=obcm]')).toContainText('четвер, 14 січня'); // a date of his own stays
+  await next(p); await p.open(); await p.act('onbme'); await W(p, 400); expect(await step(p)).toBe('place'); await expect(p.locator('#ob .obme').last()).toHaveText('Четвер, 14 січня');
+  // one day a week has no tile on «Скільки разів»: the coach says what is marked
+  await at(p, { s: 'cnt', n0: 1, wd: [2] }); await expect(p.locator('#ob .obnote')).toContainText('1 раз на тиждень (Ср)'); await next(p); expect(await step(p)).toBe('days'); expect((await ob(p)).wd).toEqual([2]);
+  // back after a break: the date has passed → asked again; before this question existed → asked, the other answers stay
+  for (const [o, txt] of [[{ s: 'health', sd: '2026-12-28', so: 1 }, 1], [{ s: 'prog', sd: '2026-12-31', so: 0 }, 1], [{ s: 'prog', sd: undefined }, 0]]) {
+    await p.evaluate(v => localStorage.setItem('tb_ob', v), JSON.stringify({ ...A0, ...o })); await p.open(); await p.act('onbme'); await W(p, 400);
+    expect(await step(p)).toBe('start'); expect((await p.txt('#ob .obl')).includes('уже минув')).toBe(!!txt); expect((await ob(p)).sd).toBe('2027-01-01');
+    await next(p); await next(p); await next(p); expect(await step(p)).toBe('prog');
+  }
+  // the program of the previous version is in the calendar: nothing is asked or added again
+  await next(p); const L = await own(p), o = await ob(p); delete o.sd; delete o.so; await p.evaluate(v => localStorage.setItem('tb_ob', v), JSON.stringify(o)); await p.open(); await p.act('onbme'); await W(p, 400);
+  expect(await step(p)).toBe('cal'); expect((await ob(p)).sd).toBe('2027-01-01'); expect((await own(p)).map(x => x.id)).toEqual(L.map(x => x.id));
+  // midnight between «Програма готова» and «Додати в календар»
+  const m = await phone({ lang: 'uk', ls: USED, now: '2027-01-01T20:00:00+02:00' }); await m.open(); await at(m, { s: 'prog' }); expect((await m.txt('#ob .obl')).toLowerCase()).toContain('перше тренування · сьогодні');
+  await m.evaluate(() => { const D = Date; window.Date = new Proxy(D, { construct: (T, a) => (a.length ? new T(...a) : new T(T.now() + 5 * 36e5)), get: (T, k) => (k === 'now' ? () => T.now() + 5 * 36e5 : T[k]) }); });
+  await next(m); expect(await step(m)).toBe('start'); expect(await m.txt('#ob .obl')).toContain('уже минув'); expect(await own(m)).toEqual([]); await expect(near(m)).toContainText('Понеділок, 4 січня');
+  for (let i = 0; i < 4; i++) await next(m); expect(await step(m)).toBe('cal'); expect((await dates(m))[0].slice(0, 10)).toBe('2027-01-04');
+  expect([...p.errs, ...m.errs]).toEqual([]);
 });
 
 test('all days taken off and back; the guide «Почати»; names', async ({ phone }) => {
@@ -416,7 +490,7 @@ for (const [f, e] of require('../data/food-no-pace.json')) test('tb_food without
 test('people who already use Million do not see it; broken saved answers', async ({ phone }) => {
   const a = await phone({ lang: 'uk' }); await a.open(); await W(a, 2500);
   await expect(a.locator('#sheet')).toBeHidden(); await expect(a.locator('#ob')).toHaveCount(0);
-  const bad = { v: 1, s: 'health', nm: 'Олена', sex: 'f', age: 30, h: '165', wt: '60', u: 'kg', st: '1', goal: 'keep', pace: 33, lvl: 0, wd: '1,3', pl: 9, hl: ['knee', 'zzz'] };
+  const bad = { v: 1, s: 'health', nm: 'Олена', sex: 'f', age: 30, h: '165', wt: '60', u: 'kg', st: '1', goal: 'keep', pace: 33, lvl: 0, wd: '1,3', sd: '2027-01-04', pl: 9, hl: ['knee', 'zzz'] };
   const b = await phone({ lang: 'uk', ls: { tb_onb: JSON.stringify({ at: Date.parse(NOW), fresh: 1, hide: 0, w: 1 }), tb_ob: JSON.stringify(bad), tb_food: JSON.stringify({ goal: 'loss', pace: '15', age: '30', h: '165', w: '60', sex: 'f', steps: '7500' }), tb_prof: JSON.stringify({ t: 1, nm: { x: 1 } }) } });
   await b.open(); await W(b, 800);
   expect((await food(b)).pace).toBe(15); expect((await b.evaluate(() => JSON.parse(localStorage.getItem('tb_prof')))).nm).toBeUndefined();

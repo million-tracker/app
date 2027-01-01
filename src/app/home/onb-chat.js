@@ -1,9 +1,9 @@
 /* First entry «Тренироваться самому» as a chat with the Million coach (owner 01.01.2027, rules: docs/zones/design-i18n.md «First entry chat»).
    Nothing is counted here: the norm = Ih (Sc → sd → Mz), the program = Cc (Ec), the plans go to the calendar through GmPut, the profile through PrS.
    The answers and the step live in localStorage.tb_ob ({v:1, s, …}); after «Готово» only {v:1, dn:1, at} stays. Only for the person himself («Для себе»). */
-const ObS = ["name", "body", "bmr", "act", "goal", "pace", "norm", "lvl", "cnt", "days", "place", "health", "prog", "cal"],
+const ObS = ["name", "body", "bmr", "act", "goal", "pace", "norm", "lvl", "cnt", "days", "start", "place", "health", "prog", "cal"],
   ObG1 = { name: 0, body: 1, bmr: 1, act: 2, goal: 3, pace: 3, norm: 3 },
-  ObG2 = { lvl: 0, cnt: 1, days: 1, place: 2, health: 3, prog: 4, cal: 4 },
+  ObG2 = { lvl: 0, cnt: 1, days: 1, start: 1, place: 2, health: 3, prog: 4, cal: 4 },
   ObIc = {
     user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.3-3.9 4.2-5.8 7.5-5.8s6.2 1.9 7.5 5.8"/>',
     body: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 9a5 5 0 0 1 7 0M12 9.5l1.6 2.6"/>',
@@ -40,7 +40,10 @@ let OB = null,
   ObB = 1,
   ObT = 0,
   ObDc = null,
-  ObRo = null;
+  ObRo = null,
+  /* the month calendar of «Выбрать дату» {y, m}; ObLt = 1: the chosen day has passed, the question is asked again */
+  ObCz = null,
+  ObLt = 0;
 function ObSave() {
   OB.at = Date.now();
   try {
@@ -156,14 +159,24 @@ function ObGen() {
     split: "",
     sa: 1,
     sch: "wd",
-    st: "",
+    /* «Первая тренировка» of the generator: the same field and the same schedule (gSch) */
+    st: OB.sd || "",
     ovr: null,
     swap: {},
   });
   Pt();
   return t;
 }
-const ObSg = () => JSON.stringify([OB.goal, OB.sex, ObAge(), ObHg(), ObKg(), OB.st, OB.lvl, OB.wd, OB.pl, OB.hl]);
+/* the nearest training day by the generator's own rule (from tomorrow after 21:00) */
+function ObNr() {
+  const t = { wd: OB.wd.length ? OB.wd : wc[3], days: 1, weeks: 1, st: "" };
+  const S = gSch(t, ["x"], gS0(t));
+  return S.length ? q(S[0].d) : mt();
+}
+const ObLa = () => !(OB.sd >= mt()),
+  ObMx = () => q(dt(new Date(), 60)),
+  ObFd = d => Ee[(z(d).getDay() + 6) % 7] + ", " + z(d).getDate() + " " + Mn[z(d).getMonth()];
+const ObSg = () => JSON.stringify([OB.goal, OB.sex, ObAge(), ObHg(), ObKg(), OB.st, OB.lvl, OB.wd, OB.pl, OB.hl, OB.sd || ""]);
 function ObD() {
   const g = ObSg() + mt() + Q;
   if (!ObDc || ObDc.g !== g) ObDc = { g, d: Cc(ObGen()) };
@@ -513,32 +526,98 @@ function ObCa() {
   const A0 = z(L[0].date),
     l = z(L[L.length - 1].date),
     m0 = dt(A0, 27),
-    B0 = l > m0 ? l : m0,
-    mn = (d, yr) =>
-      d
-        .toLocaleDateString(ia, yr ? { month: "long", year: "numeric" } : { month: "long" })
-        .replace(/\s*[гр]\.$/, "")
-        .replace(/\s*р\.$/, ""),
-    sm = A0.getMonth() === B0.getMonth(),
-    T = sm ? mn(B0, 1) : mn(A0, A0.getFullYear() !== B0.getFullYear()) + " – " + mn(B0, 1);
-  let c = le.map(x => "<i>" + x + "</i>").join("") + "<u></u>".repeat((A0.getDay() + 6) % 7),
+    B0 = l > m0 ? l : m0;
+  let h = "",
     hc = 0;
-  for (let d = A0; d <= B0; d = dt(d, 1)) {
-    const k = q(d),
-      t = M.get(k);
-    t === "c" && (hc = 1);
-    c += '<span class="' + (t === "s" ? "s" : t ? "c" : "") + (d === A0 ? " f" : "") + '">' + d.getDate() + "</span>";
+  /* a program that goes over to the next month: every month under its own name */
+  for (let d = A0, i = 0; d <= B0; i++) {
+    const mo = d.getMonth();
+    let c = (i ? "" : le.map(x => "<i>" + x + "</i>").join("")) + "<u></u>".repeat((d.getDay() + 6) % 7),
+      n = ObMn(d);
+    for (; d <= B0 && d.getMonth() === mo; d = dt(d, 1)) {
+      const t = M.get(q(d));
+      t === "c" && (hc = 1);
+      c += '<span class="' + (t === "s" ? "s" : t ? "c" : "") + (d === A0 ? " f" : "") + '">' + d.getDate() + "</span>";
+    }
+    h += '<span class="obcap">' + y(n) + '</span><div class="obcal">' + c + "</div>";
   }
   return (
-    '<div class="obc"><span class="obcap">' +
-    y(T) +
-    '</span><div class="obcal">' +
-    c +
-    '</div><div class="obleg"><span><i class="s"></i>' +
+    '<div class="obc">' +
+    h +
+    '<div class="obleg"><span><i class="s"></i>' +
     ObL("силовая", "силове", "strength") +
     "</span>" +
     (hc ? '<span><i class="c"></i>' + ObL("кардио", "кардіо", "cardio") + "</span>" : "") +
     "</div></div>"
+  );
+}
+/* «Январь 2027» */
+function ObMn(d) {
+  const t = d.toLocaleDateString(ia, { month: "long" });
+  return t.charAt(0).toUpperCase() + t.slice(1) + " " + d.getFullYear();
+}
+/* «Выбрать дату»: today … +60 days; the dots mark the person's days */
+function ObDs() {
+  const t0 = mt(),
+    /* today until 21:00, as in the generator */
+    a0 = q(gS0({ st: "" })),
+    b0 = ObMx(),
+    f = new Date(ObCz.y, ObCz.m, 1),
+    n = new Date(ObCz.y, ObCz.m + 1, 0).getDate(),
+    nv = (k, l, off) =>
+      '<button class="obcn" data-a="obcm" data-x="' +
+      k +
+      '" aria-label="' +
+      l +
+      '"' +
+      (off ? " disabled" : "") +
+      ">" +
+      (k < 0 ? "‹" : "›") +
+      "</button>";
+  let c = le.map(x => "<i>" + x + "</i>").join("") + "<u></u>".repeat((f.getDay() + 6) % 7);
+  for (let i = 1; i <= n; i++) {
+    const d = q(new Date(ObCz.y, ObCz.m, i));
+    c +=
+      '<button data-a="obset" data-x="sd:' +
+      d +
+      '" aria-label="' +
+      ObFd(d) +
+      '" aria-pressed="' +
+      (d === OB.sd) +
+      '" class="' +
+      (OB.wd.includes((z(d).getDay() + 6) % 7) ? "w" : "") +
+      (d === t0 ? " t" : "") +
+      '"' +
+      (d < a0 || d > b0 ? " disabled" : "") +
+      ">" +
+      i +
+      "</button>";
+  }
+  const h = ObL("Дата первой тренировки", "Дата першого тренування", "First workout date");
+  return (
+    '<div class="obp"><div class="obpx" data-a="obback"></div><div class="obpb" role="dialog" aria-modal="true" aria-label="' +
+    h +
+    '"><i class="obpg"></i><div class="obph"><b>' +
+    h +
+    '</b><button data-a="obback" aria-label="' +
+    a("Закрыть") +
+    '">' +
+    ObSv("x", 20) +
+    '</button></div><div class="obcm">' +
+    nv(-1, a("Предыдущий месяц"), q(f) <= a0) +
+    "<b>" +
+    y(ObMn(f)) +
+    "</b>" +
+    nv(1, a("Следующий месяц"), q(new Date(ObCz.y, ObCz.m + 1, 1)) > b0) +
+    '</div><div class="obcal obcd">' +
+    c +
+    '</div><small class="obs">' +
+    ObL(
+      "Точкой отмечены ваши дни. Дату можно выбрать на 60 дней вперёд.",
+      "Крапкою позначено ваші дні. Дату можна обрати на 60 днів уперед.",
+      "Dots mark your days. You can pick a date up to 60 days ahead.",
+    ) +
+    "</small></div></div>"
   );
 }
 /* what the coach says when step s opens */
@@ -694,6 +773,22 @@ function ObSay(s) {
             ObL(". Неудобно — коснитесь других дней.", ". Незручно — торкніться інших днів.", ". Doesn’t suit you — tap other days."),
         ),
       ];
+    case "start":
+      return [
+        ObB1(
+          (ObLt ? ObL("Выбранный день уже прошёл. ", "Обраний день уже минув. ", "The day you picked has passed. ") : "") +
+            ObL("Когда начнём?", "Коли почнемо?", "When do we start?"),
+        ),
+        ObB1(
+          ObL(
+            "Первая тренировка — в день, который выберете, дальше — по вашим дням: ",
+            "Перше тренування — у день, який оберете, далі — за вашими днями: ",
+            "The first workout is on the day you pick, then on your days: ",
+          ) +
+            OB.wd.map(i => le[i]).join(" · ") +
+            ".",
+        ),
+      ];
     case "place":
       return [
         OB.wd.length !== OB.n0 &&
@@ -812,6 +907,8 @@ function ObAn(s) {
       return ObTm(OB.n0);
     case "days":
       return OB.wd.map(i => le[i]).join(" · ");
+    case "start":
+      return OB.sd ? ObFd(OB.sd) : "";
     case "place":
       return ObPp()[+OB.pl || 0][0];
     case "health":
@@ -973,15 +1070,28 @@ function ObDock() {
           .map((x, i) => ObTl("lvl", i, x[0], x[1], +OB.lvl === i))
           .join("") + ObBt(ObNx())
       );
-    case "cnt":
+    case "cnt": {
+      const n = OB.wd.length;
       return (
         '<div class="obg2 obgt">' +
         ObCn()
-          .map(x => ObTl("n", x[0], ObTm(x[0]), x[1], OB.wd.length === x[0]))
+          .map(x => ObTl("n", x[0], ObTm(x[0]), x[1], n === x[0]))
           .join("") +
         "</div>" +
+        /* 1, 6 or 7 days marked by hand have no tile of their own */
+        (n && (n < 2 || n > 5)
+          ? '<span class="obnote">' +
+            ObL("Сейчас отмечено: ", "Зараз позначено: ", "Marked now: ") +
+            ObTm(n) +
+            ObL(" в неделю", " на тиждень", " a week") +
+            " (" +
+            OB.wd.map(i => le[i]).join(" · ") +
+            ObL("). Можно оставить или выбрать другое.", "). Можна залишити або обрати інше.", "). Keep it or pick another.") +
+            "</span>"
+          : "") +
         ObBt(ObNx())
       );
+    }
     case "days":
       return (
         '<div class="obwd">' +
@@ -1002,6 +1112,28 @@ function ObDock() {
         "</div>" +
         ObBt(ObL("Да, эти дни", "Так, ці дні", "Yes, these days"), !OB.wd.length)
       );
+    case "start": {
+      /* two answers (owner 02.01): the nearest day with its date, or the calendar */
+      const nr = ObNr(),
+        own = OB.sd !== nr;
+      return (
+        ObTl(
+          "sd",
+          nr,
+          ObFd(nr),
+          ObL("ближайший ваш день · советую", "найближчий ваш день · радимо", "your nearest day · recommended"),
+          !own,
+        ) +
+        '<button class="obt" data-a="obcm" data-x="0" aria-haspopup="dialog" aria-pressed="' +
+        own +
+        '"><b>' +
+        ObL("Выбрать дату", "Обрати дату", "Pick a date") +
+        "</b><small>" +
+        (own ? (Q === "en" ? ObFd(OB.sd) : ObFd(OB.sd).toLowerCase()) : ObL("в календаре", "у календарі", "in the calendar")) +
+        "</small></button>" +
+        ObBt(ObNx())
+      );
+    }
     case "place":
       return (
         ObPp()
@@ -1198,7 +1330,7 @@ function ObR(md) {
     fx = a0 && a0.closest && a0.closest("#ob") && a0.dataset.x,
     sl = a0 && a0.classList && a0.classList.contains("obsl");
   w("#obd").innerHTML = ObDock();
-  w("#obpw").innerHTML = OB.s === "pace" ? ObPs() : "";
+  w("#obpw").innerHTML = OB.s === "pace" ? ObPs() : ObCz ? ObDs() : "";
   /* the focus of a keyboard user stays on the same control */
   if (fx) {
     const b = [...document.querySelectorAll("#ob [data-x]")].find(x => x.dataset.x === fx);
@@ -1212,6 +1344,12 @@ function ObR(md) {
 function ObTo(s, md) {
   gi && gi.hide();
   delete OB._e;
+  ObCz = null;
+  /* the day of the start has passed (a break, midnight): the question is asked again */
+  s === "prog" && ObLa() && ((ObLt = 1), (s = "start"));
+  s !== "start" && (ObLt = 0);
+  /* a date the person picked stays while it is not in the past, the proposed one follows the days */
+  s === "start" && !(OB.so && !ObLa()) && ((OB.sd = ObNr()), (OB.so = 0));
   OB.s = s;
   s === "pace" && ObPn();
   s === "days" && (OB.p0 = OB.wd.length ? OB.wd.slice() : (wc[OB.n0] || wc[3]).slice());
@@ -1237,6 +1375,8 @@ function ObOk(s) {
     case "cnt":
     case "days":
       return Array.isArray(OB.wd) && OB.wd.length > 0;
+    case "start":
+      return ObPl() || !ObLa();
     case "place":
       return OB.pl != null;
     case "health":
@@ -1255,6 +1395,14 @@ function ObOpen() {
   OB.st == null && (OB.st = 1);
   /* saved «loss» that is not available for these numbers: the goal is asked again */
   OB.goal === "loss" && ObBd() && ObNo() && (delete OB.goal, delete OB.pace);
+  /* the program is already in the calendar: its first day is the answer */
+  !OB.sd &&
+    ObPl() &&
+    ((OB.sd = o.plans
+      .filter(p => p.gen === OB.gid && !p.who)
+      .map(p => p.date)
+      .sort()[0]),
+    (OB.so = 1));
   const c = ObS.indexOf(OB.s);
   let s = "name";
   for (let i = 0; i <= Math.max(0, c); i++) {
@@ -1262,6 +1410,8 @@ function ObOpen() {
     if (i < c && !ObOk(s)) break;
   }
   s === "pace" && OB.goal !== "loss" && (s = "norm");
+  /* stopped at the start date: it has passed, not just a chat saved before this question (02.01) */
+  s === "start" && OB.sd && ObLa() && (ObLt = 1);
   rn.length = 0;
   ObB = 1;
   ObTo(s, 0);
@@ -1271,6 +1421,11 @@ function ObOpen() {
 }
 /* «‹» and «Back» of Telegram: exactly one step; from the first one — to «С чего начнём» */
 function ObBk() {
+  if (ObCz) {
+    ObCz = null;
+    k("light");
+    return ObR(0);
+  }
   let i = ObS.indexOf(OB.s) - 1;
   ObS[i] === "pace" && OB.goal !== "loss" && i--;
   k("light");
@@ -1370,6 +1525,11 @@ const ObA = {
       OB.goal === "loss" && ObNo() && (delete OB.goal, delete OB.pace);
       ObSy();
     }
+    /* midnight between the answer and the button */
+    if ((s === "start" || s === "prog") && ObLa()) {
+      ObLt = 1;
+      return ObTo("start", s === "start" ? 0 : -1);
+    }
     if (!ObOk(s) && s !== "prog" && s !== "cal") return;
     if (s === "cal") return ObEnd();
     k("light");
@@ -1378,6 +1538,19 @@ const ObA = {
     let i = ObS.indexOf(s) + 1;
     ObS[i] === "pace" && OB.goal !== "loss" && i++;
     ObTo(ObS[i], 1);
+  },
+  /* 0 = open the calendar, ±1 = month */
+  obcm(x) {
+    if (!OB || !ObOn() || OB.s !== "start") return;
+    if (+x && ObCz) {
+      const d = new Date(ObCz.y, ObCz.m + +x, 1);
+      ObCz = { y: d.getFullYear(), m: d.getMonth() };
+    } else {
+      const d = z(ObLa() ? mt() : OB.sd);
+      ObCz = { y: d.getFullYear(), m: d.getMonth() };
+    }
+    k("light");
+    ObR(0);
   },
   obset(x) {
     if (!OB || !ObOn()) return;
@@ -1391,7 +1564,13 @@ const ObA = {
       kg && (OB.wt = String(Math.round((v === "lb" ? kg * Gt : +kg) * 10) / 10));
     } else if (f === "n") (+v !== OB.wd.length && (OB.wd = wc[+v].slice()), (OB.n0 = +v));
     else if (f === "wd") OB.wd = (OB.wd.includes(+v) ? OB.wd.filter(d => d !== +v) : [...OB.wd, +v]).sort((p, c) => p - c);
-    else if (f === "hl") {
+    else if (f === "sd") {
+      /* the page may be older than the day it shows */
+      if (v < mt()) return ((ObLt = 1), ObTo("start", 0));
+      OB.sd = v;
+      OB.so = v === ObNr() ? 0 : 1;
+      ObCz = null;
+    } else if (f === "hl") {
       const L = OB.hl || [];
       OB.hl = v === "none" ? (OB.hl && !L.length ? null : []) : L.includes(v) ? L.filter(h => h !== v) : [...L, v];
       v !== "none" && !OB.hl.length && (OB.hl = null);

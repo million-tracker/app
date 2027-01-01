@@ -826,6 +826,73 @@ html.kbopen .obd {
 :root[data-theme=light] i.obg2 {
   background: rgb(var(--gr-A9801F));
 }
+.obcm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.obcm b {
+  font-size: 15px;
+}
+.obcn {
+  width: 44px;
+  height: 40px;
+  padding: 0 0 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--obt);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.obcn:disabled {
+  opacity: .3;
+}
+.obcd {
+  gap: 4px;
+}
+.obcd button {
+  position: relative;
+  height: 42px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: var(--card);
+  color: var(--obt);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.obcd button.w::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.obcd button.t {
+  border-color: var(--line);
+}
+.obcd button[aria-pressed=true] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+}
+:root[data-theme=light] .obcd button[aria-pressed=true] {
+  background: var(--accent-b);
+}
+.obcd button[aria-pressed=true]::after {
+  background: currentColor;
+}
+.obcd button:disabled {
+  opacity: .28;
+  background: none;
+}
 /* low screens with the keyboard open: only the question, the fields and the keyboard */
 @media(max-height:720px) {
   html.kbopen .obpr,html.kbopen .obk {
