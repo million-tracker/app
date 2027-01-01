@@ -13,7 +13,7 @@ Code: the block «Data check on load» in `src/app` (search `DvPl`), right after
   «Вивантажити мої дані» (`DxC` reads every key). Settings show «Відкладено записів: N» under the export row (`DvRow`, only when N > 0).
 - **Correct records are not touched**, not even re-saved. A list is re-saved only when something in it was repaired or moved.
 - **Report without personal data:** counters `entity.field.action=N` (`fix` / `quar` / `dup`) go to the phone error report (`ErR` → `/api/err`) as
-  «data-fix …» 4 s after the last change (≤3 messages). No names, ids, dates or values.
+  «data-fix …» 4 s after the last change (≤4 messages). No names, ids, dates or values.
 - **Safe helpers:** `z(date)` with a non-string returns today and reports «safe z(<type>)» with the caller line (`DvBad`, ≤20 a session). Strings behave as before.
 - New list or new stored shape → add a `Dv…` check here, a broken example to `tools/e2e/fixtures/dirty-data.json` and its expectation to `specs/dirty-data.spec.js`.
 
@@ -29,6 +29,7 @@ Code: the block «Data check on load» in `src/app` (search `DvPl`), right after
 | measurements | `meas` (`yt`), `cmeas` (`rt`) | `DvMs`, `DvCm` | when first read (`Os`, `Gn`) | — |
 | labs | `labs` (`LB`), `clab` (`CLB`) | `DvLb`, `DvCLb` | inside `LbL`/`CLbL` after a successful read (then saved by their own rule) | — |
 | generator | `localStorage.tb_gen`, `tb_genp` | `DvGen` | start of `mp()` | — |
+| first-entry chat, fat-loss pace, name | `localStorage.tb_ob`, `tb_food.pace` / `gk`, `tb_prof.nm` | `DvOnb` | start of `mp()` | — |
 
 ## Shapes («правильная запись»)
 Types: `D` = date string `YYYY-MM-DD` of a day that exists (24.12, `DvDt`: `YYYY-M-D` gets its zeros, 31 February / month 13 = no date → quarantine), `ms` = time in milliseconds, `?` = optional.
@@ -62,6 +63,8 @@ Repair: meal without `i` → `[]`. Quarantine: a day that is not a list (day bec
 
 **Generator profile** `tb_gen` (own) / `tb_genp` (`{key: profile}`): objects; `wd` (training weekdays) must be a list, otherwise the field goes to the quarantine and the defaults fill it.
 A profile that is not an object → quarantine.
+
+**First-entry chat** `tb_ob` (shape: `design-i18n.md` «First entry chat»; health marks only from `Xu`): a wrong answer → the field goes to the quarantine (`ob`) and the chat asks it again; not an object → quarantine, the chat starts over. `tb_food.pace` is 10 | 15 | 20 (a numeric string is repaired), anything else → quarantine (`food`), the old formula works; `tb_food.gk` is only `"recomp"`. `tb_prof.nm` is a text of 1–30 characters, else quarantine (`prof`), the greeting takes the Telegram name.
 
 ## Tests
 - `tools/e2e/fixtures/dirty-data.json` — 43 broken and correct records (list `cases`: what each is, keep / fix / quar), loaded by `tools/e2e/dirty.js`.

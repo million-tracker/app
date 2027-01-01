@@ -68,6 +68,7 @@
       /* @include app/home/hints.js */
       /* @include app/workout/name-fields.js */
       /* @include app/home/start-tips.js */
+      /* @include app/home/onb-chat.js */
       /* @include app/workout/active.js */
       /* @include app/home/render.js */
       /* @include app/workout/keyboard.js */

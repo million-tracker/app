@@ -439,7 +439,7 @@ function rs(t) {
 }
 async function mp() {
   const t = await nt.get(["ex", "idx", "act", "cfg", "plans", "seen", "ridx", "cl", "cfx", "quar", "cik"]);
-  for (const f of [() => DvQL(t.quar), DvGen])
+  for (const f of [() => DvQL(t.quar), DvGen, DvOnb])
     try {
       f();
     } catch (x) {
@@ -841,10 +841,14 @@ function xr() {
   );
 }
 const HCy = /^[А-ЯІЇЄҐа-яіїєґЁё’'-]{2,}$/;
+/* women's names in -ль are not changed: «Ніколь», not «Ніколю» */
+const HNl = /^(ніколь|мішель|адель|рашель|рахіль|ізабель|аннабель|естель|етель|жизель|нінель|сесіль|ассоль)$/;
 function HVoc(n) {
   if (Q !== "uk" || !HCy.test(n)) return n;
   const l = n.toLowerCase(),
     c = n.slice(0, -1);
+  if (HNl.test(l)) return n;
+  if (l === "ілля") return c + "е";
   return /ія$/.test(l)
     ? c + "є"
     : /[аеиоуіїєюяь]я$/.test(l)
@@ -866,9 +870,11 @@ function HVoc(n) {
 function HHd() {
   const u = Wa(),
     n =
+      PrG().nm ||
       String(u.first_name || "")
         .trim()
-        .split(/\s+/)[0] || "",
+        .split(/\s+/)[0] ||
+      "",
     d = new Date(),
     p = u.photo_url && /^https:\/\//.test(u.photo_url) ? '<img src="' + y(u.photo_url) + '" alt="" onerror="this.remove()">' : "";
   return (

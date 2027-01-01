@@ -1,0 +1,909 @@
+/* first-entry chat with the Million coach (src/app/home/onb-chat.js) */
+.ob {
+  --obt: var(--fg);
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 560px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  margin: 0!important;
+  background: var(--bg);
+  color: var(--obt);
+  font: 500 14.5px/1.45 var(--body);
+  text-align: left;
+}
+:root:not([data-theme=light]) .ob {
+  --obt: color-mix(in srgb,var(--fg) 38%,#fff);
+}
+html.kbopen .ob {
+  bottom: var(--kb,0px);
+}
+.ob button,.ob input {
+  font-family: var(--body);
+}
+.ob button:focus-visible,.obsl:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.obh {
+  flex: none;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html.tgfs .obh {
+  padding-top: calc(10px + var(--sa-top,0px));
+}
+.obh1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.obh1>div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.obh1 b {
+  font-size: 15px;
+  font-weight: 800;
+}
+.obh1 small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.obbk {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--obt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+.obbk::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.oblg {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb,var(--accent) 45%,transparent);
+  background: color-mix(in srgb,var(--accent) 8%,var(--card));
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.oblg svg {
+  width: 26px;
+  height: 20px;
+}
+.obpr {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 4px;
+}
+.obpr u {
+  flex: 1;
+  height: 2px;
+  margin: 0 6px;
+  background: var(--line);
+}
+.obpr u.on {
+  background: var(--accent);
+}
+.obpr i {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  color: var(--muted);
+}
+.obpr i.ok {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.obpr i.cur {
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb,var(--accent) 14%,var(--bg));
+}
+.obm {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 48px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+}
+.obl {
+  margin-top: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.obb,.obme {
+  max-width: 78%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  overflow-wrap: break-word;
+}
+.obb {
+  align-self: flex-start;
+  background: var(--card);
+  border-radius: 18px 18px 18px 6px;
+}
+.obb b {
+  color: var(--accent);
+}
+:root[data-theme=light] .obb b,:root[data-theme=light] .obex b,:root[data-theme=light] .obm3 em,:root[data-theme=light] .obbig b {
+  color: color-mix(in srgb,var(--accent) 60%,#1F1A10);
+}
+.obme {
+  align-self: flex-end;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  border-radius: 18px 18px 6px 18px;
+}
+.obs {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.obin {
+  animation: obin .28s ease-out both;
+}
+@keyframes obin {
+  0% {
+    opacity: 0;
+  }
+}
+.obc {
+  background: var(--card);
+  border: 1px solid color-mix(in srgb,var(--accent) 32%,transparent);
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.obci {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.obci>div {
+  min-width: 0;
+}
+.obci b {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+}
+.obci small {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.obr {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(in srgb,var(--accent) 14%,var(--bg));
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.obbig {
+  white-space: nowrap;
+  color: var(--muted);
+}
+.obbig b {
+  display: inline;
+  font-size: 42px;
+  line-height: 1.05;
+  color: var(--accent);
+}
+.obga {
+  position: relative;
+  width: 250px;
+  max-width: 100%;
+  margin: 4px auto 0;
+}
+.obga svg {
+  display: block;
+  width: 100%;
+}
+.obga>div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  text-align: center;
+  line-height: 1.2;
+}
+.obga b {
+  display: block;
+  font-size: 40px;
+  line-height: 1.05;
+  font-weight: 800;
+}
+.obga span {
+  font-size: 13px;
+  color: var(--muted);
+}
+path.obg0 {
+  stroke: var(--gc-F4DE97);
+}
+path.obg1 {
+  stroke: var(--gc-D9B44A);
+}
+path.obg2 {
+  stroke: var(--gc-A9801F);
+}
+.obm3 {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 6px;
+}
+.obm3>div {
+  background: color-mix(in srgb,var(--fg) 6%,var(--card));
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+.obm3 i {
+  width: 20px;
+  height: 4px;
+  border-radius: 2px;
+  margin-bottom: 6px;
+}
+i.obg0 {
+  background: var(--gc-F4DE97);
+}
+i.obg1 {
+  background: var(--gc-D9B44A);
+}
+i.obg2 {
+  background: var(--gc-A9801F);
+}
+.obm3 b {
+  font-size: 18px;
+  line-height: 1.3;
+}
+.obm3 span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.obm3 em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.obcap {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.obpn {
+  font-size: 16px;
+}
+.obex>div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.obex>div>span {
+  min-width: 0;
+}
+.obex b {
+  flex: none;
+  color: var(--accent);
+}
+.obcal {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 3px;
+  text-align: center;
+}
+.obcal i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+.obcal span {
+  height: 27px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.obcal .s {
+  font-weight: 800;
+  background: color-mix(in srgb,var(--accent) 18%,var(--card));
+  color: var(--accent);
+}
+:root[data-theme=light] .obcal .s {
+  color: #1F1A10;
+  background: color-mix(in srgb,var(--accent) 38%,#fff);
+}
+.obcal .c {
+  background: color-mix(in srgb,var(--obt) 20%,var(--card));
+  color: var(--obt);
+}
+.obcal .f {
+  border: 1.5px solid var(--accent);
+}
+.obleg {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.obleg i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+.obleg .s {
+  background: var(--accent);
+}
+.obleg .c {
+  background: color-mix(in srgb,var(--obt) 50%,var(--card));
+}
+.obd {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px calc(14px + max(env(safe-area-inset-bottom,0px),var(--sa-bot,0px)));
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html.kbopen .obd {
+  padding-bottom: 12px;
+}
+.obd>* {
+  flex: none;
+}
+.obn {
+  margin: 0;
+  min-height: 50px;
+}
+.obn:disabled {
+  opacity: .4;
+  box-shadow: none;
+}
+.ob .flabel {
+  display: block;
+  margin: 0 0 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.ob .err {
+  display: block;
+  min-height: 0;
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.ob .err:empty {
+  display: none;
+}
+.obnote {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.obfi {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--card);
+  overflow: hidden;
+  cursor: text;
+}
+.obfi:focus-within {
+  border-color: var(--accent);
+}
+.obf.bad .obfi {
+  border-color: #e5484d;
+}
+.obfi input {
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: 0;
+  color: var(--obt);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  height: 22px;
+}
+.obfn input {
+  width: 100%;
+}
+.obfi>i {
+  font-style: normal;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.obg2,.obg3 {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.obg3 {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+.obw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.obw .obch {
+  padding: 8px 12px;
+  font-size: 13.5px;
+}
+.obch,.obt,.obwd button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--obt);
+  cursor: pointer;
+}
+.obch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font: 600 14px/1.2 var(--body);
+}
+/* the three goals: each as wide as its word, a second row when the font is too wide */
+.obgo {
+  display: flex;
+  flex-wrap: wrap;
+}
+.obgo .obch {
+  flex: 1 1 auto;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+.obch[aria-pressed=true],.obch.on,.obt[aria-pressed=true],.obwd button[aria-pressed=true],.obpo[aria-checked=true] {
+  border-color: var(--accent);
+  background: color-mix(in srgb,var(--accent) 15%,var(--bg));
+  color: var(--accent);
+}
+:root[data-theme=light] .obch[aria-pressed=true],:root[data-theme=light] .obch.on,:root[data-theme=light] .obt[aria-pressed=true],:root[data-theme=light] .obwd button[aria-pressed=true],:root[data-theme=light] .obpo[aria-checked=true] {
+  color: #1F1A10;
+}
+.obch input {
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 14px var(--body);
+}
+.obch.on input {
+  width: auto;
+}
+.obt {
+  text-align: left;
+  border-radius: 14px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.obt b {
+  font-size: 14px;
+  font-weight: 700;
+}
+.obt small {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--muted);
+}
+.obwd {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 5px;
+}
+.obwd button {
+  height: 46px;
+  padding: 0;
+  border-radius: 12px;
+  font: 700 13.5px var(--body);
+}
+.obwd button[aria-pressed=false] {
+  color: var(--muted);
+}
+.obsl {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 13px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.obsh {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.obsh b {
+  color: var(--accent);
+}
+.obsh span {
+  color: var(--muted);
+}
+.obst {
+  --p: 0%;
+  position: relative;
+  height: 24px;
+  margin: 0 11px;
+}
+.obsl[data-s="1"] .obst {
+  --p: 33.333%;
+}
+.obsl[data-s="2"] .obst {
+  --p: 66.667%;
+}
+.obsl[data-s="3"] .obst {
+  --p: 100%;
+}
+.obst::before,.obsf {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  height: 4px;
+  border-radius: 2px;
+}
+.obst::before {
+  right: 0;
+  background: var(--line);
+}
+.obsf {
+  width: var(--p);
+  background: var(--accent);
+  transition: width .15s;
+}
+.obsd {
+  position: absolute;
+  top: 7px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: color-mix(in srgb,var(--muted) 45%,var(--card));
+}
+.obsk {
+  position: absolute;
+  top: 1px;
+  left: var(--p);
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: left .15s;
+}
+.obsn {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  min-height: 15px;
+  margin: 0 11px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted);
+}
+.obsn span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+.obsn span:nth-child(1) {
+  left: -11px;
+}
+.obsn span:nth-child(2) {
+  left: 33.333%;
+  transform: translateX(-50%);
+}
+.obsn span:nth-child(3) {
+  left: 66.667%;
+  transform: translateX(-50%);
+}
+/* the last label takes a second line when it would touch the third one */
+.obsn span:nth-child(4) {
+  position: static;
+  max-width: calc(33.333% - 23px);
+  margin-right: -11px;
+  white-space: normal;
+  text-align: right;
+}
+.obsl[data-s="0"] .obsn span:nth-child(1),.obsl[data-s="1"] .obsn span:nth-child(2),.obsl[data-s="2"] .obsn span:nth-child(3),.obsl[data-s="3"] .obsn span:nth-child(4) {
+  color: var(--accent);
+}
+.obp {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.obpx {
+  position: absolute;
+  inset: 0;
+  background: #050504a6;
+  animation: obin .2s both;
+}
+.obpb {
+  position: relative;
+  max-height: 92%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px 18px calc(14px + max(env(safe-area-inset-bottom,0px),var(--sa-bot,0px)));
+  border-radius: 26px 26px 0 0;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb,var(--card) 60%,var(--bg));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.obpg {
+  align-self: center;
+  flex: none;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.obph {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.obph b {
+  font-size: 18px;
+  font-weight: 800;
+}
+.obph button {
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px -8px 0;
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.obpb p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.obpb>div[role] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.obpb .obs {
+  margin: 0;
+}
+.obpo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--obt);
+  cursor: pointer;
+}
+.obpo span {
+  flex: 1;
+  min-width: 0;
+}
+.obpo b {
+  display: block;
+  font-size: 14.5px;
+}
+.obpo small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.obpo i {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+}
+.obpo[aria-checked=true] i {
+  border-color: var(--accent);
+  background: radial-gradient(circle,var(--accent) 0 5px,transparent 5.5px);
+}
+:root[data-theme=light] .obme,:root[data-theme=light] .obpr i.ok {
+  background: var(--accent-b);
+}
+:root[data-theme=light] path.obg0 {
+  stroke: color-mix(in srgb,rgb(var(--gr-F4DE97)) 88%,#8a6a10);
+}
+:root[data-theme=light] path.obg1 {
+  stroke: rgb(var(--gr-D9B44A));
+}
+:root[data-theme=light] path.obg2 {
+  stroke: rgb(var(--gr-A9801F));
+}
+:root[data-theme=light] i.obg0 {
+  background: color-mix(in srgb,rgb(var(--gr-F4DE97)) 88%,#8a6a10);
+}
+:root[data-theme=light] i.obg1 {
+  background: rgb(var(--gr-D9B44A));
+}
+:root[data-theme=light] i.obg2 {
+  background: rgb(var(--gr-A9801F));
+}
+.obcm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.obcm b {
+  font-size: 15px;
+}
+.obcn {
+  width: 44px;
+  height: 40px;
+  padding: 0 0 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--obt);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.obcn:disabled {
+  opacity: .3;
+}
+.obcd {
+  gap: 4px;
+}
+.obcd button {
+  position: relative;
+  height: 42px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: var(--card);
+  color: var(--obt);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.obcd button.w::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.obcd button.t {
+  border-color: var(--line);
+}
+.obcd button[aria-pressed=true] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+}
+:root[data-theme=light] .obcd button[aria-pressed=true] {
+  background: var(--accent-b);
+}
+.obcd button[aria-pressed=true]::after {
+  background: currentColor;
+}
+.obcd button:disabled {
+  opacity: .28;
+  background: none;
+}
+/* low screens with the keyboard open: only the question, the fields and the keyboard */
+@media(max-height:720px) {
+  html.kbopen .obpr,html.kbopen .obk {
+    display: none;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .obin,.obpx {
+    animation: none;
+  }
+  .obsf,.obsk {
+    transition: none;
+  }
+}

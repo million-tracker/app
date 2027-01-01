@@ -194,13 +194,6 @@ const $0 = {
           .sort((n, s) => (n.date < s.date ? -1 : 1))[0] || t;
     e ? G.pstart(e.id) : G.start();
   },
-  onbme() {
-    (W(), (o.home = "me"));
-    try {
-      localStorage.setItem("tb_home", "me");
-    } catch {}
-    (A(), window.scrollTo(0, 0), setTimeout(() => G.genopen(), 260));
-  },
   onbhave() {
     (W(), (o.home = "me"));
     try {

@@ -1,3 +1,34 @@
+/* puts a program (the days of Cc) into the calendar: the one way for the generator (gmake) and the first-entry chat; e = client or null. The caller sorts, saves (jt) and tells the clients */
+function GmPut(n, e) {
+  const s = "g" + Date.now().toString(36);
+  let i = 0,
+    l = 0;
+  /* a new program replaces the future workouts of earlier programs for the same person (owner 30.11) */ const OLD = o.plans.filter(
+    N =>
+      N.gen && N.gen !== s && !N.done && N.st !== "done" && N.date >= mt() && (e ? I(N.who, e) : !N.who) && !(o.act && o.act.pid === N.id),
+  );
+  OLD.length && (o.plans = o.plans.filter(N => !OLD.includes(N)));
+  const OLS = OLD.filter(N => N.who && LkA(N).length);
+  PDC(e, OLS);
+  for (const c of n) {
+    if (
+      o.plans.some(u => u.date === c.date && (e ? u.who === e : !u.who)) ||
+      (!e && c.date <= mt() && o.hist.some(u => q(u.s) === c.date))
+    ) {
+      l++;
+      continue;
+    }
+    const p = c.items.map(u => {
+        let h = o.ex.findIndex(f => f.toLowerCase() === u.name.toLowerCase());
+        h < 0 && (o.ex.push(u.name), (h = o.ex.length - 1));
+        const m = { x: h, s: u.s };
+        return (u.c && (m.c = u.c), u.ss && (m.ss = 1), u.bw && (m.bw = 1), m);
+      }),
+      d = { id: "p" + Date.now().toString(36) + i, date: c.date, name: c.name, items: p, gen: s };
+    (e && (d.who = e), o.plans.push(d), i++);
+  }
+  return { s, i, l, OLD, OLS };
+}
 const Oh = {
     gshow() {
       ((o._gok = 1), k("ok"), ae());
@@ -161,45 +192,22 @@ const Oh = {
         c && (c.focus(), (c.style.borderColor = "var(--danger,#FF5B47)"));
         return;
       }
-      const n = Cc(t),
-        s = "g" + Date.now().toString(36);
-      let i = 0,
-        l = 0;
-      /* a new program replaces the future workouts of earlier programs for the same person (owner 30.11) */ const OLD = o.plans.filter(
-        N =>
-          N.gen &&
-          N.gen !== s &&
-          !N.done &&
-          N.st !== "done" &&
-          N.date >= mt() &&
-          (e ? I(N.who, e) : !N.who) &&
-          !(o.act && o.act.pid === N.id),
-      );
-      OLD.length && (o.plans = o.plans.filter(N => !OLD.includes(N)));
-      const OLS = OLD.filter(N => N.who && LkA(N).length);
-      PDC(e, OLS);
-      for (const c of n) {
-        if (
-          o.plans.some(u => u.date === c.date && (e ? u.who === e : !u.who)) ||
-          (!e && c.date <= mt() && o.hist.some(u => q(u.s) === c.date))
-        ) {
-          l++;
-          continue;
-        }
-        const p = c.items.map(u => {
-            let h = o.ex.findIndex(f => f.toLowerCase() === u.name.toLowerCase());
-            h < 0 && (o.ex.push(u.name), (h = o.ex.length - 1));
-            const m = { x: h, s: u.s };
-            return (u.c && (m.c = u.c), u.ss && (m.ss = 1), u.bw && (m.bw = 1), m);
-          }),
-          d = { id: "p" + Date.now().toString(36) + i, date: c.date, name: c.name, items: p, gen: s };
-        (e && (d.who = e), o.plans.push(d), i++);
-      }
+      const { s, i, l, OLD, OLS } = GmPut(Cc(t), e);
       const r = gl(t);
       if (!e && r.w && r.h && r.a) {
         try {
-          const c = JSON.parse(localStorage.getItem("tb_food") || "{}");
-          localStorage.setItem("tb_food", JSON.stringify({ ex: c.ex || [], gi: c.gi || [], exText: c.exText || "" }));
+          const c = JSON.parse(localStorage.getItem("tb_food") || "{}"),
+            kp = c.goal === "keep" && c.gk === "recomp" && t.goal === c.gk;
+          localStorage.setItem(
+            "tb_food",
+            JSON.stringify({
+              ex: c.ex || [],
+              gi: c.gi || [],
+              exText: c.exText || "",
+              ...(c.pace ? { pace: c.pace } : {}),
+              ...(kp ? { goal: "keep", gk: c.gk } : {}),
+            }),
+          );
         } catch {}
         o._calc = null;
       }
@@ -1287,6 +1295,8 @@ function Kn() {
 }
 function Ue() {
   const t = o._calc;
+  /* another food goal chosen by hand: the link with the program goal is over */
+  t && t.goal !== "keep" && delete t.gk;
   if (t)
     try {
       localStorage.setItem(
@@ -1309,6 +1319,8 @@ function Ue() {
           mn: t.mn || 4,
           eq: t.eq !== !1,
           fm: t.fm || "auto",
+          ...(PcL.includes(+t.pace) ? { pace: +t.pace } : {}),
+          ...(t.gk ? { gk: t.gk } : {}),
         }),
       );
     } catch {}
@@ -1491,8 +1503,16 @@ function Ke() {
   }
 }
 const ad = { loss: [0.5, 1], dry: [0.5, 1], recomp: [0, 0.25], keep: [0, 0.25], mass: [0.25, 0.35] };
-function sd(t, e, n, s, i) {
+/* the fat-loss pace picked in the first-entry chat (tb_food.pace = 10 | 15 | 20, % below the expenditure); no field → the old formula, to the kilocalorie */
+const PcL = [10, 15, 20],
+  PcV = t => (t && t.goal === "loss" && PcL.includes(+t.pace) ? +t.pace : 0),
+  /* kilograms a week from the real deficit (7700 kcal per kg) */
+  PcK = e => Math.max(0.1, ((e.tdee - e.k) * 7) / 7700),
+  /* kilograms (pounds) a week: one rounding for od() and the first-entry chat */
+  PcR = c => at(Math.round(BwR(c) * 10) / 10);
+function sd(t, e, n, s, i, pc) {
   if (!i) return 0;
+  if (pc && t === "loss") return Math.round(Math.max(s, i * (1 - pc / 100)) / 10) * 10;
   const l = e && n ? e / (n / 100) ** 2 : 25;
   if (t === "mass") return Math.round(Math.max(s, i * 1.12) / 10) * 10;
   if (t === "recomp") return Math.round(Math.max(s, i * 0.95) / 10) * 10;
@@ -1509,12 +1529,32 @@ function Nh(t, e, n) {
     i = (ad[t] || ad.keep).slice();
   return (t === "loss" && s < 25 && (i[1] = 0.6), i.map(l => (e * l) / 100));
 }
-function od(t, e, n) {
+function od(t, e, n, P) {
   if (!e) return "";
   const [s, i] = Nh(t, e, n),
-    l = c => at(Math.round(BwR(c) * 10) / 10),
-    r = c => at(Math.round(BwR(c * 4.3) * 10) / 10);
+    l = PcR,
+    r = c => PcR(c * 4.3);
   const L2 = (f, x, y) => (f(x) === f(y) ? f(y) : f(x) + "–" + f(y));
+  if (P && P.pc)
+    return (
+      "📉 " +
+      LT(["Ваш темп: дефицит ≈ ", "Ваш темп: дефіцит ≈ ", "Your pace: deficit ≈ "]) +
+      P.pc +
+      LT([" % — ориентировочно −", " % — орієнтовно −", " % — roughly −"]) +
+      l(P.kg) +
+      " " +
+      Z() +
+      a(" в неделю") +
+      " (~" +
+      r(P.kg) +
+      " " +
+      Z() +
+      a(" в месяц") +
+      "). " +
+      a(
+        "В первые 1–2 недели вес может уйти быстрее — это вода и гликоген, ориентируйтесь на темп после них. Быстрее 1 % в неделю — риск потерять мышцы и замедлить обмен.",
+      )
+    );
   return t === "loss" || t === "dry"
     ? "📉 " +
         a("Безопасный темп: ") +
@@ -1595,7 +1635,7 @@ function PfG(t, e) {
 📉 ` +
         a(
           "Похудение: дефицит 15–20 %, без голодовок; основа рациона — белок, овощи и цельнозерновое. Две силовые в неделю помогут сохранить мышцы.",
-        )
+        ).replace("15–20 %", PcV(t) ? "≈ " + PcV(t) + " %" : "15–20 %")
     : t.goal === "mass"
       ? `
 📈 ` +
@@ -1665,7 +1705,7 @@ function Ih(t) {
   if (!e) return null;
   const { h: s, w: i, bmr: l, tdee: r } = e,
     c = r / l,
-    p = sd(t.goal, i, s, l, r),
+    p = sd(t.goal, i, s, l, r, PcV(t)),
     P = MzP(t),
     z = Mz(t, p, P.pf);
   return { bmr: l, tdee: r, pal: c, k: z.k, p: z.p, f: z.f, c: z.c, E: e, pf: P.pf, F: P.F };

@@ -96,7 +96,7 @@ for (const [lang, coach] of [['uk', false], ['uk', true], ['ru', false], ['en', 
   const Q = JSON.parse(await p.evaluate(() => localStorage.getItem('tb_quar')));
   const kinds = Q.map(x => x.k + ':' + x.w);
   for (const k of ['plans:date', 'plans:items', 'plans:dup', 'plans:rec', 'plans.item:x', 'plans.set:row', 'plans.pg:pg', 'plans.pgk:pgk', 'hist:s', 'hist:sets', 'hist:json', 'hist.set:row',
-    'reps:e', 'reps:c', 'reps.row:row', 'cl:n', 'cl:rec', 'cl:dup', 'act:rec', 'menu.day:day', 'menu.meal:i', 'menu.item:row', 'eat:rec', 'meas:row', 'cmeas:client', 'labs:it', 'labs.row:row', 'gen:wd', 'genp:rec'])
+    'reps:e', 'reps:c', 'reps.row:row', 'cl:n', 'cl:rec', 'cl:dup', 'act:rec', 'menu.day:day', 'menu.meal:i', 'menu.item:row', 'eat:rec', 'meas:row', 'cmeas:client', 'labs:it', 'labs.row:row', 'gen:wd', 'genp:rec', 'ob:sex', 'ob:wd', 'ob:hl', 'ob:pace', 'ob:p0', 'ob:nt', 'ob:tr', 'ob:sd', 'ob:so', 'food:pace', 'food:gk', 'prof:nm'])
     expect(kinds, k).toContain(k);
   expect(Q.find(x => x.k === 'plans' && x.w === 'date').d.id).toBe('P3');
   await W(p, 1500);

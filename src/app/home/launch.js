@@ -257,13 +257,24 @@ function PrS(v, src) {
   } catch {}
   PrP(ch, src);
 }
+/* the name from the first-entry chat: only for the greeting on this phone; never in the coach's copy, links or requests to the server */
+function PrNm(n) {
+  const P = PrG();
+  n = Y(n, 30);
+  if (!n || P.nm === n) return;
+  P.nm = n;
+  P.t = P.t || Date.now();
+  try {
+    localStorage.setItem("tb_prof", JSON.stringify(P));
+  } catch {}
+}
 function PrInit() {
   try {
     let P = PrG();
     if (!P.t) {
       const F = JSON.parse(localStorage.getItem("tb_food") || "{}") || {},
         Gn0 = JSON.parse(localStorage.getItem("tb_gen") || "{}") || {};
-      P = {};
+      P = P.nm ? { nm: P.nm } : {};
       for (const k of ["sex", "age", "h", "w"]) {
         const x = PrV(k, F[k]) ?? PrV(k, Gn0[k]);
         x != null && (P[k] = x);
