@@ -2,9 +2,15 @@
 // the whole way in uk/ru/en, «Back» of Telegram on every step, an early answer changed, closed and continued, BMI < 18.5 and age 17 (no fat loss),
 // 20 % hidden below the basal rate, «Підтримка», a required health answer, the same norm in «Харчування» (also after «Розрахувати»), the plans are added once,
 // tb_food without pace = the old numbers, pounds, broken saved answers, the name stays on the phone.
-const { test, expect, BAD } = require('../fixtures');
+const { test: base, expect, BAD } = require('../fixtures');
+// The program depends on the day and the hour (the first day, cardio days: 7 or 8), so every phone lives on Friday 01.01.2027 from 12:00 Kyiv, whatever the real clock says.
+// Only Date is moved: the clock goes on, timers and restarts are real. phone({ now }) = another moment.
+const NOW = '2027-01-01T12:00:00+02:00';
+const moved = off => { const D = Date; window.Date = new Proxy(D, {
+  construct: (T, a) => (a.length ? new T(...a) : new T(T.now() + off)), apply: T => String(new T(T.now() + off)), get: (T, k) => (k === 'now' ? () => T.now() + off : T[k]) }); };
+const test = base.extend({ phone: async ({ phone }, use) => use(async ({ now = NOW, ...o } = {}) => { const p = await phone(o); await p.context().addInitScript(moved, Date.parse(now) - Date.now()); return p; }) });
 const W = (p, ms) => p.waitForTimeout(ms);
-const FRESH = { tb_onb: JSON.stringify({ at: Date.now(), fresh: 1, hide: 0, w: 0 }) };
+const FRESH = { tb_onb: JSON.stringify({ at: Date.parse(NOW), fresh: 1, hide: 0, w: 0 }) };
 const NM = { uk: 'Андрій', ru: 'Андрей', en: 'Andrew' };
 const num = s => String(s).replace(/[\s\u00a0\u202f,]/g, '');
 
@@ -130,6 +136,22 @@ for (const lang of ['uk', 'ru', 'en']) test(`whole way ${lang}`, async ({ phone,
   expect(p.errs).toEqual([]);
 });
 
+// another day or a late evening: the program starts later, one more cardio day fits in 4 weeks; the texts say the same as the calendar
+for (const [nm, now, first, say] of [
+  ['Friday after 21:00', '2027-01-01T21:30:00+02:00', '2027-01-04', 'пн, 4 січ'], ['Sunday after 21:00', '2027-01-03T21:30:00+02:00', '2027-01-04', 'завтра'], ['Saturday', '2027-01-02T12:00:00+02:00', '2027-01-04', 'пн, 4 січ'],
+]) test('first day of the program: ' + nm, async ({ phone }) => {
+  const p = await start(phone, 'uk', { now });
+  await body(p); await toGoal(p); await set(p, 'goal:loss'); await next(p); await next(p); await program(p);
+  expect(await step(p)).toBe('prog'); const t = await p.txt('#ob .obl');
+  expect(t).toMatch(/12 тренувань і 8 кардіо/); expect(t.toLowerCase()).toContain('перше тренування · ' + say);
+  await next(p); expect(await step(p)).toBe('cal');
+  const L = (await own(p)).sort((a, b) => (a.date < b.date ? -1 : 1));
+  expect([L.length, L.filter(x => /Кардіо/.test(x.name)).length, L[0].date]).toEqual([20, 8, first]);
+  expect(L[0].name).not.toMatch(/Кардіо/); expect(await target(p)).toEqual({ k: 2100, p: 164, f: 74, c: 195 });
+  await expect(p.locator('#ob .obcal .f')).toHaveText('4');
+  expect(p.errs).toEqual([]);
+});
+
 test('an early answer changed, closed and continued', async ({ phone }) => {
   test.setTimeout(180000);
   const p = await start(phone);
@@ -234,7 +256,7 @@ test('pounds', async ({ phone }) => {
 
 const A0 = { v: 1, nm: 'Тест', sex: 'm', age: '32', h: '180', wt: '82', u: 'kg', st: 1, goal: 'keep', lvl: 0, n0: 3, wd: [0, 2, 4], pl: 0, hl: [] };
 const at = async (p, o) => { await p.evaluate(v => localStorage.setItem('tb_ob', v), JSON.stringify({ ...A0, ...o })); await p.act('onbme'); await W(p, 450); }; // the chat at a step with these answers
-const USED = { tb_onb: JSON.stringify({ at: Date.now(), fresh: 1, hide: 0, w: 1 }) };
+const USED = { tb_onb: JSON.stringify({ at: Date.parse(NOW), fresh: 1, hide: 0, w: 1 }) };
 
 // CI draws with a wider font than Manrope (01.01: «Поддержание» did not fit): wider letters, every step, 360 and 390
 for (const lang of ['uk', 'ru', 'en']) test('buttons fit with a wide font ' + lang, async ({ phone }) => {
@@ -395,14 +417,14 @@ test('people who already use Million do not see it; broken saved answers', async
   const a = await phone({ lang: 'uk' }); await a.open(); await W(a, 2500);
   await expect(a.locator('#sheet')).toBeHidden(); await expect(a.locator('#ob')).toHaveCount(0);
   const bad = { v: 1, s: 'health', nm: 'Олена', sex: 'f', age: 30, h: '165', wt: '60', u: 'kg', st: '1', goal: 'keep', pace: 33, lvl: 0, wd: '1,3', pl: 9, hl: ['knee', 'zzz'] };
-  const b = await phone({ lang: 'uk', ls: { tb_onb: JSON.stringify({ at: Date.now(), fresh: 1, hide: 0, w: 1 }), tb_ob: JSON.stringify(bad), tb_food: JSON.stringify({ goal: 'loss', pace: '15', age: '30', h: '165', w: '60', sex: 'f', steps: '7500' }), tb_prof: JSON.stringify({ t: 1, nm: { x: 1 } }) } });
+  const b = await phone({ lang: 'uk', ls: { tb_onb: JSON.stringify({ at: Date.parse(NOW), fresh: 1, hide: 0, w: 1 }), tb_ob: JSON.stringify(bad), tb_food: JSON.stringify({ goal: 'loss', pace: '15', age: '30', h: '165', w: '60', sex: 'f', steps: '7500' }), tb_prof: JSON.stringify({ t: 1, nm: { x: 1 } }) } });
   await b.open(); await W(b, 800);
   expect((await food(b)).pace).toBe(15); expect((await b.evaluate(() => JSON.parse(localStorage.getItem('tb_prof')))).nm).toBeUndefined();
   await b.locator('#view .onbl [data-a=onbme]').tap(); await W(b, 500);
   expect(await step(b)).toBe('place'); // the first broken answer after the good ones is asked again
   const q = await b.evaluate(() => JSON.parse(localStorage.getItem('tb_quar')).map(x => x.k + '.' + x.w).sort());
   expect(q).toEqual(['ob.hl', 'ob.pace', 'ob.pl', 'ob.wd', 'prof.nm']);
-  const c = await phone({ lang: 'uk', ls: { tb_onb: JSON.stringify({ at: Date.now(), fresh: 1, hide: 0, w: 1 }), tb_ob: '[1,' } });
+  const c = await phone({ lang: 'uk', ls: { tb_onb: JSON.stringify({ at: Date.parse(NOW), fresh: 1, hide: 0, w: 1 }), tb_ob: '[1,' } });
   await c.open(); await W(c, 500); await c.locator('#view .onbl [data-a=onbme]').tap(); await W(c, 400); expect(await step(c)).toBe('name');
   expect([...a.errs, ...b.errs, ...c.errs]).toEqual([]);
 });
