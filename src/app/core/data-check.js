@@ -559,6 +559,12 @@ function DvOnb() {
       n0: num(1, 7),
       wd: list(num(0, 6)),
       p0: list(num(0, 6)),
+      tr: num(1, 7),
+      sk: num(0, 99),
+      nt: v =>
+        DvO(v) &&
+        ["loss", "keep", "mass"].includes(v.g) &&
+        (v.t === null || (Array.isArray(v.t) && v.t.length === 4 && v.t.every(x => typeof x == "number"))),
       pl: num(0, 2),
       hl: v => v === null || list(one(...Xu.map(x => x[0])))(v),
       gid: str(40),

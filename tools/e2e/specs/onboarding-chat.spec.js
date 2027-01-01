@@ -301,6 +301,87 @@ test('maintenance stays the food goal when the person builds the program again',
   expect(p.errs).toEqual([]);
 });
 
+// QA 01.01: an early answer changed after the norm, the app closed before the new norm → «Харчування» never shows the norm of the old answers
+const reopen = async p => { await p.open(); await W(p, 300); };
+const calc = async p => { const r = await recalc(p); await p.act('close'); return [r.k, r.p, r.f, r.c]; };
+const tq = async p => { const t = await target(p); return t ? [t.k, t.p, t.f, t.c] : null; };
+for (const [nm, id, v] of [['weight', '#obw', '55'], ['age', '#obage', '17']]) test('fat loss not available any more, closed at once: ' + nm, async ({ phone }) => {
+  test.setTimeout(180000);
+  const p = await phone({ lang: 'uk', ls: USED }); await p.open();
+  for (const typedOnly of [false, true]) {
+    await at(p, { s: 'pace', goal: 'loss', pace: 15 }); await next(p); expect(await tq(p)).toEqual([1980, 131, 74, 198]);
+    for (let i = 0; i < 5; i++) await back(p);
+    await type(p, id, v); typedOnly ? await W(p, 200) : await done(p);
+    await reopen(p);
+    const f = await food(p); expect([f.goal, f.pace, await tq(p)]).toEqual(['keep', undefined, null]);
+    const r = await recalc(p); expect(r.res).not.toMatch(/дефіцит|Безпечний темп/); await p.act('close');
+    await p.evaluate(() => localStorage.removeItem('tb_ob'));
+  }
+  // after the program: its «loss» profile must not bring the goal back
+  await at(p, { s: 'prog', goal: 'loss', pace: 15 }); await next(p); expect(await tq(p)).toEqual([2100, 164, 74, 195]);
+  await at(p, { ...(await ob(p)), s: 'body' }); await type(p, id, v); await done(p); await reopen(p);
+  expect(await tq(p)).toBe(null); const r = await recalc(p); expect((await food(p)).goal).toBe('keep'); expect(r.res).not.toMatch(/дефіцит/);
+  expect(p.errs).toEqual([]);
+});
+
+test('other early answers changed and closed: the norm follows', async ({ phone }) => {
+  test.setTimeout(240000);
+  const p = await phone({ lang: 'uk', ls: USED }); await p.open();
+  const from = async n => { await p.evaluate(() => localStorage.removeItem('tb_ob')); await at(p, { s: 'pace', goal: 'loss', pace: 15 }); await next(p); for (let i = 0; i < n; i++) await back(p); return tq(p); };
+  const C = {
+    weight: [5, async () => { await type(p, '#obw', '95'); await done(p); }], height: [5, async () => { await type(p, '#obh', '170'); await done(p); }], age: [5, async () => { await type(p, '#obage', '50'); await done(p); }],
+    sex: [5, () => set(p, 'sex:f')], activity: [3, () => slide(p, 3)], goal: [2, () => set(p, 'goal:mass')], pace: [1, () => set(p, 'pace:10')],
+  };
+  for (const [k, [n, f]] of Object.entries(C)) {
+    const a = await from(n); await f(); await reopen(p); const t = await tq(p);
+    expect(t, k).not.toEqual(a); expect(await calc(p), k).toEqual(t); // the saved target = a fresh calculation from the saved inputs
+  }
+  // a target typed by the person and a coach's menu stay
+  await from(5); await p.act('tab', 'food'); await p.act('fkbju'); await W(p, 300);
+  await p.evaluate(() => { for (const [k, v] of Object.entries({ tk: 2222, tp: 150, tf: 70, tc: 250 })) document.querySelector('#' + k).value = v; });
+  await p.act('mptsave'); await W(p, 400); expect(await tq(p)).toEqual([2222, 150, 70, 250]);
+  await p.act('onbme'); await W(p, 500); await type(p, '#obw', '55'); await done(p); await reopen(p);
+  expect(await tq(p)).toEqual([2222, 150, 70, 250]); expect((await food(p)).goal).toBe('keep');
+  const c = await phone({ lang: 'uk', ls: { ...USED, 'cs:mpm_me': JSON.stringify({ id: 'me', name: 'Меню', from: 'Тренер', t: { k: 1900, p: 140, f: 60, c: 190 } }) } }); await c.open();
+  await at(c, { s: 'pace', goal: 'loss', pace: 15 }); await next(c); for (let i = 0; i < 5; i++) await back(c); await type(c, '#obw', '55'); await done(c); await reopen(c);
+  expect(await tq(c)).toEqual([1900, 140, 60, 190]);
+  expect([...p.errs, ...c.errs]).toEqual([]);
+});
+
+test('every broken field of the saved chat: it opens and goes on', async ({ phone }) => {
+  test.setTimeout(240000);
+  const p = await phone({ lang: 'uk', ls: USED }); await p.open();
+  const C = [{ s: 'place', n0: 1, wd: [3], p0: 'x' }, { s: 'place', n0: 1, wd: [3], p0: [] }, { s: 'health', n0: 1, wd: [3] }, { s: 'days', n0: 1, wd: [], p0: null }, { s: 'cnt', n0: 9, wd: [], p0: [9] }];
+  for (const k of ['nm', 'sex', 'age', 'h', 'wt', 'u', 'st', 'goal', 'pace', 'lvl', 'n0', 'wd', 'p0', 'pl', 'hl', 'gid', 'gsg', 'sk', 'tr', 'rm', 'nt']) for (const v of [null, 'zz', { a: 1 }]) C.push({ s: 'prog', goal: 'loss', pace: 15, [k]: v });
+  for (const o of C) {
+    await p.evaluate(v => { localStorage.setItem('tb_ob', v); localStorage.removeItem('tb_quar'); }, JSON.stringify({ ...A0, ...o })); await p.open();
+    await p.act('onbme'); await W(p, 400); const n = JSON.stringify(o);
+    await expect(p.locator('#ob'), n).toHaveCount(1); expect(await p.txt('#ob'), n).not.toMatch(BAD);
+    const nx = p.locator('#ob [data-a=obnext]').last(), s = await step(p); if (await nx.isEnabled()) { await next(p); expect((await step(p)) !== s || await p.locator('#ob .bad, #ob .err:not(:empty)').count() > 0, n).toBe(true); }
+    expect(p.errs, n).toEqual([]);
+  }
+});
+
+test('a saved «loss» that is not available is asked again', async ({ phone }) => {
+  const p = await phone({ lang: 'uk', ls: USED }); await p.open();
+  await at(p, { s: 'cal', goal: 'loss', pace: 15, wt: '55' }); expect(await step(p)).toBe('goal'); expect((await ob(p)).goal).toBeUndefined();
+  await expect(p.locator('#ob [data-a=obnext]')).toBeDisabled(); await expect(p.locator('#ob .obl')).not.toContainText('Жир іде');
+  expect(p.errs).toEqual([]);
+});
+
+test('all days taken off and back; the guide «Почати»; names', async ({ phone }) => {
+  const p = await phone({ lang: 'uk', ls: USED }); await p.open();
+  await at(p, { s: 'days' }); for (const d of [0, 2, 4]) await set(p, 'wd:' + d); await expect(p.locator('#ob [data-a=obnext]')).toBeDisabled();
+  await back(p); await expect(p.locator('#ob [data-x="n:3"]')).toHaveAttribute('aria-pressed', 'true'); await next(p); expect(await step(p)).toBe('days'); expect((await ob(p)).wd).toEqual([0, 2, 4]);
+  // left here, the program is made in the generator → the guide shows «Почати»
+  await p.act('close'); await p.act('genopen'); await W(p, 400); await p.act('gshow'); await W(p, 200); await p.act('gmake'); await W(p, 400); await p.act('close');
+  await expect(p.locator('#gtip')).toContainText('Натисніть «Почати»', { timeout: 8000 });
+  for (const [n, v] of [['Ілля', 'Ілле'], ['Ніколь', 'Ніколь'], ['Мішель', 'Мішель'], ['Адель', 'Адель'], ['Ігор', 'Ігоре'], ['Оля', 'Олю'], ['Андрій', 'Андрію'], ['Марія', 'Маріє']]) {
+    await at(p, { s: 'name', nm: n }); await next(p); expect(await p.txt('#ob .obl')).toContain('познайомитися, ' + v + '!');
+  }
+  expect(p.errs).toEqual([]);
+});
+
 // the numbers of the version before 01.01.2027 (37cca4c) for saved inputs without «pace»
 for (const [f, e] of require('../data/food-no-pace.json')) test('tb_food without pace: ' + [f.goal, f.sex, f.w, f.tr].join(' '), async ({ phone }) => {
   const p = await phone({ lang: 'uk', ls: { tb_food: JSON.stringify(f) } });

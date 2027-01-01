@@ -841,10 +841,14 @@ function xr() {
   );
 }
 const HCy = /^[А-ЯІЇЄҐа-яіїєґЁё’'-]{2,}$/;
+/* women's names in -ль are not changed: «Ніколь», not «Ніколю» */
+const HNl = /^(ніколь|мішель|адель|рашель|рахіль|ізабель|аннабель|естель|етель|жизель|нінель|сесіль|ассоль)$/;
 function HVoc(n) {
   if (Q !== "uk" || !HCy.test(n)) return n;
   const l = n.toLowerCase(),
     c = n.slice(0, -1);
+  if (HNl.test(l)) return n;
+  if (l === "ілля") return c + "е";
   return /ія$/.test(l)
     ? c + "є"
     : /[аеиоуіїєюяь]я$/.test(l)

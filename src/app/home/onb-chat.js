@@ -60,6 +60,11 @@ function ObUn() {
   const t = ObGet();
   return t && !t.dn && t.s ? t : null;
 }
+/* the chat has added its program and waits for the last answer (reminder): the guide «Начать» must not cover «Продолжить». A program made in another way → the guide works */
+function ObCl() {
+  const t = ObUn();
+  return !!(t && t.gid && o.plans.some(p => p.gen === t.gid && !p.who));
+}
 function ObNew() {
   const P = PrG(),
     nm =
@@ -164,30 +169,63 @@ function ObD() {
   if (!ObDc || ObDc.g !== g) ObDc = { g, d: Cc(ObGen()) };
   return ObDc.d;
 }
-/* norm → «Харчування»: the inputs of the calculation and the daily target; the menu and a coach's menu are not touched */
-function ObNorm() {
-  const tr = ObPl() ? OB.wd.length : 0,
-    F = ObF(tr),
-    e = Ih(F);
-  if (!e) return;
+/* norm → «Харчування»: the inputs of the calculation and the daily target; the menu and a coach's menu are not touched.
+   OB.nt = {t: [k, p, f, c] the target the chat has put, g: the food goal it has put}: a target or a goal the person (or a coach) changed since then is not the chat's any more.
+   f = 1: the step «norm» / «cal» is reached with new answers, the target is written anyway */
+const ObTq = m => (m && m.t && m.t.k ? [m.t.k, m.t.p, m.t.f, m.t.c].map(v => +v || 0) : null),
+  ObOw = m => !!OB.nt && !m.from && String(ObTq(m)) === String(OB.nt.t || null);
+function ObFj(f) {
   let j = {};
   try {
     j = JSON.parse(localStorage.getItem("tb_food") || "{}") || {};
   } catch {}
-  for (const k of ["sex", "age", "h", "w", "act", "steps", "tr", "int", "goal"]) j[k] = F[k];
-  F.pace ? (j.pace = F.pace) : delete j.pace;
-  /* «Поддержание» = «Рекомпозиция» in the generator: gmake leaves this food goal while the program goal stays the same */
-  F.goal === "keep" ? (j.gk = "recomp") : delete j.gk;
+  f(j);
   try {
     localStorage.setItem("tb_food", JSON.stringify(j));
   } catch {}
   o._calc && !o._calc._who && (o._calc = null);
+}
+function ObNorm(f) {
+  /* workouts of the program that is in the calendar, not of the days marked after it */
+  const F = ObF(ObPl() ? OB.tr || OB.wd.length : 0),
+    e = Ih(F);
+  if (!e) return;
+  ObFj(j => {
+    for (const k of ["sex", "age", "h", "w", "act", "steps", "tr", "int", "goal"]) j[k] = F[k];
+    F.pace ? (j.pace = F.pace) : delete j.pace;
+    /* «Поддержание» = «Рекомпозиция» in the generator: gmake leaves this food goal while the program goal stays the same */
+    F.goal === "keep" ? (j.gk = "recomp") : delete j.gk;
+  });
+  const t = [e.k, e.p, e.f, e.c],
+    nt = OB.nt;
+  OB.nt = { t: (nt && nt.t) || null, g: F.goal };
   if (!o.mp) return;
   const nw = !o.mp.me,
     m = o.mp.me || (o.mp.me = ba("me"));
-  if (m.from) return;
+  if (m.from || !(f || ObOw(m))) return;
+  OB.nt.t = t;
+  if (String(ObTq(m)) === String(t)) return;
   m.t = { k: e.k, p: e.p, f: e.f, c: e.c };
   nw ? mn(m) : eo(m);
+}
+/* an early answer changed after the norm was saved: «Харчування» follows at once; without a goal (fat loss is not available any more) or with an unfinished number the old norm goes away,
+   the calculator takes «Поддержание» (an empty goal would bring back «loss» from the generator profile) */
+function ObSy() {
+  if (!OB.nt) return;
+  if (ObBd() && ObOk("goal")) {
+    OB.goal === "loss" && ObPn();
+    return ObNorm();
+  }
+  ObFj(j => {
+    if (j.goal !== OB.nt.g) return;
+    j.goal = OB.nt.g = "keep";
+    delete j.pace;
+    delete j.gk;
+  });
+  const m = o.mp && o.mp.me;
+  if (!m || !ObOw(m) || !m.t) return;
+  m.t = OB.nt.t = null;
+  eo(m);
 }
 /* ---- texts ---- */
 const ObB1 = (t, s) => '<div class="obb">' + t + (s ? '<small class="obs">' + s + "</small>" : "") + "</div>",
@@ -319,7 +357,8 @@ const ObB1 = (t, s) => '<div class="obb">' + t + (s ? '<small class="obs">' + s 
   ObNone = () => ObL("Нет ограничений", "Немає обмежень", "No limits"),
   ObHn = () => Xu.filter(x => (OB.hl || []).includes(x[0])).map(x => a(x[1]));
 /* the days in the coach's message are his own proposal; days the person marked himself are named as his choice (p0 = the days when the step was opened) */
-const ObDf = () => !!wc[OB.n0] && (!OB.p0 || !OB.p0.length || String(OB.p0) === String(wc[OB.n0]));
+const ObP0 = () => [OB.p0, wc[OB.n0], OB.wd, wc[3]].find(x => Array.isArray(x) && x.length),
+  ObDf = () => String(ObP0()) === String(wc[OB.n0]);
 function ObJn(L) {
   const n = L.length;
   if (n < 2) return L.join("");
@@ -650,8 +689,8 @@ function ObSay(s) {
       return [
         ObB1(
           (ObDf()
-            ? ObL("Предлагаю ", "Пропоную ", "I suggest ") + ObJn(wc[OB.n0].map(i => ObWa()[i]))
-            : ObL("Вы выбрали ", "Ви обрали ", "You picked ") + ObJn(OB.p0.map(i => ObWa()[i]))) +
+            ? ObL("Предлагаю ", "Пропоную ", "I suggest ") + ObJn(ObP0().map(i => ObWa()[i]))
+            : ObL("Вы выбрали ", "Ви обрали ", "You picked ") + ObJn(ObP0().map(i => ObWa()[i]))) +
             ObL(". Неудобно — коснитесь других дней.", ". Незручно — торкніться інших днів.", ". Doesn’t suit you — tap other days."),
         ),
       ];
@@ -1176,8 +1215,9 @@ function ObTo(s, md) {
   OB.s = s;
   s === "pace" && ObPn();
   s === "days" && (OB.p0 = OB.wd.length ? OB.wd.slice() : (wc[OB.n0] || wc[3]).slice());
-  s === "norm" && ObNorm();
-  s === "cal" && ObNorm();
+  /* all days taken off and the step left: the days the coach had named come back */
+  s !== "days" && !OB.wd.length && (OB.wd = ObP0().slice());
+  s === "norm" || s === "cal" ? (md > 0 || !OB.nt ? ObNorm(1) : ObSy()) : 0;
   s === "cal" && !OB.rm && RM.t && (OB.rm = RM.off ? "off" : RM.t);
   ObSave();
   ObT = Date.now();
@@ -1213,6 +1253,8 @@ function ObOpen() {
   Array.isArray(OB.wd) || (OB.wd = wc[3].slice());
   OB.n0 = OB.n0 || OB.wd.length || 3;
   OB.st == null && (OB.st = 1);
+  /* saved «loss» that is not available for these numbers: the goal is asked again */
+  OB.goal === "loss" && ObBd() && ObNo() && (delete OB.goal, delete OB.pace);
   const c = ObS.indexOf(OB.s);
   let s = "name";
   for (let i = 0; i <= Math.max(0, c); i++) {
@@ -1265,6 +1307,7 @@ function ObAddP() {
   if (ObPl() && OB.gsg === g) return;
   const r = GmPut(Cc(ObGen()), null);
   OB.gid = r.s;
+  OB.tr = OB.wd.length;
   OB.gsg = g;
   OB.sk = r.l;
   He();
@@ -1325,6 +1368,7 @@ const ObA = {
       }
       PrS({ sex: OB.sex, age: ObAge(), h: ObHg(), w: ObKg() }, "ob");
       OB.goal === "loss" && ObNo() && (delete OB.goal, delete OB.pace);
+      ObSy();
     }
     if (!ObOk(s) && s !== "prog" && s !== "cal") return;
     if (s === "cal") return ObEnd();
@@ -1353,6 +1397,7 @@ const ObA = {
       v !== "none" && !OB.hl.length && (OB.hl = null);
     } else OB[f] = /^(st|lvl|pl|pace)$/.test(f) ? +v : v;
     OB._e && f === "sex" && delete OB._e.sex;
+    /^(sex|u|goal|pace)$/.test(f) && ObSy();
     ObSave();
     k("light");
     f === "goal" && (ObB = 1);
@@ -1375,6 +1420,7 @@ document.addEventListener("input", t => {
   r && (r.textContent = "");
   f === "age" && u && (u.textContent = ObAu());
   f === "nm" && n && n.remove();
+  f !== "nm" && ObSy();
   ObSave();
 });
 /* a tap that opens the field puts the caret after the number (the field is as narrow as its 2–3 digits), so ⌫ works; the next taps move it as usual */
@@ -1397,6 +1443,7 @@ function ObSl(n) {
   n = Math.max(0, Math.min(3, n));
   if (!OB || n === +OB.st) return;
   OB.st = n;
+  ObSy();
   ObSave();
   k("light");
   const L = ObAc()[n],
