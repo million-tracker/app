@@ -179,6 +179,7 @@ function NK(t) {
   });
   /* the number of the site calculator: without the pace of the first-entry chat */
   delete s.pace;
+  delete s.gk;
   try {
     localStorage.setItem("tb_food", JSON.stringify(s));
   } catch {}

@@ -558,6 +558,7 @@ function DvOnb() {
       n: num(1, 7),
       n0: num(1, 7),
       wd: list(num(0, 6)),
+      p0: list(num(0, 6)),
       pl: num(0, 2),
       hl: v => v === null || list(one(...Xu.map(x => x[0])))(v),
       gid: str(40),
@@ -583,6 +584,11 @@ function DvOnb() {
     PcL.includes(+f.pace) && DvNs(f.pace)
       ? ((f.pace = +f.pace), DvN("food.pace.fix"))
       : (DvQA("food", "pace", { f: "pace", v: f.pace }), delete f.pace);
+    localStorage.setItem("tb_food", JSON.stringify(f));
+  }
+  if (DvO(f) && f.gk !== void 0 && f.gk !== "recomp") {
+    DvQA("food", "gk", { f: "gk", v: f.gk });
+    delete f.gk;
     localStorage.setItem("tb_food", JSON.stringify(f));
   }
   const p = g("tb_prof");

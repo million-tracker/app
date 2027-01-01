@@ -115,7 +115,7 @@
     "tb_gen": {"goal": "mass", "sex": "m", "lvl": 1, "days": 3, "wd": "1,3,5"},
     "tb_genp": {"@me": {"goal": "mass", "days": 3}, "c:x": 5},
     "tb_ob": {"v": 1, "s": "health", "nm": "Олена", "sex": "x", "age": 30, "h": "165", "wt": "60", "wd": "1,3", "hl": ["zzz"], "pace": 33},
-    "tb_food": {"goal": "loss", "pace": 12},
+    "tb_food": {"goal": "loss", "pace": 12, "gk": 7},
     "tb_prof": {"t": 1, "nm": 5},
     "tb_cci": [["kok", 1], 5, null, ["k" , "x"], "x"],
     "tb_wreq": {"n": "Я", "c": "Тренер", "u": "", "t": 1, "ci": {"a": 1}}

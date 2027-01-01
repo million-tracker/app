@@ -120,7 +120,7 @@ function ObPn() {
   L.includes(+OB.pace) || (OB.pace = L.includes(15) ? 15 : L[L.length - 1] || 10);
 }
 /* kilograms → the unit the person picked, one decimal */
-const ObWu = k => at(Math.round((OB.u === "lb" ? k * Gt : k) * 10) / 10),
+const ObWu = k => PcR(OB.u === "lb" ? k * Gt : k),
   ObU = () => (OB.u === "lb" ? "lb" : a("кг")),
   ObWT = () => ObWu(ObKg()) + " " + ObU(),
   ObPl = () => !!OB.gid && o.plans.some(p => p.gen === OB.gid && !p.who);
@@ -145,6 +145,8 @@ function ObGen() {
     wa: 4,
     mode: "auto",
     home: +OB.pl || 0,
+    /* an old «Есть турник» must not bring pull-ups: the chat does not ask about a bar */
+    bar: !1,
     health: (OB.hl || []).slice(),
     split: "",
     sa: 1,
@@ -174,6 +176,8 @@ function ObNorm() {
   } catch {}
   for (const k of ["sex", "age", "h", "w", "act", "steps", "tr", "int", "goal"]) j[k] = F[k];
   F.pace ? (j.pace = F.pace) : delete j.pace;
+  /* «Поддержание» = «Рекомпозиция» in the generator: gmake leaves this food goal while the program goal stays the same */
+  F.goal === "keep" ? (j.gk = "recomp") : delete j.gk;
   try {
     localStorage.setItem("tb_food", JSON.stringify(j));
   } catch {}
@@ -314,6 +318,8 @@ const ObB1 = (t, s) => '<div class="obb">' + t + (s ? '<small class="obs">' + s 
     ).split(","),
   ObNone = () => ObL("Нет ограничений", "Немає обмежень", "No limits"),
   ObHn = () => Xu.filter(x => (OB.hl || []).includes(x[0])).map(x => a(x[1]));
+/* the days in the coach's message are his own proposal; days the person marked himself are named as his choice (p0 = the days when the step was opened) */
+const ObDf = () => !!wc[OB.n0] && (!OB.p0 || !OB.p0.length || String(OB.p0) === String(wc[OB.n0]));
 function ObJn(L) {
   const n = L.length;
   if (n < 2) return L.join("");
@@ -643,8 +649,9 @@ function ObSay(s) {
     case "days":
       return [
         ObB1(
-          ObL("Предлагаю ", "Пропоную ", "I suggest ") +
-            ObJn((wc[OB.n0] || [0]).map(i => ObWa()[i])) +
+          (ObDf()
+            ? ObL("Предлагаю ", "Пропоную ", "I suggest ") + ObJn(wc[OB.n0].map(i => ObWa()[i]))
+            : ObL("Вы выбрали ", "Ви обрали ", "You picked ") + ObJn(OB.p0.map(i => ObWa()[i]))) +
             ObL(". Неудобно — коснитесь других дней.", ". Незручно — торкніться інших днів.", ". Doesn’t suit you — tap other days."),
         ),
       ];
@@ -680,7 +687,8 @@ function ObSay(s) {
     case "prog":
       return ObPg();
     case "cal": {
-      const n = OB.wd.length,
+      /* the norm counts up to 6 workouts a week (as in «Харчування») */
+      const n = Math.min(6, OB.wd.length),
         e = ObC(n),
         k0 = ObC(0);
       if (!e || !k0) return [];
@@ -700,6 +708,13 @@ function ObSay(s) {
           ObL("Добавил к норме ", "Додав до норми ", "I added ") +
             ObN(n, ["тренировку", "тренировки", "тренировок"], ["тренування", "тренування", "тренувань"], ["workout", "workouts"]) +
             (Q === "en" ? " to your target" : "") +
+            (OB.wd.length > n
+              ? ObL(
+                  " — больше в неделю расчёт не учитывает",
+                  " — більше на тиждень розрахунок не враховує",
+                  " — the estimate doesn’t count more a week",
+                )
+              : "") +
             (e.k === k0.k
               ? ObL(": остаётся ", ": лишається ", ": it stays ") + "<b>" + et(e.k) + " " + a("ккал") + "</b>."
               : ObL(": теперь ", ": тепер ", ": now ") +
@@ -1160,6 +1175,7 @@ function ObTo(s, md) {
   delete OB._e;
   OB.s = s;
   s === "pace" && ObPn();
+  s === "days" && (OB.p0 = OB.wd.length ? OB.wd.slice() : (wc[OB.n0] || wc[3]).slice());
   s === "norm" && ObNorm();
   s === "cal" && ObNorm();
   s === "cal" && !OB.rm && RM.t && (OB.rm = RM.off ? "off" : RM.t);

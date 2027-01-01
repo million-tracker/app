@@ -27,6 +27,8 @@ Shared nodes and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/nut
 ## Fat-loss pace (`tb_food.pace`, owner 01.01.2027)
 Optional field 10 | 15 | 20 = % below the expenditure, picked in the first-entry chat; `PcV(t)` (only goal `loss`) → 6th argument of `sd`: `max(BMR, TDEE × (1 − pace))`. **No field → the old formula to the kilocalorie** (everyone before 01.01.2027, coaches, clients; numbers of 37cca4c in `tools/e2e/data/food-no-pace.json`).
 `od(…, {pc, kg})` and the «дефіцит 15–20 %» texts then show the picked pace; kg a week = the real deficit × 7 / 7700 (`PcK`), the same number as in the chat. `Ue` keeps the field, `gmake` keeps it when it resets `tb_food`, a result from the site calculator (`NK`) drops it. There is no switch for it in «Розрахувати» yet.
+`PcR` = the one rounding of kg a week for `od` and the chat.
+`tb_food.gk: "recomp"` (only with goal `keep`, written by the chat): «Підтримка» is «Рекомпозиція» in the generator, so `gmake` keeps the food goal `keep` while the program goal stays `recomp`; another program goal or another food goal → `gk` goes, as before. `NK` drops it.
 The chat writes sex, age, height, weight, steps, goal, pace, `int` = `hl()` and `tr` = STRENGTH workouts a week (not + cardio days as the first opening of the calculator does) and the target `o.mp.me.t` (`ObNorm`); the menu is not touched, a coach's menu (`from`) keeps its target.
 
 ## Recipe line only while the meal is that dish (owner 11.12, «Продукты которые вписываются пользователем должны отображаться»)

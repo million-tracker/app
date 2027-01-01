@@ -196,10 +196,17 @@ const Oh = {
       const r = gl(t);
       if (!e && r.w && r.h && r.a) {
         try {
-          const c = JSON.parse(localStorage.getItem("tb_food") || "{}");
+          const c = JSON.parse(localStorage.getItem("tb_food") || "{}"),
+            kp = c.goal === "keep" && c.gk === "recomp" && t.goal === c.gk;
           localStorage.setItem(
             "tb_food",
-            JSON.stringify({ ex: c.ex || [], gi: c.gi || [], exText: c.exText || "", ...(c.pace ? { pace: c.pace } : {}) }),
+            JSON.stringify({
+              ex: c.ex || [],
+              gi: c.gi || [],
+              exText: c.exText || "",
+              ...(c.pace ? { pace: c.pace } : {}),
+              ...(kp ? { goal: "keep", gk: c.gk } : {}),
+            }),
           );
         } catch {}
         o._calc = null;
@@ -1288,6 +1295,8 @@ function Kn() {
 }
 function Ue() {
   const t = o._calc;
+  /* another food goal chosen by hand: the link with the program goal is over */
+  t && t.goal !== "keep" && delete t.gk;
   if (t)
     try {
       localStorage.setItem(
@@ -1311,6 +1320,7 @@ function Ue() {
           eq: t.eq !== !1,
           fm: t.fm || "auto",
           ...(PcL.includes(+t.pace) ? { pace: +t.pace } : {}),
+          ...(t.gk ? { gk: t.gk } : {}),
         }),
       );
     } catch {}
@@ -1497,7 +1507,9 @@ const ad = { loss: [0.5, 1], dry: [0.5, 1], recomp: [0, 0.25], keep: [0, 0.25], 
 const PcL = [10, 15, 20],
   PcV = t => (t && t.goal === "loss" && PcL.includes(+t.pace) ? +t.pace : 0),
   /* kilograms a week from the real deficit (7700 kcal per kg) */
-  PcK = e => Math.max(0.1, ((e.tdee - e.k) * 7) / 7700);
+  PcK = e => Math.max(0.1, ((e.tdee - e.k) * 7) / 7700),
+  /* kilograms (pounds) a week: one rounding for od() and the first-entry chat */
+  PcR = c => at(Math.round(BwR(c) * 10) / 10);
 function sd(t, e, n, s, i, pc) {
   if (!i) return 0;
   if (pc && t === "loss") return Math.round(Math.max(s, i * (1 - pc / 100)) / 10) * 10;
@@ -1520,8 +1532,8 @@ function Nh(t, e, n) {
 function od(t, e, n, P) {
   if (!e) return "";
   const [s, i] = Nh(t, e, n),
-    l = c => at(Math.round(BwR(c) * 10) / 10),
-    r = c => at(Math.round(BwR(c * 4.3) * 10) / 10);
+    l = PcR,
+    r = c => PcR(c * 4.3);
   const L2 = (f, x, y) => (f(x) === f(y) ? f(y) : f(x) + "–" + f(y));
   if (P && P.pc)
     return (

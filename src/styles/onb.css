@@ -523,8 +523,15 @@ html.kbopen .obd {
   border-radius: 999px;
   font: 600 14px/1.2 var(--body);
 }
+/* the three goals: each as wide as its word, a second row when the font is too wide */
+.obgo {
+  display: flex;
+  flex-wrap: wrap;
+}
 .obgo .obch {
-  padding: 8px 4px;
+  flex: 1 1 auto;
+  padding: 8px 10px;
+  white-space: nowrap;
 }
 .obch[aria-pressed=true],.obch.on,.obt[aria-pressed=true],.obwd button[aria-pressed=true],.obpo[aria-checked=true] {
   border-color: var(--accent);
@@ -656,14 +663,17 @@ html.kbopen .obd {
 }
 .obsn {
   position: relative;
-  height: 15px;
+  display: flex;
+  justify-content: flex-end;
+  min-height: 15px;
   margin: 0 11px;
   font-size: 11px;
-  line-height: 15px;
+  line-height: 14px;
   color: var(--muted);
 }
 .obsn span {
   position: absolute;
+  top: 0;
   white-space: nowrap;
 }
 .obsn span:nth-child(1) {
@@ -677,8 +687,13 @@ html.kbopen .obd {
   left: 66.667%;
   transform: translateX(-50%);
 }
+/* the last label takes a second line when it would touch the third one */
 .obsn span:nth-child(4) {
-  right: -11px;
+  position: static;
+  max-width: calc(33.333% - 23px);
+  margin-right: -11px;
+  white-space: normal;
+  text-align: right;
 }
 .obsl[data-s="0"] .obsn span:nth-child(1),.obsl[data-s="1"] .obsn span:nth-child(2),.obsl[data-s="2"] .obsn span:nth-child(3),.obsl[data-s="3"] .obsn span:nth-child(4) {
   color: var(--accent);
@@ -789,21 +804,6 @@ html.kbopen .obd {
 .obpo[aria-checked=true] i {
   border-color: var(--accent);
   background: radial-gradient(circle,var(--accent) 0 5px,transparent 5.5px);
-}
-@media(max-width:380px) {
-  .obsn {
-    height: 26px;
-    line-height: 13px;
-  }
-  .obsn span:nth-child(4) {
-    max-width: 62px;
-    white-space: normal;
-    text-align: right;
-  }
-  .obgo .obch {
-    padding: 8px 2px;
-    font-size: 12.5px;
-  }
 }
 :root[data-theme=light] .obme,:root[data-theme=light] .obpr i.ok {
   background: var(--accent-b);

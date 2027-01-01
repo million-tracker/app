@@ -232,6 +232,75 @@ test('pounds', async ({ phone }) => {
   expect(p.errs).toEqual([]);
 });
 
+const A0 = { v: 1, nm: 'Тест', sex: 'm', age: '32', h: '180', wt: '82', u: 'kg', st: 1, goal: 'keep', lvl: 0, n0: 3, wd: [0, 2, 4], pl: 0, hl: [] };
+const at = async (p, o) => { await p.evaluate(v => localStorage.setItem('tb_ob', v), JSON.stringify({ ...A0, ...o })); await p.act('onbme'); await W(p, 450); }; // the chat at a step with these answers
+const USED = { tb_onb: JSON.stringify({ at: Date.now(), fresh: 1, hide: 0, w: 1 }) };
+
+// CI draws with a wider font than Manrope (01.01: «Поддержание» did not fit): wider letters, every step, 360 and 390
+for (const lang of ['uk', 'ru', 'en']) test('buttons fit with a wide font ' + lang, async ({ phone }) => {
+  const p = await phone({ lang, ls: USED }); await p.open();
+  await p.addStyleTag({ content: '.ob, .ob * { letter-spacing: .06em !important; }' });
+  for (const width of [360, 390]) {
+    await p.setViewportSize({ width, height: 664 });
+    for (const s of ['name', 'body', 'bmr', 'act', 'goal', 'pace', 'norm', 'lvl', 'cnt', 'days', 'place', 'health', 'prog']) {
+      await at(p, { s, goal: 'loss', pace: 15 }); expect(await step(p)).toBe(s);
+      const bad = await p.evaluate(() => {
+        const R = e => e.getBoundingClientRect(), L = [...document.querySelectorAll('#ob .obsn span')].map(R);
+        return [...document.querySelectorAll('#ob button:not(.obbk), #ob label.obch, #ob .obb, #ob .obme, #ob .obc')].filter(e => e.scrollWidth > e.clientWidth + 1 || R(e).right > innerWidth).map(e => e.textContent)
+          .concat(L.some((r, i) => i && r.left < L[i - 1].right + 2) ? ['slider labels'] : []);
+      });
+      expect(bad, width + ' ' + s).toEqual([]);
+    }
+  }
+  expect(p.errs).toEqual([]);
+});
+
+test('an old pull-up bar does not come back; kilograms a week as in «Харчування»', async ({ phone }) => {
+  const p = await phone({ lang: 'uk', ls: { ...USED, tb_gen: JSON.stringify({ goal: 'mass', sex: 'm', lvl: 1, days: 3, wd: [0, 2, 4], home: 2, bar: true, health: [] }) } });
+  await p.open();
+  await at(p, { s: 'prog', pl: 2, lvl: 1 }); await next(p); expect(await step(p)).toBe('cal');
+  expect((await p.evaluate(() => JSON.parse(localStorage.getItem('tb_gen')))).bar).toBe(false);
+  const ex = await p.store('ex'), L = await own(p); expect(L.length).toBeGreaterThan(0);
+  expect(L.flatMap(x => x.items.map(i => ex[i.x])).filter(x => /підтяг|турник/i.test(x))).toEqual([]);
+  // 0.246 kg: one rounding for both screens (was −0,2 in the chat and −0,3 in the calculator)
+  const q = await phone({ lang: 'uk', ls: USED }); await q.open();
+  await at(q, { s: 'pace', age: '20', h: '165', wt: '55', st: 0, goal: 'loss', pace: 15 }); await next(q); expect(await step(q)).toBe('norm');
+  const c = (await q.txt('#ob .obl')).match(/−(\d,\d) кг/)[1], r = await recalc(q);
+  expect(r.res).toContain('−' + c + ' кг'); expect(c).toBe('0,3');
+  expect([...p.errs, ...q.errs]).toEqual([]);
+});
+
+test('days picked by hand are not «suggested»; 7 days', async ({ phone }) => {
+  const p = await phone({ lang: 'uk', ls: USED }); await p.open();
+  const last = () => p.locator('#ob .obl .obb').last().innerText();
+  await at(p, { s: 'cnt' }); await next(p); expect(await last()).toContain('Пропоную понеділок, середу й п’ятницю');
+  for (const d of [0, 2, 4, 1, 3, 6]) await set(p, 'wd:' + d);
+  expect(await last()).toContain('Пропоную понеділок'); // the message does not change under the finger
+  await next(p); expect(await step(p)).toBe('place'); await back(p);
+  expect(await last()).toMatch(/Ви обрали вівторок, четвер [йі] неділю/); expect(await p.txt('#ob .obl')).not.toContain('Пропоную понеділок');
+  await back(p); await next(p); expect(await last()).toContain('Ви обрали вівторок'); // also after «Скільки разів»
+  await back(p); await set(p, 'n:4'); await next(p); expect(await last()).toContain('Пропоную понеділок, вівторок, четвер');
+  for (const d of [2, 5, 6]) await set(p, 'wd:' + d);
+  await next(p); await next(p); await next(p); expect(await step(p)).toBe('prog'); await next(p); expect(await step(p)).toBe('cal');
+  expect(await p.txt('#ob .obl')).toMatch(/Додав до норми 6 тренувань — більше на тиждень розрахунок не враховує/); expect((await food(p)).tr).toBe(6);
+  const t = await target(p); await set(p, 'rm:off'); await next(p); await W(p, 400);
+  const r = await recalc(p); expect({ k: r.k, p: r.p, f: r.f, c: r.c }).toEqual(t);
+  expect(p.errs).toEqual([]);
+});
+
+test('maintenance stays the food goal when the person builds the program again', async ({ phone }) => {
+  const p = await phone({ lang: 'uk', ls: USED }); await p.open();
+  await at(p, { s: 'prog' }); await next(p); await set(p, 'rm:off'); await next(p); await W(p, 400);
+  expect((await food(p)).goal).toBe('keep');
+  const again = async g => { await p.act('genopen'); await W(p, 400); g && await p.act('ggoal', g); await p.act('gshow'); await W(p, 200); await p.act('gmake'); await W(p, 400); await p.act('close'); };
+  const goal = async () => { await recalc(p); await p.act('close'); return (await food(p)).goal; };
+  await again(); expect(await goal()).toBe('keep');
+  await again(); expect(await goal()).toBe('keep'); // and once more
+  await again('mass'); expect(await goal()).toBe('mass'); // another goal in the generator → as before
+  await again('recomp'); expect(await goal()).toBe('recomp');
+  expect(p.errs).toEqual([]);
+});
+
 // the numbers of the version before 01.01.2027 (37cca4c) for saved inputs without «pace»
 for (const [f, e] of require('../data/food-no-pace.json')) test('tb_food without pace: ' + [f.goal, f.sex, f.w, f.tr].join(' '), async ({ phone }) => {
   const p = await phone({ lang: 'uk', ls: { tb_food: JSON.stringify(f) } });
