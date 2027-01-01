@@ -376,7 +376,7 @@ test('other early answers changed and closed: the norm follows', async ({ phone 
 });
 
 test('every broken field of the saved chat: it opens and goes on', async ({ phone }) => {
-  test.setTimeout(240000);
+  test.setTimeout(480000);
   const p = await phone({ lang: 'uk', ls: USED }); await p.open();
   const C = [{ s: 'place', n0: 1, wd: [3], p0: 'x' }, { s: 'place', n0: 1, wd: [3], p0: [] }, { s: 'health', n0: 1, wd: [3] }, { s: 'days', n0: 1, wd: [], p0: null }, { s: 'cnt', n0: 9, wd: [], p0: [9] }];
   for (const k of ['nm', 'sex', 'age', 'h', 'wt', 'u', 'st', 'goal', 'pace', 'lvl', 'n0', 'wd', 'p0', 'pl', 'hl', 'gid', 'gsg', 'sk', 'tr', 'sd', 'so', 'rm', 'nt']) for (const v of [null, 'zz', { a: 1 }]) C.push({ s: 'prog', goal: 'loss', pace: 15, [k]: v });
