@@ -177,6 +177,8 @@ function NK(t) {
     int: +m[7],
     goal: m[8],
   });
+  /* the number of the site calculator: without the pace of the first-entry chat */
+  delete s.pace;
   try {
     localStorage.setItem("tb_food", JSON.stringify(s));
   } catch {}

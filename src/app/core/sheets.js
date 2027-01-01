@@ -14,11 +14,14 @@ function Bs() {
 }
 function bg() {
   if (w("#bioov")) return;
+  /* the first-entry chat goes back by its own steps (home/onb-chat.js) */
+  if (ObOn()) return ObBk();
   const t = rn.pop();
   if (!t) {
     ((fe = null), W(), Bs());
     return;
   }
+  if (t.kind === "onb") return ObOpen();
   Qa = 1;
   try {
     t.tab && (t.tab !== o.tab || t.home !== o.home) && (w("#sheet").hidden || W(), (o.tab = t.tab), (o.home = t.home), A());

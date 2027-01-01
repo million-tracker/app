@@ -50,6 +50,8 @@
     ["labs", "L3", "one row is null", "fix: row moved to the quarantine"],
     ["gen", "tb_gen", "wd is a string", "fix: field moved to the quarantine"],
     ["genp", "tb_genp", "profile is a number", "quar"],
+    ["ob", "tb_ob", "first-entry chat: wrong sex, days, health mark, pace", "fix: fields moved to the quarantine, age 30 → \"30\""],
+    ["food / prof", "tb_food.pace / tb_prof.nm", "pace 12, the name is a number", "fix: field moved to the quarantine"],
     ["cik", "cik / tb_cikp", "binding of store keys to client ids (step 2б): broken JSON, wrong types", "ignored, rebuilt on the next save (derived index, nothing to quarantine)"],
     ["ci", "cl[7].cx / tb_cci / tb_wreq.ci", "client numbers of step 2б (cx, registry, request ci): wrong types, wrong shape, broken JSON", "keep: checked where used (CiV0 / CiIn), never repaired; nothing matches, no error"]
   ],
@@ -112,6 +114,9 @@
     "tb_cikp": {"pdc": {"олег": [null, "x"]}, "sx": "oops", "gp": [1, 2]},
     "tb_gen": {"goal": "mass", "sex": "m", "lvl": 1, "days": 3, "wd": "1,3,5"},
     "tb_genp": {"@me": {"goal": "mass", "days": 3}, "c:x": 5},
+    "tb_ob": {"v": 1, "s": "health", "nm": "Олена", "sex": "x", "age": 30, "h": "165", "wt": "60", "wd": "1,3", "hl": ["zzz"], "pace": 33},
+    "tb_food": {"goal": "loss", "pace": 12},
+    "tb_prof": {"t": 1, "nm": 5},
     "tb_cci": [["kok", 1], 5, null, ["k" , "x"], "x"],
     "tb_wreq": {"n": "Я", "c": "Тренер", "u": "", "t": 1, "ci": {"a": 1}}
   }

@@ -25,7 +25,7 @@ function DvF() {
   let m = "";
   for (const x of L) (m + " " + x).length > 170 ? (M.push(m), (m = x)) : (m = m ? m + " " + x : x);
   m && M.push(m);
-  M.slice(0, 3).forEach((m, i) => {
+  M.slice(0, 4).forEach((m, i) => {
     try {
       ErR("data-fix " + m, "dv" + i);
     } catch {}
@@ -527,6 +527,70 @@ function DvGen() {
       }
     }
   } catch {}
+}
+/* first-entry chat (localStorage tb_ob), the fat-loss pace (tb_food.pace) and the name (tb_prof.nm), 01.01.2027: a broken answer goes to the quarantine, the chat asks it again */
+function DvOnb() {
+  const g = k => {
+      const s = localStorage.getItem(k);
+      if (!s) return null;
+      const j = zt(s, null);
+      return DvO(j) ? j : s;
+    },
+    num = (lo, hi) => v => Number.isInteger(v) && v >= lo && v <= hi,
+    str = n => v => typeof v == "string" && v.length <= n,
+    one =
+      (...L) =>
+      v =>
+        L.includes(v),
+    list = f => v => Array.isArray(v) && v.every(f) && new Set(v).size === v.length,
+    F = {
+      s: one(...ObS),
+      nm: str(30),
+      sex: one("m", "f"),
+      u: one("kg", "lb"),
+      age: str(30),
+      h: str(30),
+      wt: str(30),
+      st: num(0, 3),
+      goal: one("loss", "keep", "mass"),
+      pace: one(...PcL),
+      lvl: num(0, 2),
+      n: num(1, 7),
+      n0: num(1, 7),
+      wd: list(num(0, 6)),
+      pl: num(0, 2),
+      hl: v => v === null || list(one(...Xu.map(x => x[0])))(v),
+      gid: str(40),
+      gsg: str(400),
+      rm: v => v === "off" || (typeof v == "string" && /^\d\d:\d\d$/.test(v)),
+    };
+  const t = g("tb_ob");
+  if (typeof t == "string") (DvQA("ob", "rec", t), localStorage.removeItem("tb_ob"));
+  else if (t) {
+    let c = 0;
+    for (const f in F)
+      if (t[f] !== void 0 && !F[f](t[f])) {
+        if (DvNs(t[f]) && F[f](+t[f])) ((t[f] = +t[f]), DvN("ob." + f + ".fix"));
+        else if (typeof t[f] == "number" && F[f](String(t[f]))) ((t[f] = String(t[f])), DvN("ob." + f + ".fix"));
+        else (DvQA("ob", f, { f, v: t[f] }), delete t[f]);
+        c++;
+      }
+    !t.dn && !t.s && ((t.s = "name"), c++);
+    c && localStorage.setItem("tb_ob", JSON.stringify(t));
+  }
+  const f = g("tb_food");
+  if (DvO(f) && f.pace !== void 0 && !PcL.includes(f.pace)) {
+    PcL.includes(+f.pace) && DvNs(f.pace)
+      ? ((f.pace = +f.pace), DvN("food.pace.fix"))
+      : (DvQA("food", "pace", { f: "pace", v: f.pace }), delete f.pace);
+    localStorage.setItem("tb_food", JSON.stringify(f));
+  }
+  const p = g("tb_prof");
+  if (DvO(p) && p.nm !== void 0 && !(typeof p.nm == "string" && p.nm.trim() && p.nm.length <= 30)) {
+    DvQA("prof", "nm", { f: "nm", v: p.nm });
+    delete p.nm;
+    localStorage.setItem("tb_prof", JSON.stringify(p));
+  }
 }
 /* Settings: «Відкладено записів: N» next to the data export (only when N > 0) */
 function DvRow() {

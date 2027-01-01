@@ -439,7 +439,7 @@ function rs(t) {
 }
 async function mp() {
   const t = await nt.get(["ex", "idx", "act", "cfg", "plans", "seen", "ridx", "cl", "cfx", "quar", "cik"]);
-  for (const f of [() => DvQL(t.quar), DvGen])
+  for (const f of [() => DvQL(t.quar), DvGen, DvOnb])
     try {
       f();
     } catch (x) {
@@ -866,9 +866,11 @@ function HVoc(n) {
 function HHd() {
   const u = Wa(),
     n =
+      PrG().nm ||
       String(u.first_name || "")
         .trim()
-        .split(/\s+/)[0] || "",
+        .split(/\s+/)[0] ||
+      "",
     d = new Date(),
     p = u.photo_url && /^https:\/\//.test(u.photo_url) ? '<img src="' + y(u.photo_url) + '" alt="" onerror="this.remove()">' : "";
   return (

@@ -24,6 +24,11 @@ Shared nodes and the conflict check: `CLAUDE.md`. Past bugs: `.claude/agents/nut
 - Help `ci.food` (uk/ru/en) describes week, «menu of today and past days = eaten, nothing to mark» (13.12, was: circle), tap-to-collapse; not opened by itself on the first visit (`Pd`: no `o._ah` for food); the pill opens it when hints are on (`help`).
 - Old layout (03.12): «З’їдено сьогодні» (`Fh`) had «+ Додати з’їдене поза меню» at its bottom (`.eatbox .fxadd`). Collapsed meal: `.msrow` product list (the «✓ З’їдено» `.mqe` removed 13.12); `-webkit-line-clamp:2` (one-line ellipsis cut on iPhone); the small `.mchk` is gone.
 
+## Fat-loss pace (`tb_food.pace`, owner 01.01.2027)
+Optional field 10 | 15 | 20 = % below the expenditure, picked in the first-entry chat; `PcV(t)` (only goal `loss`) → 6th argument of `sd`: `max(BMR, TDEE × (1 − pace))`. **No field → the old formula to the kilocalorie** (everyone before 01.01.2027, coaches, clients; numbers of 37cca4c in `tools/e2e/data/food-no-pace.json`).
+`od(…, {pc, kg})` and the «дефіцит 15–20 %» texts then show the picked pace; kg a week = the real deficit × 7 / 7700 (`PcK`), the same number as in the chat. `Ue` keeps the field, `gmake` keeps it when it resets `tb_food`, a result from the site calculator (`NK`) drops it. There is no switch for it in «Розрахувати» yet.
+The chat writes sex, age, height, weight, steps, goal, pace, `int` = `hl()` and `tr` = STRENGTH workouts a week (not + cardio days as the first opening of the calculator does) and the target `o.mp.me.t` (`ObNorm`); the menu is not touched, a coach's menu (`from`) keeps its target.
+
 ## Recipe line only while the meal is that dish (owner 11.12, «Продукты которые вписываются пользователем должны отображаться»)
 Generated meal keeps the recipe in `m.r` (🍳 `.mhow`); a recipe sentence shows once a day (`RH`). `MrOk(m)`: dish found by recipe text in `Qo`; line shown only when ≥ half of the meal products (or dish products, fewer of the two) belong to the dish (names ru/uk/en from `pe`).
 Recipe not in `Qo` shows as before. Stored menus unchanged.

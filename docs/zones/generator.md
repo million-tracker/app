@@ -20,6 +20,10 @@ Auto mode (`on()`): after the form (and «Пульс для кардіо») the 
 «✅ Програма готова — Перевірте тренування нижче й додайте їх у календар кнопкою внизу»), then «Тиждень 1» and «Додати в календар». `genopen` resets `o._gok`. «Складу сам» (`uh`) unchanged.
 One training day allowed in both modes: `gwd` keeps `days = max(1, wd.length)`, `uh`/`gman` set `days = wd.length`; 1 day → Full body A/B alternating weeks (`ll`: `n<=2`), weekly volume card shows the honest lower range.
 
+## First entry chat (owner 01.01.2027)
+The first program of a new person is made by the chat (`design-i18n.md` «First entry chat»): `ObGen` fills the own profile (`mode: auto`, 4 weeks, `sa: 1`, `st: ""`, «Підтримка» → `recomp`), `Cc` builds the days, the preview is shown before anything is saved.
+`GmPut(days, client|null)` = the one way of a program into the calendar, taken out of `gmake` without changes (replaces future undone workouts of earlier programs, skips days that already have a plan). Start = the nearest chosen day; after 21:00 `gS0` starts from tomorrow, as in the generator.
+
 ## «Складу сам» always opens the current program (06.12, owner: «показує стару програму»)
 `vl` builds the template from current plans (`vl` → `ml`), keeps the draft in the profile (`based`) and a signature `bsig` = `BSg(ml())` (ids, names, items; in `tb_gen` and the client profile); reloads when plans changed, keeps an unsaved draft otherwise.
 `gman` sets `based`/`bsig`; a day edit that changes the plans (`GPr`) refreshes `bsig` too (bug 16.12: otherwise the next day edit was rebuilt from the old plans and lost — every 2nd comment change; test `coach-man-comments.spec.js`). `ml` dedupes template days by `gd` (else name without «Тиж. N ·»). Weekly plans (owner 06.12: coach writes one week at a time): with no running program `ml` takes the most recent source — plans of the last 28 days

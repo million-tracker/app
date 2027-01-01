@@ -5,7 +5,7 @@ Shared nodes (`a()`/`LT`/`__LD`) and the conflict check: `CLAUDE.md`. Past bugs:
 ## Карта кода
 - Переводы: `a()` (ключи на ru, словари `g.uk`/`g.en`; новые записи — перед якорем `"по вашим данным":`), `Q` — язык, `LT([ru,uk,en])`, экран биомеханики `__T()` / `__LD.ru` / `__LD.en` (новые записи до `const __LR={}`; внутри шаблона `F0` нет обратных кавычек, `${`, слэши удвоены).
 - Подсказки кнопок `.uhint`: `Hd` (вызывается сразу в `A()` и через 60 мс из MutationObserver `_d`; совпадающая подсказка остаётся на месте по `data-h`, 12.12 — см. `workout.md`).
-- Подсказки: `ci[...]` (стиль «Метка: текст», `HbL`), `Sd`, `sh`, `RV`/`RVAU`, гид `ag()`/`gOn()`/`eg`, онбординг `vn()`/`tb_onb`, `Pd()`.
+- Подсказки: `ci[...]` (стиль «Метка: текст», `HbL`), `Sd`, `sh`, `RV`/`RVAU`, гид `ag()`/`gOn()`/`eg`, онбординг `vn()`/`tb_onb`, первый вход перепиской `Ob…`/`tb_ob`, `Pd()`.
 - Названия упражнений: база `xs` (ru + `g.uk`/`g.en`), кардио `sr`, исправление опечаток `Si`/`wr`/`hp` (не «исправлять» слова встроенных названий).
 - Вид: темы (10 стилей, `__tc`/`__tr`, ivory `tb_brand`), шапка окна `.sx`/`#sheetHelp.hqs`, главная `HHd`/`xr`/`.hsw`, плитки, анимации касания/ввода (`.tpx`, `TypFx`, `mkfin`, reduced motion — без анимаций), заставка (первый IIFE, `MD0…END`, без `ctx.filter`, «AI» из контуров `AGA`/`AGI`).
 - Фигурки: пропорции Winter/Drillis–Contini, кожа и волосы одинаковые во 2D и 3D (`FP.skin`, `HAIR`, `SK3`, `HAIR3`), два маленьких пучка.
@@ -24,6 +24,20 @@ and `xr()` — capsule switch «Я / Тренер» (`.hsw`, knob `.hswk`, dragg
 «Тренер»: old coach blocks under the switch. Coach notices `NtB()` on top (`coach-client.md`).
 Notice tiles «×» (owner 08.12): «Незавершений план» (`ug`, draft `tb_pedraft`) and «Програма тренувань закінчилась» (`ig`): `KbX(action, x)` (`.kbx`, tile `.kbnote.kbc`) only hides: `localStorage.tb_pedx` = draft `at`, `tb_genx` = date of the last generator plan (`KbH`/`KbS`).
 Subscription notices (`dg`: «Час починати тренування!», «Пробний період закінчується завтра») hide for the day: `tb_subx` = today (`mt()`, `subh`).
+
+## First entry chat (owner 01.01.2027, approved mockups and spec)
+«Тренуватися самому» (`onbme`) in «Вітаємо в Million» (`tg()`) opens the chat with the Million coach instead of the generator form. File `src/app/home/onb-chat.js`, styles `src/styles/onb.css`, sheet key `onb`, names `Ob…`; texts are inline triples `ObL(ru, uk, en)`. Other buttons of `tg()` are unchanged; people who already use Million never see it by itself.
+- **Steps** `ObS`: name → body → bmr → act → goal → pace (bottom sheet, only fat loss) → norm → lvl → cnt → days → place → health → prog → cal → home. «‹», «Back» of Telegram (`bg()` → `ObBk`) = one step; from the first one → `tg()`.
+  Only these are preselected (spec): activity «Середня», pace 15 %, «Новачок», 3 times and its days; data of the saved profile (`PrG`). Goal, place, health and reminder are answered by the person. Health: marks and «Немає обмежень» exclude each other.
+- **State** `localStorage.tb_ob` = `{v, s: step, nm, sex, u: kg|lb, age, h, wt: typed weight, st, goal, pace, lvl, wd, n0: answered count, pl, hl: null|[], gid: gen of the added plans, gsg: signature, sk, rm, at}`, saved on every tap and keystroke; after «Готово» only `{v, dn: 1, at}`. Checked by `DvOnb`.
+  Unfinished → the first item of «Ваш старт у Million» shows «Продовжити» (`ObUn`, `Z0`; `X0`/`FnS` bits unchanged), `ObOpen` opens the saved step or the first unanswered one before it. The guide `g1_go` waits until the chat is finished.
+- **Nothing is counted here:** norm = `Ih` (`ObC`), program = `Cc` through the generator profile (`ObGen` → `Pt`), plans = `GmPut` (shared with `gmake`), profile = `PrS`, reminders = `G.rmt`. Numbers and rules: `nutrition.md` «Fat-loss pace», `generator.md` «First entry chat».
+- No fat loss at BMI < 18.5 (WHO) and under 18 (`ObNo`), one calm sentence and «talk to a doctor». A pace whose norm is below the BMR is not shown (`ObPc`).
+- The advice text on the count (`ObAd`) must stay true for `LvP` of this level and sex: change `PRG` → check it.
+- **Name** = `tb_prof.nm` (`PrNm`), only the greeting `HHd`; never in the snapshot, links or requests.
+- **Pounds** are only how the weight is typed and shown in the chat: the app itself counts in kilograms (`qt()` is always false since 08.12), `o.unit` is not touched.
+- **Render** `ObR(md)`: messages are compared as strings, only changed ones are replaced; the bottom part is drawn again; `ObBot` scrolls to the newest message (norm and program: to their first line); reduced motion = no animation. `.ob` is fixed above the keyboard (`--kb`), the main button is `data-kbmain`. A second tap within 350 ms is ignored.
+- Test `tools/e2e/specs/onboarding-chat.spec.js`.
 
 ## Splash (`src/app/home/splash.js`, rewritten 29.11)
 Vector realtime canvas (`#splash` > `canvas`, `draw(t)` on rAF, 1080×1920 scaled by `Lt`), theme colours `__tc`/`__tr` (10 styles, `IVS` ivory). Order (owner 29.11): laser traces «M» (`MP`) with sparks → flash → barbell (`DIAG`/`SLEEVE`) → plates pair by pair (`PL`, `plate()`)

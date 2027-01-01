@@ -38,7 +38,7 @@ How to work with departments:
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="30.12 · 13:24"` (`node tools/build/build.js --stamp` updates it here and there).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="01.01 · 17:27"` (`node tools/build/build.js --stamp` updates it here and there).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)
@@ -86,6 +86,7 @@ Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in
 | `nt` (`nt.set` ~60 мест) / CloudStorage, `tb_bk_*`, `Ca`, `localStorage.tb_*`, журнал «сначала на телефон» `tb_q_*` (`Cq…`, 22.12, `docs/zones/data.md`: писать только `nt.set`/`nt.del`, читать `nt.get`); объединение списков двух устройств `Sy…` (24.12, `merge.js`) | хранилище | все; правило 1 (совместимость); выгрузка `DxC` читает ВСЕ ключи |
 | запись клиентов `Zap…` (`booking.js`, 24.12): `ZapS()`/`tb_zaps`, очередь `tb_zapq`, `cl[].bk` (`ZapL`), `pay.bk`, `fa(имя)`, `/api/bk/*`, ссылка `book_…` | остаток занятий привязанного клиента — только с сервера | тренер ↔ клиент (`Po`/`du`/`clpaysave`/`clpaydel`/`cldel`/`clmergego`), тренировка (списание в `finish`), прогресс (`_p`, календарь истории), главная (`kp`, `I0`), сервер |
 | проверка данных `Dv…` (`DvPl` в `jt`, `DvR1` в `An`, `DvCl` в `an`, `DvW`/`DvR`/`DvAct` в `mp`, `DvFood` в `Mu`, `DvMs`/`DvCm`, `DvLb`/`DvCLb`, `DvGen`), карантин `tb_quar`/`quar`, `z` | форма записей при загрузке и сохранении (`docs/zones/data.md`) | все отделы: новая форма записи → правило в `Dv…` и пример в `fixtures/dirty-data.json` |
+| первый вход `Ob…` (`tb_ob`, лист `onb`), `GmPut`, `tb_food.pace` (`PcV` → `sd`/`od`), имя `tb_prof.nm` | переписка с тренером Million: профиль, норма, первая программа | дизайн (ведёт), генератор (`gmake` и вход пишут планы через `GmPut`), питание (`Ih`, `mpcalc`), «Назад» `bg()`, карточка «Ваш старт» `X0`/`Z0`, приветствие `HHd` |
 | `LK()`, `LkB`, `Rs()`, `HSh()`, `RmOk` | тариф, «есть тренер», доступ открыт | прогресс (замок), история (`hday`), замеры `madd`, `MetaC`, своё самочувствие `MWv`, напоминания |
 | `a()` (~3 100 вызовов `a("…")`), `g.uk`/`g.en`, `LT()`, `__T`/`__LD`, `Q` | переводы | все тексты; анализы (`LBU2`/`LBU3`/`LBK` через `LT`), биомеханика (`__LD`) |
 | `Se()`, `We()`, `_i`, `ha()`, `Ve`/`Lo`, `I()`, `who`/`_hw`, `GPK` | режим тренера, клиенты, «я» | все экраны с данными клиента; изоляция «Для себе / Для тренера» |

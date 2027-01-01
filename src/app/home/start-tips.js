@@ -355,9 +355,15 @@ function FnS() {
 function X0() {
   const t = o.hist.filter(s => !/^demo/.test(String(s.id))).length,
     e = o.plans.some(s => !s.who && !/^pdemo/.test(String(s.id))),
-    n = !!(o.mp && o.mp.me && o.mp.me.t && o.mp.me.t.k);
+    n = !!(o.mp && o.mp.me && o.mp.me.t && o.mp.me.t.k),
+    c = ObGet();
   return [
-    { ok: e, t: a("Составьте программу тренировок"), s: a("2 минуты: цель, дни в неделю, где тренируетесь"), a: "genopen" },
+    {
+      ok: e,
+      t: a("Составьте программу тренировок"),
+      s: a("2 минуты: цель, дни в неделю, где тренируетесь"),
+      a: c && c.dn ? "genopen" : "onbme",
+    },
     { ok: t >= 1, t: a("Первая тренировка по программе"), s: a("Million подскажет вес, повторы и отдых"), a: "onbgo" },
     { ok: n, t: a("Рассчитайте КБЖУ и меню"), s: a("Норма калорий и меню под вашу цель"), a: "qfood" },
     { ok: t >= 2, t: a("Вторая тренировка"), s: a("Million подберёт веса по прошлой тренировке"), a: "onbgo" },
@@ -371,7 +377,24 @@ function Q0() {
 function Z0() {
   if (!Q0()) return "";
   const t = X0(),
-    e = t.filter(l => l.ok).length,
+    pl = t[0].ok,
+    ob = ObUn();
+  /* the first-entry chat was left half-way: the first item opens it at the same place */
+  ob &&
+    Object.assign(t[0], {
+      ok: !1,
+      a: "onbme",
+      b: a("Продолжить"),
+      s:
+        ob.s === "cal"
+          ? LT([
+              "Программа уже в календаре. Осталось выбрать время напоминаний",
+              "Програма вже в календарі. Лишилося обрати час нагадувань",
+              "Your program is in the calendar. Just pick a reminder time",
+            ])
+          : LT(["Продолжите с того места, где остановились", "Продовжіть з того місця, де зупинилися", "Pick up where you left off"]),
+    });
+  const e = t.filter(l => l.ok).length,
     n = t.findIndex(l => !l.ok),
     s =
       K.trial && K.until
@@ -394,7 +417,7 @@ function Z0() {
     "</span>" +
     (() => {
       const l = lg();
-      if (!l || !t[0].ok) return "";
+      if (!l || !pl) return "";
       const r = l.date === mt();
       return (
         '<div class="onbnx"><span>' +
@@ -432,7 +455,11 @@ function Z0() {
               (r === n ? "<small>" + l.s + "</small>" : "") +
               "</span>" +
               (r === n
-                ? '<button class="btn primary" data-a="' + l.a + '">' + (l.a === "onbgo" ? a("Начать") : a("Сделать")) + "</button>"
+                ? '<button class="btn primary" data-a="' +
+                  l.a +
+                  '">' +
+                  (l.b || (l.a === "onbgo" ? a("Начать") : a("Сделать"))) +
+                  "</button>"
                 : "") +
               "</li>",
           )
@@ -497,7 +524,7 @@ const gS = () => (o.act && o.act.sets ? o.act.sets.length : 0),
     {
       k: "g1_go",
       sel: "#view [data-a=onbgo],#view [data-a=pstart]",
-      when: () => !o.act && ng() === 0,
+      when: () => !o.act && ng() === 0 && !ObUn(),
       t: [
         "Ваша программа готова. Нажмите «Начать» — Million проведёт вас по первой тренировке: подскажет, куда нажимать, какой вес взять и сколько отдыхать.",
         "Ваша програма готова. Натисніть «Почати» — Million проведе вас першим тренуванням: підкаже, куди натискати, яку вагу взяти і скільки відпочивати.",

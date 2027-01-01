@@ -2469,6 +2469,7 @@ const G = {
   Object.assign(G, f0),
   Object.assign(G, $0),
   Object.assign(G, P0),
+  Object.assign(G, ObA),
   Object.assign(G, L0),
   Object.assign(G, {
     exk(t) {
