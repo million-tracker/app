@@ -26,6 +26,7 @@ Code: the block «Data check on load» in `src/app` (search `DvPl`), right after
 | clients | `cl` (`o.cl`) | `DvCl` | `mp()` (before: nameless clients were dropped silently) | every save `an()` |
 | active workout | `act` + `tb_actm` (`o.act`) | `DvAct` | `mp()` after the local copy is merged | — |
 | menus, food | `mpm_*`/`mpd_*_0..6`, `eat_<today>`, `foods` | `DvFood` | end of `Mu()` | — |
+| weight and inputs of the own target | `mpm_me.cw` (02.01.2027) | `DvCw` | start of `DvFood()`, `CwRd()` (another device) | — |
 | measurements | `meas` (`yt`), `cmeas` (`rt`) | `DvMs`, `DvCm` | when first read (`Os`, `Gn`) | — |
 | labs | `labs` (`LB`), `clab` (`CLB`) | `DvLb`, `DvCLb` | inside `LbL`/`CLbL` after a successful read (then saved by their own rule) | — |
 | generator | `localStorage.tb_gen`, `tb_genp` | `DvGen` | start of `mp()` | — |
@@ -57,6 +58,8 @@ Quarantine (no active workout, `tb_actm` cleared): not an object, `sets` of anot
 **Menu** `mpm_<id>` `{id, name, t, who?, from?}` + 7 days `mpd_<id>_<0..6>` = `[{n: meal name, i: [[product, grams, …]]}]`; eaten `eat_<D>` = list; own foods `foods` = list.
 Repair: meal without `i` → `[]`. Quarantine: a day that is not a list (day becomes empty), a meal that is not an object, a product row that is not a list, today's eaten list / `foods` that are not lists.
 
+Own menu only: `cw` = `{m: 1}` (target typed by hand) or `{w: 30–300, t: [k, p, f, c], at: ms, i?: {sex, age, h, act, steps, int, tr, ch, goal, pace?}, s?: 30–300, gx?: 1}` (`nutrition.md` «New weight → new target»). A wrong shape → the FIELD to the quarantine (`menu.cw`), made again as for an old target; the target stays.
+
 **Measurements** `meas` = `[[D, …values]]` (index `aa(name)`, 8 = body weight); `cmeas` = `{client: rows}`. Repair: numeric strings → numbers. Quarantine: a row without a date, a client value that is not a list, a store that is not a list / object.
 
 **Lab study** `labs[]` / `clab[client][]`: `{id, d: string, lab?, it: [[name, key, value, unit, lo, hi, flag?]]}` (details `labs.md`). Quarantine: not an object, no `d`, `it` not a list; a row that is not a list.
@@ -67,7 +70,7 @@ A profile that is not an object → quarantine.
 **First-entry chat** `tb_ob` (shape: `design-i18n.md` «First entry chat»; health marks only from `Xu`): a wrong answer → the field goes to the quarantine (`ob`) and the chat asks it again; not an object → quarantine, the chat starts over. `tb_food.pace` is 10 | 15 | 20 (a numeric string is repaired), anything else → quarantine (`food`), the old formula works; `tb_food.gk` is only `"recomp"`. `tb_prof.nm` is a text of 1–30 characters, else quarantine (`prof`), the greeting takes the Telegram name.
 
 ## Tests
-- `tools/e2e/fixtures/dirty-data.json` — 43 broken and correct records (list `cases`: what each is, keep / fix / quar), loaded by `tools/e2e/dirty.js`.
+- `tools/e2e/fixtures/dirty-data.json` — broken and correct records (list `cases`: what each is, keep / fix / quar), loaded by `tools/e2e/dirty.js`.
 - `tools/e2e/specs/dirty-data.spec.js` — the app opens with them (uk/ru/en, own and coach), every tab and `pedit` of every plan with 0 page errors, each record repaired /
   quarantined / untouched as listed, nothing twice after a restart, the quarantine returns from CloudStorage, «Відкладено записів: N», the export carries it, «data-fix» counters
   without personal data; clean data: nothing changes, no quarantine, no report; active workout without `order`; `z(undefined)`.

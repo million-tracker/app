@@ -11,6 +11,15 @@ Shared nodes (`a()`/`LT`/`__LD`) and the conflict check: `CLAUDE.md`. Past bugs:
 - Фигурки: пропорции Winter/Drillis–Contini, кожа и волосы одинаковые во 2D и 3D (`FP.skin`, `HAIR`, `SK3`, `HAIR3`), два маленьких пучка.
 - Макеты: Playwright-скрины в `screens/<тема>/` (папка проекта), сравнение на выбор владельцу.
 
+## Rules for texts (owner 02.01.2027)
+For every new or changed text in uk, ru and en. Old texts are not rewritten just for this.
+1. Read in 1–2 seconds on a phone: short sentences, plain verbs («веде до цілі»), no officialese («згідно з динамікою…») and no filler.
+2. No repeats: no words of one root and no verbs of one meaning next to each other.
+3. A number or a percent always says what it is about («дефіцит ≈ 20 %», «1 980 ккал на день»).
+4. Tone = support, not control: «супроводжує», «ціль», «легший дефіцит»; not «контролює», not «норма» for the daily target.
+5. Easy to scan: key values (calories, percents, old → new) are bold, paragraphs stay short.
+6. Terms and spelling are checked; the product name is only Million (not «бот»).
+
 ## Languages
 The biomechanics screen (template string with `<title>Біомеханіка вправи</title>` + nested 3D pages) is written in Ukrainian and translated at runtime by `__T()` (`__LD.ru` / `__LD.en`); new uk strings there need ru/en.
 Hint texts (owner 05.12 «понятная версия для пользователей», from his PDF): `ci`, `Sd`, `sh`, `RV`/`RVAU` (uk source + `__LD.ru`/`__LD.en`), reminder/short-version/tip lines (ru keys of `a()`/`TipF` + `g.uk`/`g.en`); style «Label: text» (`HbL` in `pi` bolds the label); sources stay in brackets. Server: `rem_offd`/`rem_ond`.
@@ -32,7 +41,7 @@ Subscription notices (`dg`: «Час починати тренування!», �
 - **State** `localStorage.tb_ob` = `{v, s: step, nm, sex, u: kg|lb, age, h, wt: typed weight, st, goal, pace, lvl, wd, n0: answered count, p0: days when the step «days» was opened, pl, hl: null|[], gid: gen of the added plans, gsg: signature, tr: days a week of the added program, nt: {t: target put by the chat or null, g: food goal put by it}, sd: first workout date, so: 1 = picked by the person, sk, rm, at}`, saved on every tap and keystroke; after «Готово» only `{v, dn: 1, at}`. Checked by `DvOnb`.
   Unfinished → the first item of «Ваш старт у Million» shows «Продовжити» (`ObUn`, `Z0`; `X0`/`FnS` bits unchanged), `ObOpen` opens the saved step or the first unanswered one before it. The guide `g1_go` waits only while the chat’s own program is in the calendar and the reminder is not answered (`ObCl`).
 - **Nothing is counted here:** norm = `Ih` (`ObC`), program = `Cc` through the generator profile (`ObGen` → `Pt`), plans = `GmPut` (shared with `gmake`), profile = `PrS`, reminders = `G.rmt`. Numbers and rules: `nutrition.md` «Fat-loss pace», `generator.md` «First entry chat».
-- No fat loss at BMI < 18.5 (WHO) and under 18 (`ObNo`), one calm sentence and «talk to a doctor». A pace whose norm is below the BMR is not shown (`ObPc`).
+- No fat loss at BMI < 18.5 (WHO) and under 18 (`ObNo`), one calm sentence and «talk to a doctor». A pace whose norm is below the BMR is not shown (`ObPc`). Both rules are shared with «Розрахувати КБЖВ» (`PcNo`, `PcA`, `Pc20`, `PcHl` in `menu.js`); the text of the first one differs there (`PcNt` chat, `PcNg` calculator).
 - «Пропоную …» names only the coach’s own days (`wc[n0]`); days marked by the person are «Ви обрали …» (`p0`, `ObDf`). With 7 days the norm counts 6 workouts and the text says so.
 - Buttons must fit with a font wider than Manrope too (CI, the fallback before the font loads): the goals wrap to a second row, the last slider label to a second line; the test widens the letters.
 - **«Коли почнемо?»** (`start`, owner 02.01): only two answers — the nearest training day with its date (`ObNr` = `gSch` of the generator, preselected) and «Обрати дату» (`ObDs`, month calendar: today until 21:00 … +60 days; «Back» / «×» / a tap outside closes the calendar, not the step). No tiles «Сьогодні» / «Завтра». The date goes into the generator field `st`, so the program equals «Million складе» with the same «Перше тренування».

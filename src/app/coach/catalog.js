@@ -112,167 +112,30 @@ const i0 = {
         Ue(),
         Ge());
     },
-    mpcalc() {
+    /* fat-loss pace: 10 | 15 | 20, 0 = Million picks it (no field). The norm is counted at once when there is enough data; the daily target changes only with «Сохранить» */
+    cpace(t) {
       Ke();
-      const t = o._calc;
-      if (!ks(t.steps)) {
-        ((t.res = a("Укажите, сколько шагов в день вы проходите в среднем — без этого расход посчитать нельзя.")), Ge());
-        const i = w("#csteps");
-        i && (i.focus(), i.classList.add("ferr"));
-        return;
-      }
-      const e = Ih(t);
-      if (!e) {
-        ((t.res = a("Заполните возраст, рост и вес.")), Ge());
-        return;
-      }
-      (ti(), (w("#tk").value = e.k), (w("#tp").value = e.p), (w("#tf").value = e.f), (w("#tc").value = e.c), MshU());
-      const n = e.E;
-      ((t.res =
-        a("Базовый обмен ≈ ") +
-        et(e.bmr) +
-        a(" ккал") +
-        `
-` +
-        (n.st
-          ? "👟 " + a(dl[cl(n.st)][0]) + ": " + at(n.st) + " " + a("шагов") + " ≈ +" + et(n.walk) + a(" ккал")
-          : "🚶 " + a("бытовая активность ≈ +") + et(n.neat) + a(" ккал")) +
-        `
-` +
-        (n.useWeek
-          ? "🏋️ " +
-            a("тренировки ≈ +") +
-            et(n.train) +
-            a(" ккал") +
-            a(" в день") +
-            " (" +
-            a("за последнюю неделю: ") +
-            TrN(n.wk.kn) +
-            ", " +
-            a("сожжено ~") +
-            et(n.wk.total) +
-            a(" ккал") +
-            ", ~" +
-            et(n.wk.per) +
-            " " +
-            a("ккал за тренировку") +
-            `)
-🔥 ` +
-            a("Точный расчёт: все запланированные тренировки недели завершены.")
-          : "🏋️ " +
-            a("тренировки ≈ +") +
-            et(n.train) +
-            a(" ккал") +
-            a(" в день") +
-            (n.tr
-              ? " (" +
-                n.tr +
-                "× " +
-                a("в неделю") +
-                ", ~" +
-                et(n.per) +
-                " " +
-                a("ккал за тренировку") +
-                ", ~" +
-                n.min +
-                " " +
-                a("мин") +
-                ", " +
-                [a("лёгкая"), a("средняя"), a("высокая")][n.it] +
-                ")"
-              : "") +
-            `
-🔥 ` +
-            (n.wk.missed
-              ? a("Неделя завершена не полностью: пропущено ") + TrN(n.wk.missed) + a(" — расчёт ориентировочный.")
-              : n.wk.kn
-                ? ""
-                : a("За последнюю неделю нет завершённых тренировок — расчёт ориентировочный.")) +
-            (n.real ? " " + a("Расход за тренировку взят из завершённых тренировок: ") + n.hs.kn + a(" за 4 недели.") : "")) +
-        `
-= ` +
-        a("Расход ≈ ") +
-        et(e.tdee) +
-        a(" ккал") +
-        `
-🎯 ` +
-        a("Норма для цели: ") +
-        e.k +
-        a(" ккал, Б ") +
-        e.p +
-        a(" г, Ж ") +
-        e.f +
-        a(" г, У ") +
-        e.c +
-        a(" г.") +
-        `
-` +
-        (od(t.goal, e.E.w, e.E.h)
-          ? od(t.goal, e.E.w, e.E.h, { pc: PcV(t), kg: PcK(e) }) +
-            `
-`
-          : "") +
-        PfT(t, e) +
-        (e.pf >= 2
-          ? {
-              recomp:
-                `
-🔁 ` +
-                a(
-                  "Рекомпозиция: поддержка или −5–10 %, белок 2–2,4 г/кг, жиры 0,9–1,2 г/кг (не ниже 0,8), углеводы — остаток. Прогрессия нагрузок, сон 7–8 ч, контроль по замерам и фото.",
-                ),
-              dry:
-                `
-🔥 ` +
-                a(
-                  "Сушка: дефицит 15–20 %, белок 2,2–2,6 г/кг, жиры 0,7–0,9 г/кг (минимум 50–60 г), углеводы — остаток, 60–70 % из них — до и после тренировки. Вес стоит 2 недели — минус 100–150 ккал из углеводов или больше шагов. Рефид раз в 10–14 дней.",
-                ),
-              loss:
-                `
-📉 ` +
-                a(
-                  "Похудение: дефицит 15–20 %, белок 1,8–2,2 г/кг, жиры 0,9–1,1 г/кг (женщинам не ниже 1, мужчинам не ниже 0,8), углеводы — остаток, упор на сложные.",
-                ).replace("15–20 %", PcV(t) ? "≈ " + PcV(t) + " %" : "15–20 %"),
-              mass:
-                `
-📈 ` +
-                a(
-                  "Набор: профицит 10–15 %, белок 1,8–2,2 г/кг, жиры 1–1,3 г/кг, углеводы — остаток, упор на сложные. Вес не растёт 2 недели — плюс 150–200 ккал из углеводов.",
-                ),
-            }[t.goal] || ""
-          : PfG(t, e)) +
-        (t.goal !== "mass" && +t.tr > 0
-          ? a(" В дни тренировок можно добавить 20–40 г углеводов до и после занятия, в дни отдыха — столько же убрать.")
-          : "") +
-        a(" Проверьте и нажмите «Сохранить» или «Составить меню».")),
-        (t.warn = n.useWeek ? "" : eh(n, t._who)));
-      const s = w("#cres");
-      s && ((s.style.display = ""), (s.textContent = t.res));
-      {
-        let i = w("#cwarn");
-        (!i && s && (s.insertAdjacentHTML("afterend", '<div id="cwarn"></div>'), (i = w("#cwarn"))), i && (i.innerHTML = t.warn));
-      }
-      k("ok");
-      {
-        const r = w("#tgres"),
-          p = w(".panel");
-        r &&
-          p &&
-          setTimeout(
-            () =>
-              p.scrollTo({
-                top: Math.max(0, p.scrollTop + r.getBoundingClientRect().top - p.getBoundingClientRect().top - 70),
-                behavior: "smooth",
-              }),
-            60,
-          );
-      }
+      const c = o._calc,
+        v = +t;
+      if (c._who != null) return;
+      (PcL.includes(v) ? (c.pace = v) : delete c.pace, Ue());
+      const ok = ks(c.steps) && Ih(c);
+      ok || ((c.res = ""), (c.warn = ""));
+      Ge();
+      ok ? CalR() : k("light");
+    },
+    mpcalc() {
+      (Ke(), CalR(1));
     },
     mpundo() {
       const t = Vt(),
         e = lc(t);
       if (!(!e || !Ne(t))) {
-        ((t.t = e.t), (t.d = e.d), e.c && ((t.name = e.name || ""), e.from ? (t.from = e.from) : delete t.from, delete t.mid), mn(t));
+        ((t.t = e.t),
+          (t.d = e.d),
+          e.cw ? (t.cw = e.cw) : delete t.cw,
+          e.c && ((t.name = e.name || ""), e.from ? (t.from = e.from) : delete t.from, delete t.mid),
+          mn(t));
         try {
           localStorage.removeItem(no(t));
         } catch {}
@@ -310,7 +173,7 @@ const i0 = {
       }
       o.confirm = null;
       try {
-        localStorage.setItem(no(t), JSON.stringify({ t: t.t, d: t.d }));
+        localStorage.setItem(no(t), JSON.stringify({ t: t.t, d: t.d, cw: t.cw }));
       } catch {}
       if (((t.t = n), (t.d = i ? o0(n) : Kh(n, o._calc)), (o._fva = FVd(t.d, i)), i)) {
         const l = $a(t.d.map(ea)),
@@ -340,9 +203,178 @@ const i0 = {
           6e3,
         );
       }
-      (mn(t), (o.eat = []), k("ok"), W(), A());
+      (CwSv(t), mn(t), (o.eat = []), k("ok"), W(), A());
     },
   };
+/* «Рассчитать»: counts the norm and fills the target fields (not saved yet); go = scroll to them */
+function CalR(go) {
+  const t = o._calc;
+  CalX();
+  t.rk = CalK(t);
+  if (!ks(t.steps)) {
+    ((t.res = a("Укажите, сколько шагов в день вы проходите в среднем — без этого расход посчитать нельзя.")), Ge());
+    const i = w("#csteps");
+    i && (i.focus(), i.classList.add("ferr"));
+    return;
+  }
+  const e = Ih(t);
+  if (!e) {
+    ((t.res = a("Заполните возраст, рост и вес.")), Ge());
+    return;
+  }
+  const T0 = CalT(),
+    C0 = o._cf,
+    fill = () => ((w("#tk").value = e.k), (w("#tp").value = e.p), (w("#tf").value = e.f), (w("#tc").value = e.c), MshU());
+  (ti(), PcU(), go ? fill() : CalS(fill));
+  o._cf = { v: CalT(), p: C0 && String(T0) === String(C0.v) ? C0.p : T0 };
+  const n = e.E;
+  ((t.res =
+    a("Базовый обмен ≈ ") +
+    et(e.bmr) +
+    a(" ккал") +
+    `
+` +
+    (n.st
+      ? "👟 " + a(dl[cl(n.st)][0]) + ": " + at(n.st) + " " + a("шагов") + " ≈ +" + et(n.walk) + a(" ккал")
+      : "🚶 " + a("бытовая активность ≈ +") + et(n.neat) + a(" ккал")) +
+    `
+` +
+    (n.useWeek
+      ? "🏋️ " +
+        a("тренировки ≈ +") +
+        et(n.train) +
+        a(" ккал") +
+        a(" в день") +
+        " (" +
+        a("за последнюю неделю: ") +
+        TrN(n.wk.kn) +
+        ", " +
+        a("сожжено ~") +
+        et(n.wk.total) +
+        a(" ккал") +
+        ", ~" +
+        et(n.wk.per) +
+        " " +
+        a("ккал за тренировку") +
+        `)
+🔥 ` +
+        a("Точный расчёт: все запланированные тренировки недели завершены.")
+      : "🏋️ " +
+        a("тренировки ≈ +") +
+        et(n.train) +
+        a(" ккал") +
+        a(" в день") +
+        (n.tr
+          ? " (" +
+            n.tr +
+            "× " +
+            a("в неделю") +
+            ", ~" +
+            et(n.per) +
+            " " +
+            a("ккал за тренировку") +
+            ", ~" +
+            n.min +
+            " " +
+            a("мин") +
+            ", " +
+            [a("лёгкая"), a("средняя"), a("высокая")][n.it] +
+            ")"
+          : "") +
+        `
+🔥 ` +
+        (n.wk.missed
+          ? a("Неделя завершена не полностью: пропущено ") + TrN(n.wk.missed) + a(" — расчёт ориентировочный.")
+          : n.wk.kn
+            ? ""
+            : a("За последнюю неделю нет завершённых тренировок — расчёт ориентировочный.")) +
+        (n.real ? " " + a("Расход за тренировку взят из завершённых тренировок: ") + n.hs.kn + a(" за 4 недели.") : "")) +
+    `
+= ` +
+    a("Расход ≈ ") +
+    et(e.tdee) +
+    a(" ккал") +
+    `
+🎯 ` +
+    a("Норма для цели: ") +
+    e.k +
+    a(" ккал, Б ") +
+    e.p +
+    a(" г, Ж ") +
+    e.f +
+    a(" г, У ") +
+    e.c +
+    a(" г.") +
+    `
+` +
+    (!(t._who == null && t.goal === "loss" && PcNo(e.E.a, e.E.h, e.E.w)) && od(t.goal, e.E.w, e.E.h)
+      ? od(t.goal, e.E.w, e.E.h, { pc: PcPr(e), kg: PcK(e) }) +
+        `
+`
+      : "") +
+    (PcW(t, e.E)
+      ? "⚠️ " +
+        PcW(t, e.E) +
+        `
+`
+      : "") +
+    PfT(t, e) +
+    (e.pf >= 2
+      ? {
+          recomp:
+            `
+🔁 ` +
+            a(
+              "Рекомпозиция: поддержка или −5–10 %, белок 2–2,4 г/кг, жиры 0,9–1,2 г/кг (не ниже 0,8), углеводы — остаток. Прогрессия нагрузок, сон 7–8 ч, контроль по замерам и фото.",
+            ),
+          dry:
+            `
+🔥 ` +
+            a(
+              "Сушка: дефицит 15–20 %, белок 2,2–2,6 г/кг, жиры 0,7–0,9 г/кг (минимум 50–60 г), углеводы — остаток, 60–70 % из них — до и после тренировки. Вес стоит 2 недели — минус 100–150 ккал из углеводов или больше шагов. Рефид раз в 10–14 дней.",
+            ),
+          loss:
+            `
+📉 ` +
+            a(
+              "Похудение: дефицит 15–20 %, белок 1,8–2,2 г/кг, жиры 0,9–1,1 г/кг (женщинам не ниже 1, мужчинам не ниже 0,8), углеводы — остаток, упор на сложные.",
+            ).replace("15–20 %", PcPr(e) ? "≈ " + PcPr(e) + " %" : "15–20 %"),
+          mass:
+            `
+📈 ` +
+            a(
+              "Набор: профицит 10–15 %, белок 1,8–2,2 г/кг, жиры 1–1,3 г/кг, углеводы — остаток, упор на сложные. Вес не растёт 2 недели — плюс 150–200 ккал из углеводов.",
+            ),
+        }[t.goal] || ""
+      : PfG(t, e)) +
+    (t.goal !== "mass" && +t.tr > 0
+      ? a(" В дни тренировок можно добавить 20–40 г углеводов до и после занятия, в дни отдыха — столько же убрать.")
+      : "") +
+    a(" Проверьте и нажмите «Сохранить» или «Составить меню».")),
+    (t.warn = n.useWeek ? "" : eh(n, t._who)));
+  const s = w("#cres");
+  s && ((s.style.display = ""), (s.textContent = t.res));
+  {
+    let i = w("#cwarn");
+    (!i && s && (s.insertAdjacentHTML("afterend", '<div id="cwarn"></div>'), (i = w("#cwarn"))), i && (i.innerHTML = t.warn));
+  }
+  k("ok");
+  {
+    const r = w("#tgres"),
+      p = w(".panel");
+    r &&
+      p &&
+      go &&
+      setTimeout(
+        () =>
+          p.scrollTo({
+            top: Math.max(0, p.scrollTop + r.getBoundingClientRect().top - p.getBoundingClientRect().top - 70),
+            behavior: "smooth",
+          }),
+        60,
+      );
+  }
+}
 function Msh(k, p, f, c) {
   const N = v => At(v, 0, 1e4) || 0;
   ((k = N(k)), (p = N(p)), (f = N(f)), (c = N(c)));
@@ -383,6 +415,7 @@ function ti() {
 function Ge() {
   const t = Vt();
   if (!t) return;
+  CalX();
   ti();
   const e = o._tgt;
   H(so(t), "tgt");

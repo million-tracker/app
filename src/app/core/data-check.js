@@ -381,8 +381,35 @@ function DvAct(t) {
   }
   return t;
 }
+/* the weight and the inputs kept with the own target (mpm_me.cw, 02.01.2027): a broken one → quarantine, then it is made again as for an old target */
+function DvCw(m) {
+  const c = m && m.cw;
+  if (c === void 0) return;
+  const n = (v, x, y) => typeof v == "number" && v >= x && v <= y,
+    i = DvO(c) ? c.i : null,
+    ok =
+      DvO(c) &&
+      (c.m === 1 ||
+        (n(c.w, 30, 300) &&
+          n(c.at, 1, 1 / 0) &&
+          Array.isArray(c.t) &&
+          c.t.length === 4 &&
+          c.t.every(x => n(x, 0, 1e5)) &&
+          (c.s === void 0 || n(c.s, 30, 300)) &&
+          (i === void 0 ||
+            (DvO(i) &&
+              /^[mf]$/.test(i.sex) &&
+              PrV("age", i.age) != null &&
+              PrV("h", i.h) != null &&
+              +i.steps > 0 &&
+              /^(loss|dry|recomp|keep|mass)$/.test(i.goal) &&
+              (i.pace === void 0 || PcL.includes(i.pace)) &&
+              ["act", "int", "tr"].every(k => i[k] === void 0 || (+i[k] >= 0 && +i[k] <= 7))))));
+  ok || (DvQA("menu.cw", "cw", { id: m.id, v: c }), delete m.cw, eo(m));
+}
 /* menus and food diary (after Mu): menu days, meals, product rows; today's eaten list; own foods */
 function DvFood() {
+  DvCw(o.mp.me);
   const T = mt();
   if (o.eat != null && !Array.isArray(o.eat))
     (DvQA("eat", "rec", { d: T, v: o.eat }), (o.eat = []), (o.eatD[T] = o.eat), nt.set("eat_" + T, "[]"));

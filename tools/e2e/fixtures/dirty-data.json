@@ -52,6 +52,7 @@
     ["genp", "tb_genp", "profile is a number", "quar"],
     ["ob", "tb_ob", "first-entry chat: wrong sex, days, health mark, pace", "fix: fields moved to the quarantine, age 30 → \"30\""],
     ["food / prof", "tb_food.pace / tb_prof.nm", "pace 12, the name is a number", "fix: field moved to the quarantine"],
+    ["menu", "mpm_me.cw", "the weight kept with the own target (02.01.2027) is a string 820, the goal is a number", "fix: cw moved to the quarantine, the target stays"],
     ["cik", "cik / tb_cikp", "binding of store keys to client ids (step 2б): broken JSON, wrong types", "ignored, rebuilt on the next save (derived index, nothing to quarantine)"],
     ["ci", "cl[7].cx / tb_cci / tb_wreq.ci", "client numbers of step 2б (cx, registry, request ci): wrong types, wrong shape, broken JSON", "keep: checked where used (CiV0 / CiIn), never repaired; nothing matches, no error"]
   ],
@@ -97,7 +98,7 @@
     "r_R5": {"id": "R5", "at": "@t-5", "c": "Олег", "pid": "", "d": "@d-5", "e": [["Жим лежачи", [[60, 8]]], 7]},
     "cl": [{"n": "Олег", "at": "@t-30"}, {"n": ""}, null, {"n": 7, "at": "@t-5", "bk": {"i": 5, "k": "", "t": "x"}, "cx": [5, null, "K-BAD", {"a": 1}]}, {"n": "олег", "at": "@t-3"}],
     "act": "RAW:\"just a string\"",
-    "mpm_me": {"id": "me", "name": "", "t": null},
+    "mpm_me": {"id": "me", "name": "", "t": {"k": 2000, "p": 150, "f": 70, "c": 190}, "cw": {"w": "820", "t": [2000, 150, 70, 190], "at": 1, "i": {"goal": 5}}},
     "mpd_me_0": {"bad": 1},
     "mpd_me_1": [null, {"n": "Сніданок", "i": [["Яйце", 100], "x"]}],
     "eat_@d+0": {"x": 1},

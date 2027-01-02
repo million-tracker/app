@@ -31,7 +31,7 @@ node tools/build/same.js old.html new.html  # доказать, что два in
 | `src/app/generator/` | генератор | `exercises` (справочник, шаблоны), `program` (сборка, веса), `screen`, `exercise-picker` |
 | `src/app/workout/` | тренировка | `active`, `sets`, `set-rows`, `keyboard` (клавиатура Million), `name-fields`, `drag`, `reminders`, `lock-screen` |
 | `src/app/coach/` | тренер ↔ клиент | `clients`, `client-ids` (`Ci…`, `Ck…`), `links-report`, `plan-inbox`, `plan-accept` (`nc`, `RcD`), `booking` (`Zap…`), `program-journal` (`JP…`, `JK…`, `JC…`), `restore-sent`, `restore-cards` (`CR…`) (`JR…`), `plan-editor`, `access`, `cases`, `catalog`, `coach-link`, `wellbeing` |
-| `src/app/nutrition/` | питание | `products`, `diary`, `menu` |
+| `src/app/nutrition/` | питание | `products`, `diary`, `menu`, `weight-hint` (`Cw…`) |
 | `src/app/labs/` | анализы | `data`, `screens`, `markers` (`LBK` и др.), `advice`, `upload` |
 | `src/app/progress/` | прогресс | `charts`, `fix-sets`, `meta-analysis`, `measurements`, `measure-help`, `odometer` |
 | `src/app/home/` | дизайн | `splash`, `home`, `footer` (версия `Hi`), `settings`, `launch`, `calendar`, `hints`, `start-tips`, `render` (`A`) |

@@ -58,6 +58,8 @@
       /* @include app/progress/meta-analysis.js */
       /* @include app/home/launch.js */
       /* @include app/nutrition/menu.js */
+
+      /* @include app/nutrition/weight-hint.js */
       /* @include app/coach/catalog.js */
       /* @include app/progress/measurements.js */
       /* @include app/coach/wellbeing.js */

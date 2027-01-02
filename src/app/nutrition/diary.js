@@ -252,6 +252,7 @@ function Au() {
     CAL = "",
     HT = "";
   if (!e) return (FNW() ? FHd(a("Питание")) : "") + s + GFT(null) + FCin();
+  e.id === "me" && o.fsec !== "menu" && (s += CwB());
   const i = e.d[o.mday] || [],
     l = ea(i),
     r = e.t,
@@ -1484,9 +1485,9 @@ const Ru = {
     }
     o.confirm = null;
     try {
-      localStorage.setItem(no(t), JSON.stringify({ t: t.t, d: t.d }));
+      localStorage.setItem(no(t), JSON.stringify({ t: t.t, d: t.d, cw: t.cw }));
     } catch {}
-    n.k && (t.t = n);
+    n.k && ((t.t = n), CwSv(t));
     const i = oo(+o._calc.mn || 4);
     ((t.d = Array.from({ length: 7 }, () => i.map(l => ({ n: l, i: [] })))),
       mn(t),
@@ -2076,15 +2077,15 @@ const Iu = {
   },
   mpkbju() {
     const t = Vt();
-    Ne(t) && ((o.confirm = null), (o._tgsec = "k"), H(so(t), "tgt"));
+    Ne(t) && ((o._cf = o.confirm = null), (o._cwT = t.who == null && !t.cw ? String(ObTq(t)) : ""), (o._tgsec = "k"), H(so(t), "tgt"));
   },
   mpmenu() {
     const t = Vt();
-    Ne(t) && ((o.confirm = null), (o._tgsec = "m"), H(so(t), "tgt"));
+    Ne(t) && ((o._cf = o.confirm = null), (o._cwT = t.who == null && !t.cw ? String(ObTq(t)) : ""), (o._tgsec = "m"), H(so(t), "tgt"));
   },
   mptarget() {
     const t = Vt();
-    Ne(t) && ((o.confirm = null), (o._tgsec = ""), H(so(t), "tgt"));
+    Ne(t) && ((o._cf = o.confirm = null), (o._cwT = t.who == null && !t.cw ? String(ObTq(t)) : ""), (o._tgsec = ""), H(so(t), "tgt"));
   },
   mpauto() {
     const t = At((w("#tk") || {}).value, 0, 1e4);
@@ -2114,7 +2115,7 @@ const Iu = {
     if (!t) return;
     const e = s => At((w(s) || {}).value, 0, 1e4),
       n = { k: e("#tk"), p: e("#tp"), f: e("#tf"), c: e("#tc") };
-    ((t.t = n.k || n.p || n.f || n.c ? n : null), MSc(t, 0.1) ? mn(t) : eo(t), k("ok"), W(), A());
+    ((t.t = n.k || n.p || n.f || n.c ? n : null), CwSv(t), MSc(t, 0.1) ? mn(t) : eo(t), k("ok"), W(), A());
   },
   mpdel() {
     const t = Vt();

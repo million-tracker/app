@@ -219,7 +219,8 @@ try {
           LkM().catch(ErB);
         }, 9e3),
         document.addEventListener("visibilitychange", () => {
-          document.hidden || (CqL(), (ChgR._n = {}), nc(!0).catch(ErB), IbG().catch(ErB), PGt().catch(ErB), ChgR().catch(ErB), JPr(1));
+          document.hidden ||
+            (CqL(), CwRd().catch(ErB), (ChgR._n = {}), nc(!0).catch(ErB), IbG().catch(ErB), PGt().catch(ErB), ChgR().catch(ErB), JPr(1));
         }),
         addEventListener("online", () => {
           (CqL(1),
@@ -230,7 +231,7 @@ try {
             JPr(1));
         }),
         setInterval(() => {
-          document.hidden || (CqL(), nc().catch(ErB));
+          document.hidden || (CqL(), CwRd().catch(ErB), nc().catch(ErB));
         }, 6e4));
       try {
         B &&

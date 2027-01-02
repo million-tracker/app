@@ -1463,7 +1463,13 @@ const G = {
       return;
     }
     if (
-      ((o.bw = Math.round(e * 100) / 100), PrS({ w: o.bw }, "bw"), o._met && (o.met = o._met), In(), k("ok"), Jt && Jt.startsWith("wk:"))
+      ((o.bw = Math.round(e * 100) / 100),
+      CwPx(),
+      PrS({ w: o.bw }, "bw"),
+      o._met && (o.met = o._met),
+      In(),
+      k("ok"),
+      Jt && Jt.startsWith("wk:"))
     ) {
       const n = o.hist.find(s => s.id === Jt.slice(3));
       if (n) {
@@ -2441,6 +2447,7 @@ const G = {
 (Object.assign(G, Iu),
   Object.assign(G, Oh),
   Object.assign(G, l0),
+  Object.assign(G, CwA),
   Object.assign(G, i0),
   Object.assign(G, Lh),
   (G.gmmgT = t => {

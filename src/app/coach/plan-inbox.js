@@ -286,7 +286,7 @@ async function MnAuto(i, m, ui) {
       N = { d: i.d };
     if (had) {
       try {
-        localStorage.setItem(no(u), JSON.stringify({ t: u.t, d: u.d, name: u.name || "", from: u.from || "", c: 1 }));
+        localStorage.setItem(no(u), JSON.stringify({ t: u.t, d: u.d, name: u.name || "", from: u.from || "", c: 1, cw: u.cw }));
       } catch {}
     }
     u && MnFix(u, N);

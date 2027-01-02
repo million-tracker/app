@@ -1326,6 +1326,8 @@ function Ue() {
     } catch {}
 }
 function Bh() {
+  /* the data changed outside this sheet (weight, generator): the old result is not shown */
+  CalO(Kn()) && ((o._calc.res = ""), (o._calc.warn = ""));
   const t = Kn(),
     e = (s, i, l, r) =>
       '<div class="seg" style="grid-template-columns:repeat(' +
@@ -1465,6 +1467,7 @@ function Bh() {
       ],
       2,
     ) +
+    (t._who == null && t.goal === "loss" ? '<div id="cpace">' + PcB(t) + "</div>" : "") +
     '<button class="btn wide" data-a="mpcalc">' +
     a("Рассчитать") +
     '</button><div class="pct-msg" id="cres" style="white-space:pre-line;line-height:1.55;' +
@@ -1503,13 +1506,211 @@ function Ke() {
   }
 }
 const ad = { loss: [0.5, 1], dry: [0.5, 1], recomp: [0, 0.25], keep: [0, 0.25], mass: [0.25, 0.35] };
-/* the fat-loss pace picked in the first-entry chat (tb_food.pace = 10 | 15 | 20, % below the expenditure); no field → the old formula, to the kilocalorie */
+/* the fat-loss pace picked in the first-entry chat or in «Рассчитать КБЖУ» (tb_food.pace = 10 | 15 | 20, % below the expenditure); no field → the old formula, to the kilocalorie */
 const PcL = [10, 15, 20],
-  PcV = t => (t && t.goal === "loss" && PcL.includes(+t.pace) ? +t.pace : 0),
+  PcS0 = t => (t && t.goal === "loss" && t._who == null && PcL.includes(+t.pace) ? +t.pace : 0),
+  /* no pace: under 18 → "age", BMI < 18.5 (WHO, adults) → "bmi" */
+  PcNo = (age, h, kg) => (+age < 18 ? "age" : +kg / (+h / 100) ** 2 < 18.5 ? "bmi" : ""),
+  /* paces whose norm is not below the basal metabolic rate (e = Sc) */
+  PcA = e => (e ? PcL.filter(p => Math.round((e.tdee * (1 - p / 100)) / 10) * 10 >= Math.round(e.bmr)) : []),
+  /* the pace that really works: the saved one, or the nearest lower one while the saved one is not available; 0 = the old formula */
+  PcV = (t, e) => (e && PcS0(t) && !PcNo(e.a, e.h, e.w) ? Math.max(0, ...PcA(e).filter(p => p <= PcS0(t))) : 0),
+  /* the percent for the texts (x = Ih): the real deficit when the norm did not come down to the pace */
+  PcPr = x => {
+    const r = x.pc ? Math.round((1 - x.k / x.tdee) * 100) : 0;
+    return Math.abs(r - x.pc) <= 1 ? x.pc : r;
+  },
   /* kilograms a week from the real deficit (7700 kcal per kg) */
   PcK = e => Math.max(0.1, ((e.tdee - e.k) * 7) / 7700),
   /* kilograms (pounds) a week: one rounding for od() and the first-entry chat */
   PcR = c => at(Math.round(BwR(c) * 10) / 10);
+/* the chat: why fat loss is not offered, [text, small line] */
+const PcNt = n =>
+    n === "age"
+      ? [
+          LT([
+            "Похудение не предлагаю: до 18 лет тело ещё растёт. Если хотите снизить вес — обсудите это с врачом.",
+            "Схуднення не пропоную: до 18 років тіло ще росте. Якщо хочете знизити вагу — порадьтеся з лікарем.",
+            "I don’t offer fat loss: under 18 the body is still growing. If you want to lose weight, talk to a doctor.",
+          ]),
+          "",
+        ]
+      : [
+          LT([
+            "Похудение не предлагаю: ваш вес и так ниже нормы для вашего роста. Если хотите снизить вес — обсудите это с врачом.",
+            "Схуднення не пропоную: ваша вага й так нижча за норму для вашого зросту. Якщо хочете знизити вагу — порадьтеся з лікарем.",
+            "I don’t offer fat loss: your weight is already below normal for your height. If you want to lose weight, talk to a doctor.",
+          ]),
+          LT(["ИМТ ниже 18,5 (ВОЗ).", "ІМТ нижче 18,5 (ВООЗ).", "BMI below 18.5 (WHO)."]),
+        ],
+  /* the calculator, where the goal «Похудение» stays: why there is no pace */
+  PcNg = n => [
+    LT(["Темп не предлагаю: ", "Темп не пропоную: ", "I don’t offer a pace: "]) +
+      (n === "age"
+        ? LT(["до 18 лет тело ещё растёт.", "до 18 років тіло ще росте.", "under 18 the body is still growing."])
+        : LT([
+            "ваш вес уже ниже нормы для вашего роста.",
+            "ваша вага вже нижча за норму для вашого зросту.",
+            "your weight is already below normal for your height.",
+          ])) +
+      LT([
+        " Лучше выберите «Поддержание» или «Набор». Если хотите снизить вес — обсудите это с врачом.",
+        " Краще оберіть «Підтримка» або «Набір». Якщо хочете знизити вагу — порадьтеся з лікарем.",
+        " “Maintain” or “Gain” is a better choice. If you want to lose weight, talk to a doctor.",
+      ]),
+    PcNt(n)[1],
+  ],
+  PcHl = () =>
+    LT([
+      "Не быстрее 1 % веса в неделю — так мышцы сохраняются (Helms 2014).",
+      "Не швидше 1 % ваги на тиждень — так м’язи зберігаються (Helms 2014).",
+      "No faster than 1 % of body weight a week — that keeps muscle (Helms 2014).",
+    ]),
+  Pc20 = () =>
+    LT([
+      "20 % не предлагаю: норма была бы ниже базового обмена.",
+      "20 % не пропоную: норма була б нижча за базовий обмін.",
+      "I don’t offer 20 %: the target would be below your basal rate.",
+    ]);
+/* the warning in the result (e = Sc): no pace at all (also when none is saved), or the saved one does not work and what is taken instead */
+function PcW(t, e) {
+  if (!e || t._who != null || t.goal !== "loss") return "";
+  const r = PcS0(t),
+    c = PcV(t, e),
+    n = PcNo(e.a, e.h, e.w);
+  return n
+    ? PcNg(n).filter(Boolean).join(" ")
+    : c === r
+      ? ""
+      : LT([
+          "Темп {a} % сейчас не подходит: норма была бы ниже базового обмена. Взят ближайший — {b} %.",
+          "Темп {a} % зараз не підходить: норма була б нижча за базовий обмін. Узято найближчий — {b} %.",
+          "A {a} % pace doesn’t fit now: the target would be below your basal rate. The nearest one is used: {b} %.",
+        ])
+          .replace("{a}", r)
+          .replace("{b}", c);
+}
+/* the choice of the pace under «Похудение», only the person's own calculation. A half-typed number is «not known yet»: all paces without kcal */
+function PcB(t) {
+  const R = (v, x, y) => {
+      const n = parseFloat(String(v ?? "").replace(",", "."));
+      return n >= x && n <= y;
+    },
+    e = R(t.age, 10, 100) && R(t.h, 100, 250) && R(t.w, 30, 300) ? Sc(t) : null,
+    no = e && PcNo(e.a, e.h, e.w),
+    cap = '<span class="glbl">' + LT(["Темп похудения", "Темп схуднення", "Weight-loss pace"]) + "</span>";
+  if (no) {
+    const n = PcNg(no);
+    return cap + '<p class="cpn" role="status">' + n[0] + (n[1] ? "<small>" + n[1] + "</small>" : "") + "</p>";
+  }
+  const f = e && ks(t.steps) ? e : null,
+    L = f ? PcA(f) : PcL,
+    c = f ? PcV(t, f) : PcS0(t),
+    T = ObPt(),
+    nt = f ? PcW(t, f) : "",
+    row = (v, b, s) =>
+      '<button data-a="cpace" data-x="' +
+      v +
+      '" aria-pressed="' +
+      (c === v) +
+      '"><b>' +
+      b +
+      "</b><small>" +
+      (typeof s == "function" ? s(f && Ih(Object.assign({}, t, { pace: v }))) : s) +
+      "</small>" +
+      (f
+        ? '<span class="cpk"><b>' +
+          et(Ih(Object.assign({}, t, { pace: v })).k) +
+          LT([" ккал", " ккал", " kcal"]) +
+          "</b>" +
+          LT([" в день", " на день", " a day"]) +
+          "</span>"
+        : "") +
+      "</button>";
+  return (
+    cap +
+    '<div class="seg cpc">' +
+    row(
+      0,
+      LT(["Million подберёт сам", "Million підбере сам", "Million picks it"]),
+      /* the percent = the real deficit, also when the target stopped at the basal rate */
+      x =>
+        LT([
+          "Сопровождает вас до результата: вес снижается — дефицит калорий становится легче.",
+          "Супроводжує вас до результату: вага меншає — дефіцит калорій стає легшим.",
+          "Stays with you to the finish: as your weight drops, the calorie deficit gets lighter.",
+        ]) +
+        (x
+          ? LT([" Сейчас он ≈ ", " Зараз він ≈ ", " It’s ≈ "]) + Math.round((1 - x.k / x.tdee) * 100) + LT([" %.", " %.", " % now."])
+          : ""),
+    ) +
+    L.map(p => row(p, T[p][0] + " · " + LT(["дефицит", "дефіцит", "deficit"]) + " ≈ " + p + " %", T[p][1])).join("") +
+    "</div>" +
+    (nt ? '<p class="cpn" role="status">' + nt + "</p>" : "") +
+    '<span class="muted cph">' +
+    PcHl() +
+    (nt || L.includes(20) ? "" : " " + Pc20()) +
+    "</span>"
+  );
+}
+/* the data changed without a redraw of the sheet (typing, step buttons, «Рассчитать») */
+function PcU() {
+  const t = o._calc,
+    el = w("#cpace");
+  if (!t || !el) return;
+  const h = PcB(CalM(t));
+  el._h !== h && ((el._h = h), (el.innerHTML = h));
+}
+/* the data of the calculation with the numbers typed right now */
+function CalM(t) {
+  const v = {};
+  for (const [k, s] of [
+    ["age", "#cage"],
+    ["h", "#chgt"],
+    ["w", "#cwt"],
+    ["steps", "#csteps"],
+    ["ch", "#cch"],
+  ]) {
+    const i = w(s);
+    i && (v[k] = i.value.trim());
+  }
+  return Object.assign({}, t, v);
+}
+/* what the norm depends on; CalO = the result on the screen belongs to other data (own calculation only, a client's one works as before) */
+const CalK = t => [t.sex, t.age, t.h, t.w, t.steps, t.act, t.int, t.tr, t.ch, t.goal, PcS0(t)].map(x => String(x ?? "").trim()).join("|"),
+  CalO = t => !!(t && t._who == null && t.res && t.rk !== CalK(t)),
+  CalT = () => ["#tk", "#tp", "#tf", "#tc"].map(x => (w(x) || {}).value || "");
+/* the fields above the calculation change: what the person looks at stays in place */
+function CalS(f) {
+  const r = w("#tgres"),
+    p = w(".panel"),
+    h = r && r.offsetHeight;
+  f();
+  r && p && r.offsetHeight !== h && (p.scrollTop += r.offsetHeight - h);
+}
+/* goal, pace or data changed after «Рассчитать»: the old text goes away, and the numbers it put into the fields (not edited by hand since then) give back the previous ones.
+   o._cf = {v: put by the calculation, p: before it}, dropped when the sheet opens */
+function CalX() {
+  const t = o._calc;
+  if (!t || !CalO(CalM(t))) return;
+  t.res = t.warn = "";
+  const s = w("#cres"),
+    i = w("#cwarn"),
+    c = o._cf;
+  s && ((s.textContent = ""), (s.style.display = "none"));
+  i && (i.innerHTML = "");
+  o._cf = null;
+  c &&
+    w("#tk") &&
+    String(CalT()) === String(c.v) &&
+    CalS(() => {
+      ["#tk", "#tp", "#tf", "#tc"].forEach((x, j) => (w(x).value = c.p[j]));
+      MshU();
+    });
+}
+document.addEventListener("input", t => {
+  t.target && /^(cage|chgt|cwt|csteps|cch)$/.test(t.target.id || "") && (CalX(), PcU());
+});
 function sd(t, e, n, s, i, pc) {
   if (!i) return 0;
   if (pc && t === "loss") return Math.round(Math.max(s, i * (1 - pc / 100)) / 10) * 10;
@@ -1635,7 +1836,7 @@ function PfG(t, e) {
 📉 ` +
         a(
           "Похудение: дефицит 15–20 %, без голодовок; основа рациона — белок, овощи и цельнозерновое. Две силовые в неделю помогут сохранить мышцы.",
-        ).replace("15–20 %", PcV(t) ? "≈ " + PcV(t) + " %" : "15–20 %")
+        ).replace("15–20 %", PcPr(e) ? "≈ " + PcPr(e) + " %" : "15–20 %")
     : t.goal === "mass"
       ? `
 📈 ` +
@@ -1705,10 +1906,11 @@ function Ih(t) {
   if (!e) return null;
   const { h: s, w: i, bmr: l, tdee: r } = e,
     c = r / l,
-    p = sd(t.goal, i, s, l, r, PcV(t)),
+    pc = PcV(t, e),
+    p = sd(t.goal, i, s, l, r, pc),
     P = MzP(t),
     z = Mz(t, p, P.pf);
-  return { bmr: l, tdee: r, pal: c, k: z.k, p: z.p, f: z.f, c: z.c, E: e, pf: P.pf, F: P.F };
+  return { bmr: l, tdee: r, pal: c, k: z.k, p: z.p, f: z.f, c: z.c, E: e, pf: P.pf, F: P.F, pc };
 }
 function Ol(t) {
   const e = new Set();

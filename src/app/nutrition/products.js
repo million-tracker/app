@@ -519,6 +519,11 @@ async function Mu() {
     ErB(e);
   }
   try {
+    o.mp.me && CwOld(o.mp.me);
+  } catch (e) {
+    ErB(e);
+  }
+  try {
     const m = o.mp.me;
     if (m && !localStorage.getItem("tb_mpfx")) {
       (localStorage.setItem("tb_mpfx", "1"), !m.from && MSc(m, 0.15) && mn(m));

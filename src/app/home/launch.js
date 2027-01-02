@@ -238,6 +238,7 @@ function PrP(ch, src, fill) {
     try {
       localStorage.setItem("tb_msex", ch.sex);
     } catch {}
+  ch.w && !fill && src !== "meas" && src !== "bw" && CwPx();
   if (ch.w && src !== "bw" && (!fill || !o.bw)) {
     const n = +ch.w;
     n >= 30 && n <= 300 && Math.abs((o.bw || 0) - n) > 0.01 && ((o.bw = Math.round(n * 100) / 100), In());
