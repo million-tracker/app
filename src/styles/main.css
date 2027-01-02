@@ -4839,6 +4839,36 @@ input.mkall {
 .seg button[aria-pressed=true] {
   border-color: var(--accent);
 }
+/* fat-loss pace in «Рассчитать КБЖУ» */
+#cpace {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#cpace .glbl {
+  margin-bottom: 0;
+}
+.seg.cpc {
+  grid-template-columns: 1fr;
+}
+.seg.cpc button small,.cph {
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.cpn {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.cpn small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
 .err {
   color: var(--accent);
   font-size: 13px;

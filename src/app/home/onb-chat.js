@@ -93,7 +93,7 @@ const ObAge = () => (+PrV("age", OB.age) >= 16 ? PrV("age", OB.age) : null),
   ObHg = () => PrV("h", OB.h),
   ObBd = () => !!(PrV("sex", OB.sex) && ObAge() && ObHg() && ObKg()),
   /* weight loss is not offered: BMI < 18.5 (WHO, adults) → "bmi", under 18 → "age" */
-  ObNo = () => (+ObAge() < 18 ? "age" : +ObKg() / (+ObHg() / 100) ** 2 < 18.5 ? "bmi" : "");
+  ObNo = () => PcNo(ObAge(), ObHg(), ObKg());
 /* the fields «Харчування» reads from tb_food: the same numbers there and here */
 function ObF(tr, pc) {
   let gi = [];
@@ -120,8 +120,7 @@ function ObF(tr, pc) {
 const ObC = (tr, pc) => Ih(ObF(tr, pc));
 /* paces whose norm is not below the basal metabolic rate */
 function ObPc() {
-  const e = Sc(ObF(0, 10));
-  return PcL.filter(p => e && e.tdee * (1 - p / 100) >= e.bmr);
+  return PcA(Sc(ObF(0, 10)));
 }
 function ObPn() {
   const L = ObPc();
@@ -707,21 +706,7 @@ function ObSay(s) {
             "What’s your goal? I’ll adjust the recommendations to it.",
           ),
         ),
-        n &&
-          ObB1(
-            n === "age"
-              ? ObL(
-                  "Похудение не предлагаю: до 18 лет тело ещё растёт. Если хотите снизить вес — обсудите это с врачом.",
-                  "Схуднення не пропоную: до 18 років тіло ще росте. Якщо хочете знизити вагу — порадьтеся з лікарем.",
-                  "I don’t offer fat loss: under 18 the body is still growing. If you want to lose weight, talk to a doctor.",
-                )
-              : ObL(
-                  "Похудение не предлагаю: ваш вес и так ниже нормы для вашего роста. Если хотите снизить вес — обсудите это с врачом.",
-                  "Схуднення не пропоную: ваша вага й так нижча за норму для вашого зросту. Якщо хочете знизити вагу — порадьтеся з лікарем.",
-                  "I don’t offer fat loss: your weight is already below normal for your height. If you want to lose weight, talk to a doctor.",
-                ),
-            n === "bmi" ? ObL("ИМТ ниже 18,5 (ВОЗ).", "ІМТ нижче 18,5 (ВООЗ).", "BMI below 18.5 (WHO).") : "",
-          ),
+        n && ObB1(...PcNt(n)),
         g && ObCd(OB.goal, g[0], g[1]),
       ];
     }
@@ -1216,19 +1201,8 @@ function ObPs() {
         "</small></span><i></i></button>",
     ).join("") +
     '</div><small class="obs">' +
-    ObL(
-      "Не быстрее 1 % веса в неделю — так мышцы сохраняются (Helms 2014).",
-      "Не швидше 1 % ваги на тиждень — так м’язи зберігаються (Helms 2014).",
-      "No faster than 1 % of body weight a week — that keeps muscle (Helms 2014).",
-    ) +
-    (L.includes(20)
-      ? ""
-      : " " +
-        ObL(
-          "20 % не предлагаю: норма была бы ниже базового обмена.",
-          "20 % не пропоную: норма була б нижча за базовий обмін.",
-          "I don’t offer 20 %: the target would be below your basal rate.",
-        )) +
+    PcHl() +
+    (L.includes(20) ? "" : " " + Pc20()) +
     "</small>" +
     ObBt(a("Сохранить")) +
     "</div></div>"

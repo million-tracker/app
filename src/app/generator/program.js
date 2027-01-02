@@ -164,6 +164,7 @@ const ks = t => At(t, 500, 6e4),
       try {
         Ue();
       } catch {}
+      PcU();
       k("light");
     },
   },
