@@ -106,6 +106,42 @@ for (const lang of ['uk', 'ru', 'en']) test('BMI below 18.5 and under 18: mainte
   expect([...p.errs, ...q.errs]).toEqual([]);
 });
 
+test('BMI below 18.5 and under 18: no praise with any goal, also after «Перейти»', async ({ phone }) => {
+  for (const [f, v, t] of [[{ ...F0, goal: 'keep' }, '52', 'Вага: 56 → 52 кг'], [{ ...F0, goal: 'recomp' }, '52', 'Вага: 56 → 52 кг'], [{ ...M0, age: '17', goal: 'keep' }, '82', 'Вага: 90 → 82 кг'], [{ ...M0, age: '17', goal: 'recomp' }, '82', 'Вага: 90 → 82 кг']]) {
+    const p = await phone({ lang: 'uk', ls: ls(f, null) }); await p.open(); await save(p); await bw(p, v); await tab(p, 'train');
+    await expect(card(p).locator('.cwt')).toHaveText(t); await expect(card(p).locator('[data-a=cwup]')).toHaveText('Оновити'); expect(await card(p).innerText()).not.toContain('Перейдемо'); // the goal is not changed for them
+    await card(p).locator('[data-a=cwup]').tap(); await W(p, 300); expect((await food(p)).goal).toBe(f.goal); expect((await me(p)).cw.i.goal).toBe(f.goal); expect(p.errs).toEqual([]); await p.context().close();
+  }
+  const p = await phone({ lang: 'uk', ls: ls(F0, null) }); await p.open(); await save(p); await bw(p, '52'); await tab(p, 'train'); await card(p).locator('[data-a=cwup]').tap(); await W(p, 300);
+  await bw(p, '48'); await tab(p, 'train'); await expect(card(p).locator('.cwt')).toHaveText('Вага: 52 → 48 кг'); expect(p.errs).toEqual([]);
+});
+
+test('calories typed by hand and split by «Розкласти калорії на БЖВ» are the person’s own', async ({ phone }) => {
+  const own = {};
+  for (const k of ['2000', '1800', '2500']) { // saved now
+    const p = await phone({ lang: 'uk', ls: ls(M0, null) }); await p.open(); await open(p); await p.evaluate(k => { document.querySelector('#tk').value = k; }, k); await p.act('mpauto'); await p.act('mptsave'); await W(p, 300);
+    own[k] = (await me(p)).t; expect(own[k].k).toBe(+k); expect((await me(p)).cw).toEqual({ m: 1 }); await bw(p, '82'); await none(p, k);
+    if (k === '2000') { await bw(p, '90'); await open(p); await p.act('mpcalc'); await W(p, 300); await p.evaluate(() => { document.querySelector('#tk').value = 2200; }); await p.act('mpauto'); await p.act('mptsave'); await W(p, 300); expect((await me(p)).cw).toEqual({ m: 1 }); } // after «Розрахувати»
+    expect(p.errs).toEqual([]); await p.context().close();
+  }
+  for (const k in own) { // saved before this version
+    const p = await phone({ lang: 'uk', ls: ls(M0, own[k]) }); await p.open(); await W(p, 300); expect((await me(p)).cw, k).toEqual({ m: 1 }); await bw(p, '82'); await none(p, 'old ' + k); expect((await me(p)).t).toEqual(own[k]); await p.context().close();
+  }
+});
+
+test('a deleted measurement changes the weight only when it was the last one written', async ({ phone }) => {
+  const row = (d, v) => [d, 0, 0, 0, 0, 0, 0, 0, v, 0, 0], L = [row('2026-12-01', 84), row('2026-12-10', 82)];
+  const del = async (p, d) => { await tab(p, 'prog'); await p.act('ptab', 'meas'); await W(p, 300); for (let i = 0; i < 2; i++) await p.act('mvdel', 'bw|' + d); await W(p, 300); if (await p.evaluate(() => !document.querySelector('#sheet').hidden)) await p.act('close'); return (await p.store('cfg')).bw; };
+  const mk = async (bwv, x = {}) => { const p = await phone({ lang: 'uk', ls: { ...ls({ ...M0, w: String(bwv) }, null, bwv), ...x } }); await p.open(); return p; };
+  const a = await mk(84, { 'cs:meas': JSON.stringify(L) }); await save(a); expect(await del(a, '2026-12-01')).toBe(84); await none(a, 'an old one'); // typed 84 after both
+  const b = await mk(82, { 'cs:meas': JSON.stringify(L) }); expect(await del(b, '2026-12-10')).toBe(82); // the last one, written before this version: not known what was before
+  const c = await mk(90); await meas(c, '84'); await bw(c, '84'); expect(await del(c, '2027-01-02')).toBe(84); // the same number typed after it
+  const d = await mk(90); await meas(d, '84'); await inCalc(d, '80'); await inCalc(d, '84'); expect(await del(d, '2027-01-02')).toBe(84);
+  const e = await mk(90); await meas(e, '84', '2026-12-30'); await meas(e, '84'); expect(await del(e, '2026-12-30')).toBe(84); expect((await e.store('meas')).length).toBe(1); // a newer one with the same number
+  const f = await mk(90); await meas(f, '50'); await meas(f, '52'); expect(await del(f, '2027-01-02')).toBe(90); // corrected, then deleted
+  for (const p of [a, b, c, d, e, f]) expect(p.errs).toEqual([]);
+});
+
 test('gaining: a lower weight is not praised', async ({ phone }) => {
   const p = await phone({ lang: 'uk', ls: ls({ ...M0, goal: 'mass' }, null) }); await p.open(); await save(p); await bw(p, '86'); await tab(p, 'train'); await expect(card(p).locator('.cwt')).toHaveText('Вага: 90 → 86 кг'); expect(p.errs).toEqual([]);
 });

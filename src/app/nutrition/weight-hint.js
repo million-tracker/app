@@ -44,8 +44,8 @@ function CwOwn() {
     o.msel = s;
   }
 }
-/* a target saved before 02.01.2027: today's weight is remembered with it, silently. Was it counted or typed by hand? Counted = its proteins, fats and carbs are what the calculator
-   gives for these calories, this goal and some weight. Without the data on this phone only the weight is kept, another phone may add the rest */
+/* a target saved before 02.01.2027: today's weight is remembered with it, silently. Was it counted or typed by hand? Counted = all four numbers are what the calculator
+   gives for this goal and one and the same weight. Without the data on this phone only the weight is kept, another phone may add the rest */
 function CwOld(m) {
   const T = ObTq(m),
     w = CwN(o.bw),
@@ -58,12 +58,16 @@ function CwOld(m) {
   for (let j = 300; !hit && j <= 3000; j++)
     for (let pf = 0; pf < 3 && !hit; pf++) {
       const z = Mz({ ...F, w: j / 10 }, T[0], pf);
-      hit = z && z.k === T[0] && z.p === T[1] && z.f === T[2] && z.c === T[3];
+      if (z && z.k === T[0] && z.p === T[1] && z.f === T[2] && z.c === T[3]) {
+        /* «Разложить калории на БЖУ» gives the same split for typed calories: the calories themselves must be the calculator's at this weight too */
+        const e = Ih({ ...F, w: j / 10, _who: null });
+        hit = !!e && String([e.k, e.p, e.f, e.c]) === String(T);
+      }
     }
   m.cw = hit ? { ...CwMk({ ...F, w: c ? c.w : w }, T), ...(c && c.s ? { s: c.s } : {}) } : { m: 1 };
   eo(m);
 }
-/* what to offer: {w0, w, k0, T, F, g: "" | "bmi" | "age"} or null */
+/* what to offer: {w0, w, k0, T, F, g: "" | "bmi" | "age" = maintenance instead of the deficit, no: the same for every goal (never a praise)} or null */
 function CwC() {
   const m = o.mp && o.mp.me;
   if (!m || o.act || o.demo || o._cwx || m.from || !No(m)) return null;
@@ -85,9 +89,10 @@ function CwC() {
   if (c.gx && !CwG(F)) return null;
   let e = Ih(F);
   if (!e) return null;
-  const g = F.goal === "loss" || F.goal === "dry" ? PcNo(e.E.a, e.E.h, e.E.w) : "";
+  const no = PcNo(e.E.a, e.E.h, e.E.w),
+    g = F.goal === "loss" || F.goal === "dry" ? no : "";
   g && ((F.goal = "keep"), (e = Ih(F)));
-  return e.k === T0[0] ? null : { w0: c.w, w: w1, k0: T0[0], T: [e.k, e.p, e.f, e.c], F, g };
+  return e.k === T0[0] ? null : { w0: c.w, w: w1, k0: T0[0], T: [e.k, e.p, e.f, e.c], F, g, no };
 }
 function CwB() {
   let c = null;
@@ -101,7 +106,7 @@ function CwB() {
     q = LT(["«Поддержание»", "«Підтримку»", "“Maintain”"]),
     /* lighter is good news only when the goal is not to gain and the weight is healthy */
     ttl =
-      c.w < c.w0 && !c.g && c.F.goal !== "mass"
+      c.w < c.w0 && !c.no && c.F.goal !== "mass"
         ? LT(["Вы уже на {d} кг легче", "Ви вже на {d} кг легші", "You’re already {d} kg lighter"]).replace("{d}", kg(c.w0 - c.w))
         : LT(["Вес: ", "Вага: ", "Weight: "]) + kg(c.w0) + " → " + kg(c.w) + " " + LT(["кг", "кг", "kg"]),
     sw = LT([" Перейдём на ", " Перейдемо на ", " Let’s switch to "]) + q + ": ",
@@ -183,7 +188,7 @@ async function CwRd() {
     if (m !== (o.mp && o.mp.me) || was !== JSON.stringify([o.bw, m && m.t, m && m.cw, m && m.from, m && m.mid])) return;
     let c = 0;
     const w1 = g && CwN(g.bw);
-    w1 != null && Math.abs(w1 - (+o.bw || 0)) > 0.01 && ((o.bw = +g.bw), PrS({ w: o.bw }, "bw"), (c = 1));
+    w1 != null && Math.abs(w1 - (+o.bw || 0)) > 0.01 && ((o.bw = +g.bw), CwPx(), PrS({ w: o.bw }, "bw"), (c = 1));
     if (m && DvO(n) && Jt !== "tgt") {
       const x = (n.from || "") !== (m.from || "") || (n.mid || "") !== (m.mid || "");
       if (x !== !!o._cwx) ((o._cwx = x), (c = 1));
@@ -200,7 +205,13 @@ async function CwRd() {
     CwRd._t = Date.now();
   }
 }
-/* a weight measurement that is deleted gives back the weight it had replaced (tb_bwp = {d: date, v, p: before}) */
+/* a weight measurement that is deleted gives back the weight it had replaced: tb_bwp = {d: date, v, p: before}, kept only while this measurement is the last weight written
+   (CwPx: a weight written anywhere else ends it). No such record, a newer measurement, another number now → the weight stays */
+function CwPx() {
+  try {
+    localStorage.removeItem("tb_bwp");
+  } catch {}
+}
 function CwPv(d, v, p) {
   try {
     const x = zt(localStorage.getItem("tb_bwp"), null),
@@ -209,13 +220,15 @@ function CwPv(d, v, p) {
   } catch {}
 }
 function CwDl(d, v) {
-  if (!v || Math.abs(v - o.bw) > 0.06) return;
   let x = null;
   try {
     x = zt(localStorage.getItem("tb_bwp"), null);
   } catch {}
-  const L = (yt || []).filter(r => r[8] > 0),
-    c = o.mp && o.mp.me && o.mp.me.cw,
-    b = (DvO(x) && x.d === d && CwN(x.p)) || (L.length ? CwN(L[L.length - 1][8]) : c && CwN(c.w));
-  b && ((o.bw = b), PrS({ w: b }, "bw"), In());
+  const eq = (m, n) => Math.abs(m - n) <= 0.06,
+    b = DvO(x) && x.d === d && eq(+x.v, v) && eq(v, o.bw) ? CwN(x.p) : null;
+  if (b == null || (yt || []).some(r => r[8] > 0 && r[0] > d)) return;
+  CwPx();
+  o.bw = b;
+  PrS({ w: b }, "bw");
+  In();
 }
