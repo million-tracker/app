@@ -1326,6 +1326,8 @@ function Ue() {
     } catch {}
 }
 function Bh() {
+  /* the data changed outside this sheet (weight, generator): the old result is not shown */
+  CalO(Kn()) && ((o._calc.res = ""), (o._calc.warn = ""));
   const t = Kn(),
     e = (s, i, l, r) =>
       '<div class="seg" style="grid-template-columns:repeat(' +
@@ -1465,7 +1467,7 @@ function Bh() {
       ],
       2,
     ) +
-    (t._who == null && o.home !== "coach" && t.goal === "loss" ? '<div id="cpace">' + PcB(t) + "</div>" : "") +
+    (t._who == null && t.goal === "loss" ? '<div id="cpace">' + PcB(t) + "</div>" : "") +
     '<button class="btn wide" data-a="mpcalc">' +
     a("Рассчитать") +
     '</button><div class="pct-msg" id="cres" style="white-space:pre-line;line-height:1.55;' +
@@ -1522,7 +1524,7 @@ const PcL = [10, 15, 20],
   PcK = e => Math.max(0.1, ((e.tdee - e.k) * 7) / 7700),
   /* kilograms (pounds) a week: one rounding for od() and the first-entry chat */
   PcR = c => at(Math.round(BwR(c) * 10) / 10);
-/* the calm explanation instead of the pace: the same in the chat and in the calculator, [text, small line] */
+/* the chat: why fat loss is not offered, [text, small line] */
 const PcNt = n =>
     n === "age"
       ? [
@@ -1541,6 +1543,23 @@ const PcNt = n =>
           ]),
           LT(["ИМТ ниже 18,5 (ВОЗ).", "ІМТ нижче 18,5 (ВООЗ).", "BMI below 18.5 (WHO)."]),
         ],
+  /* the calculator, where the goal «Похудение» stays: why there is no pace */
+  PcNg = n => [
+    LT(["Темп не предлагаю: ", "Темп не пропоную: ", "I don’t offer a pace: "]) +
+      (n === "age"
+        ? LT(["до 18 лет тело ещё растёт.", "до 18 років тіло ще росте.", "under 18 the body is still growing."])
+        : LT([
+            "ваш вес уже ниже нормы для вашего роста.",
+            "ваша вага вже нижча за норму для вашого зросту.",
+            "your weight is already below normal for your height.",
+          ])) +
+      LT([
+        " Лучше выберите «Поддержание» или «Набор». Если хотите снизить вес — обсудите это с врачом.",
+        " Краще оберіть «Підтримка» або «Набір». Якщо хочете знизити вагу — порадьтеся з лікарем.",
+        " “Maintain” or “Gain” is a better choice. If you want to lose weight, talk to a doctor.",
+      ]),
+    PcNt(n)[1],
+  ],
   PcHl = () =>
     LT([
       "Не быстрее 1 % веса в неделю — так мышцы сохраняются (Helms 2014).",
@@ -1553,21 +1572,23 @@ const PcNt = n =>
       "20 % не пропоную: норма була б нижча за базовий обмін.",
       "I don’t offer 20 %: the target would be below your basal rate.",
     ]);
-/* the saved pace does not work with the present data (e = Sc): what is taken instead and why */
+/* the warning in the result (e = Sc): no pace at all (also when none is saved), or the saved one does not work and what is taken instead */
 function PcW(t, e) {
+  if (!e || t._who != null || t.goal !== "loss") return "";
   const r = PcS0(t),
-    c = PcV(t, e);
-  if (!r || !e || c === r) return "";
-  const n = PcNo(e.a, e.h, e.w);
+    c = PcV(t, e),
+    n = PcNo(e.a, e.h, e.w);
   return n
-    ? PcNt(n).filter(Boolean).join(" ")
-    : LT([
-        "Темп {a} % сейчас не подходит: норма была бы ниже базового обмена. Взят ближайший — {b} %.",
-        "Темп {a} % зараз не підходить: норма була б нижча за базовий обмін. Узято найближчий — {b} %.",
-        "A {a} % pace doesn’t fit now: the target would be below your basal rate. The nearest one is used: {b} %.",
-      ])
-        .replace("{a}", r)
-        .replace("{b}", c);
+    ? PcNg(n).filter(Boolean).join(" ")
+    : c === r
+      ? ""
+      : LT([
+          "Темп {a} % сейчас не подходит: норма была бы ниже базового обмена. Взят ближайший — {b} %.",
+          "Темп {a} % зараз не підходить: норма була б нижча за базовий обмін. Узято найближчий — {b} %.",
+          "A {a} % pace doesn’t fit now: the target would be below your basal rate. The nearest one is used: {b} %.",
+        ])
+          .replace("{a}", r)
+          .replace("{b}", c);
 }
 /* the choice of the pace under «Похудение», only the person's own calculation. A half-typed number is «not known yet»: all paces without kcal */
 function PcB(t) {
@@ -1579,7 +1600,7 @@ function PcB(t) {
     no = e && PcNo(e.a, e.h, e.w),
     cap = '<span class="glbl">' + LT(["Темп похудения", "Темп схуднення", "Fat-loss pace"]) + "</span>";
   if (no) {
-    const n = PcNt(no);
+    const n = PcNg(no);
     return cap + '<p class="cpn" role="status">' + n[0] + (n[1] ? "<small>" + n[1] + "</small>" : "") + "</p>";
   }
   const f = e && ks(t.steps) ? e : null,
@@ -1626,6 +1647,11 @@ function PcU() {
   const t = o._calc,
     el = w("#cpace");
   if (!t || !el) return;
+  const h = PcB(CalM(t));
+  el._h !== h && ((el._h = h), (el.innerHTML = h));
+}
+/* the data of the calculation with the numbers typed right now */
+function CalM(t) {
   const v = {};
   for (const [k, s] of [
     ["age", "#cage"],
@@ -1637,11 +1663,42 @@ function PcU() {
     const i = w(s);
     i && (v[k] = i.value.trim());
   }
-  const h = PcB(Object.assign({}, t, v));
-  el._h !== h && ((el._h = h), (el.innerHTML = h));
+  return Object.assign({}, t, v);
+}
+/* what the norm depends on; CalO = the result on the screen belongs to other data (own calculation only, a client's one works as before) */
+const CalK = t => [t.sex, t.age, t.h, t.w, t.steps, t.act, t.int, t.tr, t.ch, t.goal, PcS0(t)].map(x => String(x ?? "").trim()).join("|"),
+  CalO = t => !!(t && t._who == null && t.res && t.rk !== CalK(t)),
+  CalT = () => ["#tk", "#tp", "#tf", "#tc"].map(x => (w(x) || {}).value || "");
+/* the fields above the calculation change: what the person looks at stays in place */
+function CalS(f) {
+  const r = w("#tgres"),
+    p = w(".panel"),
+    h = r && r.offsetHeight;
+  f();
+  r && p && r.offsetHeight !== h && (p.scrollTop += r.offsetHeight - h);
+}
+/* goal, pace or data changed after «Рассчитать»: the old text goes away, and the numbers it put into the fields (not edited by hand since then) give back the previous ones.
+   o._cf = {v: put by the calculation, p: before it}, dropped when the sheet opens */
+function CalX() {
+  const t = o._calc;
+  if (!t || !CalO(CalM(t))) return;
+  t.res = t.warn = "";
+  const s = w("#cres"),
+    i = w("#cwarn"),
+    c = o._cf;
+  s && ((s.textContent = ""), (s.style.display = "none"));
+  i && (i.innerHTML = "");
+  o._cf = null;
+  c &&
+    w("#tk") &&
+    String(CalT()) === String(c.v) &&
+    CalS(() => {
+      ["#tk", "#tp", "#tf", "#tc"].forEach((x, j) => (w(x).value = c.p[j]));
+      MshU();
+    });
 }
 document.addEventListener("input", t => {
-  t.target && /^(cage|chgt|cwt|csteps|cch)$/.test(t.target.id || "") && PcU();
+  t.target && /^(cage|chgt|cwt|csteps|cch)$/.test(t.target.id || "") && (CalX(), PcU());
 });
 function sd(t, e, n, s, i, pc) {
   if (!i) return 0;

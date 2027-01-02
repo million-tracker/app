@@ -2076,15 +2076,15 @@ const Iu = {
   },
   mpkbju() {
     const t = Vt();
-    Ne(t) && ((o.confirm = null), (o._tgsec = "k"), H(so(t), "tgt"));
+    Ne(t) && ((o._cf = o.confirm = null), (o._tgsec = "k"), H(so(t), "tgt"));
   },
   mpmenu() {
     const t = Vt();
-    Ne(t) && ((o.confirm = null), (o._tgsec = "m"), H(so(t), "tgt"));
+    Ne(t) && ((o._cf = o.confirm = null), (o._tgsec = "m"), H(so(t), "tgt"));
   },
   mptarget() {
     const t = Vt();
-    Ne(t) && ((o.confirm = null), (o._tgsec = ""), H(so(t), "tgt"));
+    Ne(t) && ((o._cf = o.confirm = null), (o._tgsec = ""), H(so(t), "tgt"));
   },
   mpauto() {
     const t = At((w("#tk") || {}).value, 0, 1e4);

@@ -99,11 +99,11 @@ test('20 % below the basal rate is not shown; a saved one gives the nearest and 
   expect(p.errs).toEqual([]);
 });
 
-for (const [lang, bmi, age] of [['uk', /порадьтеся з лікарем[\s\S]*ІМТ нижче 18,5/, /до 18 років/], ['ru', /обсудите это с врачом[\s\S]*ИМТ ниже 18,5/, /до 18 лет/], ['en', /talk to a doctor[\s\S]*BMI below 18\.5/, /under 18/]])
+for (const [lang, bmi, age] of [['uk', /Темп не пропоную: ваша вага вже нижча[\s\S]*«Підтримка» або «Набір»[\s\S]*порадьтеся з лікарем[\s\S]*ІМТ нижче 18,5/, /Темп не пропоную: до 18 років тіло ще росте\. Краще оберіть/], ['ru', /Темп не предлагаю: ваш вес уже ниже[\s\S]*«Поддержание» или «Набор»[\s\S]*обсудите это с врачом[\s\S]*ИМТ ниже 18,5/, /Темп не предлагаю: до 18 лет тело ещё растёт\. Лучше выберите/], ['en', /I don’t offer a pace: your weight[\s\S]*“Maintain” or “Gain”[\s\S]*talk to a doctor[\s\S]*BMI below 18\.5/, /I don’t offer a pace: under 18[\s\S]*better choice/]])
   test('BMI below 18.5 and under 18: no pace, the old calculation, the goal stays ' + lang, async ({ phone }) => {
     for (const [f, re] of [[{ ...M0, w: '59' }, bmi], [{ ...M0, age: '17' }, age]]) {
       const a = await phone({ lang, ls: ls(f) }); await a.open(); await open(a); await a.act('mpcalc'); await W(a, 400); const old = await val(a);
-      await expect(a.locator('#cpace [data-a=cpace]')).toHaveCount(0); expect(await a.txt('#cpace')).toMatch(re);
+      await expect(a.locator('#cpace [data-a=cpace]')).toHaveCount(0); expect(await a.txt('#cpace')).toMatch(re); expect(await a.txt('#cres')).toMatch(re); // also without a saved pace
       await expect(a.locator('[data-a=cgoal][data-x=loss]')).toHaveAttribute('aria-pressed', 'true');
       const b = await phone({ lang, ls: ls({ ...f, pace: 20 }) }); await b.open(); await open(b); await b.act('mpcalc'); await W(b, 400); // a pace saved before is not used
       await expect(b.locator('#cpace [data-a=cpace]')).toHaveCount(0); expect(await val(b)).toEqual(old); expect(await b.txt('#cres')).not.toContain('≈ 20 %'); expect((await b.txt('#cres')).replace(/\s+/g, ' ')).toMatch(re);
@@ -126,6 +126,31 @@ test('the calculation of a coach for a client has no pace', async ({ phone }) =>
   expect(await p.txt('#sheetBody h3')).toContain('Оля'); await expect(p.locator('[data-a=cgoal][data-x=loss]')).toHaveAttribute('aria-pressed', 'true');
   await expect(p.locator('#cpace')).toHaveCount(0); await p.act('mpcalc'); await W(p, 400);
   expect(await val(p)).toEqual(want); expect(await p.txt('#cres')).not.toContain('Ваш темп'); expect((await food(p)).pace).toBe(10);
+  await p.act('cgoal', 'mass'); await expect(p.locator('#cres')).toBeVisible(); expect(await val(p)).toEqual(want); // as before: the result stays
+  expect(p.errs).toEqual([]);
+});
+
+test('«Для тренера»: the own calculation has the pace', async ({ phone }) => {
+  const a = await phone({ lang: 'uk', ls: ls({ ...M0, pace: 10 }) }); await a.open(); await open(a); await a.act('mpcalc'); await W(a, 400); const want = await val(a);
+  const p = await phone({ lang: 'uk', coach: true, ls: { ...ls({ ...M0, pace: 10 }), tb_home: 'coach' } }); await p.open(); await open(p);
+  expect(await p.txt('#sheetBody h3')).toContain('КБЖВ на день'); expect(await shown(p)).toEqual([0, 10, 15, 20]); expect(await on(p)).toEqual([10]);
+  await p.act('mpcalc'); await W(p, 400); expect(await val(p)).toEqual(want);
+  await pick(p, 15); expect((await val(p))[0]).toBe(await card(p, 15)); expect(await target(p)).toEqual(T0);
+  await p.act('mptsave'); await W(p, 400); expect((await target(p)).k).toBe(2100); expect((await food(p)).pace).toBe(15);
+  expect([...a.errs, ...p.errs]).toEqual([]);
+});
+
+test('an old result goes away when the goal, the pace or the data change', async ({ phone }) => {
+  const p = await phone({ lang: 'uk', ls: ls({ ...M0, pace: 10 }) }); await p.open(); await open(p);
+  const was = [T0.k, T0.p, T0.f, T0.c], gone = async n => { await expect(p.locator('#cres'), n).toBeHidden(); expect(await p.txt('#cwarn'), n).toBe(''); expect(await val(p), n).toEqual(was); };
+  const go = async () => { await p.act('mpcalc'); await W(p, 300); await expect(p.locator('#cres')).toBeVisible(); expect(await val(p)).not.toEqual(was); };
+  for (const [a, x] of [['cgoal', 'mass'], ['cgoal', 'loss'], ['csex', 'f'], ['ctr', '5'], ['cint', '2'], ['stepslv', '2']]) { await go(); await p.act(a, x); await gone(a + ' ' + x); }
+  for (const [f, v] of [['#cwt', '90'], ['#cage', '40'], ['#chgt', '175'], ['#csteps', '8000'], ['#cch', '2']]) { await go(); await type(p, f, v); await gone(f); }
+  await go(); await pick(p, 20); expect(await p.txt('#cres')).toContain('≈ 20 %'); expect(await p.txt('#cres')).not.toContain('≈ 10 %'); // the pace counts again
+  // the same button, a food mark: nothing changes; a number typed by hand stays; after saving the target is not taken back
+  let k = await val(p); await p.act('cgoal', 'loss'); await expect(p.locator('#cres')).toBeVisible(); expect(await val(p)).toEqual(k);
+  await p.evaluate(() => { const e = document.querySelector('#tk'); e.value = '1999'; }); await p.act('cgoal', 'keep'); await expect(p.locator('#cres')).toBeHidden(); expect((await val(p))[0]).toBe(1999);
+  await p.act('mpcalc'); await W(p, 300); k = await val(p); await p.act('mptsave'); await W(p, 300); await open(p); await p.act('cgoal', 'mass'); await expect(p.locator('#cres')).toBeHidden(); expect(await val(p)).toEqual(k);
   expect(p.errs).toEqual([]);
 });
 
@@ -161,6 +186,7 @@ test('no pace: 280 sets of inputs as on main', async ({ phone }) => {
     });
   }, SET);
   if (process.env.GEN) return fs.writeFileSync(DATA, '[\n' + r.map(x => '  ' + JSON.stringify(x)).join(',\n') + '\n]\n');
-  const e = JSON.parse(fs.readFileSync(DATA, 'utf8')); expect(r.length).toBe(280); SET.forEach((s, i) => expect(r[i], s.join(' ')).toEqual(e[i]));
+  const e = JSON.parse(fs.readFileSync(DATA, 'utf8')); expect(r.length).toBe(280); const no = s => s[6] === 'loss' && (s[1] < 18 || s[3] / (s[2] / 100) ** 2 < 18.5); // the warning makes the text longer
+  SET.forEach((s, i) => expect(r[i].slice(0, no(s) ? 4 : 5), s.join(' ')).toEqual(e[i].slice(0, no(s) ? 4 : 5)));
   expect((await food(p)).pace).toBeUndefined(); expect(p.errs).toEqual([]);
 });

@@ -205,6 +205,8 @@ const i0 = {
 /* «Рассчитать»: counts the norm and fills the target fields (not saved yet); go = scroll to them */
 function CalR(go) {
   const t = o._calc;
+  CalX();
+  t.rk = CalK(t);
   if (!ks(t.steps)) {
     ((t.res = a("Укажите, сколько шагов в день вы проходите в среднем — без этого расход посчитать нельзя.")), Ge());
     const i = w("#csteps");
@@ -216,7 +218,11 @@ function CalR(go) {
     ((t.res = a("Заполните возраст, рост и вес.")), Ge());
     return;
   }
-  (ti(), PcU(), (w("#tk").value = e.k), (w("#tp").value = e.p), (w("#tf").value = e.f), (w("#tc").value = e.c), MshU());
+  const T0 = CalT(),
+    C0 = o._cf,
+    fill = () => ((w("#tk").value = e.k), (w("#tp").value = e.p), (w("#tf").value = e.f), (w("#tc").value = e.c), MshU());
+  (ti(), PcU(), go ? fill() : CalS(fill));
+  o._cf = { v: CalT(), p: C0 && String(T0) === String(C0.v) ? C0.p : T0 };
   const n = e.E;
   ((t.res =
     a("Базовый обмен ≈ ") +
@@ -405,6 +411,7 @@ function ti() {
 function Ge() {
   const t = Vt();
   if (!t) return;
+  CalX();
   ti();
   const e = o._tgt;
   H(so(t), "tgt");
