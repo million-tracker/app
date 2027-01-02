@@ -21,7 +21,7 @@ const open = async p => { await p.act('tab', 'food'); await W(p, 400); await p.a
 const pick = async (p, v) => { await p.locator(`#cpace [data-x="${v}"]`).tap(); await W(p, 300); };
 const on = p => p.evaluate(() => [...document.querySelectorAll('#cpace [data-a=cpace][aria-pressed=true]')].map(b => +b.dataset.x));
 const shown = p => p.evaluate(() => [...document.querySelectorAll('#cpace [data-a=cpace]')].map(b => +b.dataset.x));
-const card = async (p, v) => +(await p.locator(`#cpace [data-x="${v}"] small`).innerText()).match(/([\d\s\u00a0\u202f,]+) (?:ккал|kcal)/)[1].replace(/\D/g, '');
+const card = async (p, v) => +(await p.locator(`#cpace [data-x="${v}"] .cpk b`).innerText()).replace(/\D/g, '');
 const back = async p => { await p.evaluate(() => window.Telegram.WebApp.BackButton._h.slice().forEach(f => f())); await W(p, 400); };
 async function type(p, id, v) { // the Million keyboard
   await p.locator(id).tap(); await W(p, 200);
@@ -38,7 +38,7 @@ const TX = {
 for (const lang of ['uk', 'ru', 'en']) test('the pick counts at once, saved only by the button, back ' + lang, async ({ phone }) => {
   const p = await phone({ lang, ls: ls(M0) }); await p.open(); await open(p);
   expect(await shown(p)).toEqual([0, 10, 15, 20]); expect(await on(p)).toEqual([0]); // nobody is moved to a pace
-  for (let i = 0; i < 4; i++) await expect(p.locator('#cpace b').nth(i)).toHaveText(TX[lang][i]);
+  for (let i = 0; i < 4; i++) await expect(p.locator('#cpace button>b').nth(i)).toHaveText(TX[lang][i]);
   expect(await p.txt('#cpace')).not.toMatch(BAD);
   await p.act('mpcalc'); await W(p, 500); const auto = await val(p); expect((await food(p)).pace).toBeUndefined();
   const K = { 0: auto[0] };
@@ -60,6 +60,17 @@ for (const lang of ['uk', 'ru', 'en']) test('the pick counts at once, saved only
   // back to «Million підбере сам»: the old number, no field
   await open(p); await pick(p, 0); expect(await val(p)).toEqual(auto); expect((await food(p)).pace).toBeUndefined(); expect(await p.txt('#cres')).toContain('15–20');
   expect(p.errs).toEqual([]);
+});
+
+const TILE = { uk: ['Супроводжує вас до результату: вага меншає — дефіцит калорій стає легшим.', ' Зараз він ≈ 20 %.', '1 980 ккал на день'], ru: ['Сопровождает вас до результата: вес снижается — дефицит калорий становится легче.', ' Сейчас он ≈ 20 %.', '1 980 ккал в день'], en: ['Stays with you to the finish: as your weight drops, the calorie deficit gets lighter.', ' It’s ≈ 20 % now.', '1,980 kcal a day'] };
+for (const lang of ['uk', 'ru', 'en']) test('the text of «Million підбере сам» ' + lang, async ({ phone }) => {
+  const N = s => s.replace(/[\u00a0\u202f]/g, ' '), p = await phone({ lang, ls: ls(M0) }), b = p.locator('#cpace [data-x="0"]'); await p.open(); await open(p);
+  expect(await b.locator('small').innerText()).toBe(TILE[lang][0] + TILE[lang][1]); expect(N(await b.locator('.cpk').innerText())).toBe(TILE[lang][2]);
+  await p.evaluate(() => { const e = document.querySelector('#cwt'); e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); }); expect(await b.locator('small').innerText()).toBe(TILE[lang][0]); await expect(b.locator('.cpk')).toHaveCount(0);
+  // the target stopped at the basal rate: the real percent, not 20 (1320 of 1614)
+  const q = await phone({ lang, ls: ls(LOW) }); await q.open(); await open(q); expect(await q.locator('#cpace [data-x="0"] small').innerText()).toMatch(/≈ 18 %/); expect(await card(q, 0)).toBe(1320);
+  if (lang === 'en') { expect((await p.txt('#cpace .glbl')).toLowerCase()).toBe('weight-loss pace'); expect(await p.txt('[data-a=cgoal][data-x=loss]')).toBe('Weight loss'); }
+  expect([...p.errs, ...q.errs]).toEqual([]);
 });
 
 test('other goals have no pace; the pick comes back with «Схуднути»', async ({ phone }) => {
@@ -103,7 +114,7 @@ for (const [lang, bmi, age] of [['uk', /Темп не пропоную: ваша
   test('BMI below 18.5 and under 18: no pace, the old calculation, the goal stays ' + lang, async ({ phone }) => {
     for (const [f, re] of [[{ ...M0, w: '59' }, bmi], [{ ...M0, age: '17' }, age]]) {
       const a = await phone({ lang, ls: ls(f) }); await a.open(); await open(a); await a.act('mpcalc'); await W(a, 400); const old = await val(a);
-      await expect(a.locator('#cpace [data-a=cpace]')).toHaveCount(0); expect(await a.txt('#cpace')).toMatch(re); expect(await a.txt('#cres')).toMatch(re); // also without a saved pace
+      await expect(a.locator('#cpace [data-a=cpace]')).toHaveCount(0); expect(await a.txt('#cpace')).toMatch(re); expect(await a.txt('#cres')).toMatch(re); expect(await a.txt('#cres')).not.toMatch(/Безпечний темп|Безопасный темп|Safe pace/); // also without a saved pace
       await expect(a.locator('[data-a=cgoal][data-x=loss]')).toHaveAttribute('aria-pressed', 'true');
       const b = await phone({ lang, ls: ls({ ...f, pace: 20 }) }); await b.open(); await open(b); await b.act('mpcalc'); await W(b, 400); // a pace saved before is not used
       await expect(b.locator('#cpace [data-a=cpace]')).toHaveCount(0); expect(await val(b)).toEqual(old); expect(await b.txt('#cres')).not.toContain('≈ 20 %'); expect((await b.txt('#cres')).replace(/\s+/g, ' ')).toMatch(re);
@@ -166,7 +177,7 @@ for (const width of [360, 390]) for (const th of ['dark', 'ivory']) test(`fits $
     const p = await phone({ lang, ls: { ...ls(f), ...(th === 'ivory' ? { tb_brand: 'ivory' } : {}) } }); await p.setViewportSize({ width, height: 740 }); await p.open(); await open(p);
     const o = await p.evaluate(() => { const P = document.querySelector('.panel').getBoundingClientRect(); return [...document.querySelectorAll('#cpace *')].filter(e => { const r = e.getBoundingClientRect(); return r.left < P.left || r.right > P.right + .5 || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline'; }).map(e => e.textContent); });
     expect(o).toEqual([]);
-    for (const b of await p.locator('#cpace button b').all()) expect((await b.boundingBox()).height).toBeLessThan(24); // one line
+    for (const b of await p.locator('#cpace button>b').all()) expect((await b.boundingBox()).height).toBeLessThan(24); // one line
     expect(p.errs).toEqual([]); await p.context().close();
   }
 });

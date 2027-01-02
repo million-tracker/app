@@ -272,7 +272,8 @@ const L0 = {
         i = aa(e),
         l = s && s.find(c => c[0] === n);
       if (!l) return;
-      ((l[i] = 0), l.slice(1).some(c => c > 0) || s.splice(s.indexOf(l), 1), s === yt ? yd() : js(), k("ok"));
+      const v0 = s === yt && e === "bw" ? l[i] : 0;
+      ((l[i] = 0), l.slice(1).some(c => c > 0) || s.splice(s.indexOf(l), 1), s === yt ? yd() : js(), v0 && CwDl(n, v0), k("ok"));
       const r = w("#sheetBody");
       (r && (r.innerHTML = Kl(e)), A());
     },
@@ -706,7 +707,8 @@ const L0 = {
         return;
       }
       (yt && yt._demo && (yt = []), (yt = yt || []));
-      const l = yt.find(r => r[0] === t);
+      const l = yt.find(r => r[0] === t),
+        b0 = o.bw;
       if (l) for (let r = 1; r <= Qe.length; r++) e[r] && (l[r] = e[r]);
       else yt.push(e);
       (yd(),
@@ -725,7 +727,7 @@ const L0 = {
             .map(c => c[0])
             .sort()
             .pop() === t &&
-          ((o.bw = e[8]), In()),
+          (CwPv(t, e[8], b0), (o.bw = e[8]), In()),
         k("ok"),
         W(),
         (o.ptab = "meas"),

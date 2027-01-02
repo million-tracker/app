@@ -1598,7 +1598,7 @@ function PcB(t) {
     },
     e = R(t.age, 10, 100) && R(t.h, 100, 250) && R(t.w, 30, 300) ? Sc(t) : null,
     no = e && PcNo(e.a, e.h, e.w),
-    cap = '<span class="glbl">' + LT(["Темп похудения", "Темп схуднення", "Fat-loss pace"]) + "</span>";
+    cap = '<span class="glbl">' + LT(["Темп похудения", "Темп схуднення", "Weight-loss pace"]) + "</span>";
   if (no) {
     const n = PcNg(no);
     return cap + '<p class="cpn" role="status">' + n[0] + (n[1] ? "<small>" + n[1] + "</small>" : "") + "</p>";
@@ -1616,22 +1616,33 @@ function PcB(t) {
       '"><b>' +
       b +
       "</b><small>" +
-      s +
+      (typeof s == "function" ? s(f && Ih(Object.assign({}, t, { pace: v }))) : s) +
+      "</small>" +
       (f
-        ? " <nobr>" + et(Ih(Object.assign({}, t, { pace: v })).k) + LT([" ккал в день.", " ккал на день.", " kcal a day."]) + "</nobr>"
+        ? '<span class="cpk"><b>' +
+          et(Ih(Object.assign({}, t, { pace: v })).k) +
+          LT([" ккал", " ккал", " kcal"]) +
+          "</b>" +
+          LT([" в день", " на день", " a day"]) +
+          "</span>"
         : "") +
-      "</small></button>";
+      "</button>";
   return (
     cap +
     '<div class="seg cpc">' +
     row(
       0,
       LT(["Million подберёт сам", "Million підбере сам", "Million picks it"]),
-      LT([
-        "Дефицит 15–20 % под ваш вес и рост.",
-        "Дефіцит 15–20 % під вашу вагу та зріст.",
-        "A 15–20 % deficit for your weight and height.",
-      ]),
+      /* the percent = the real deficit, also when the target stopped at the basal rate */
+      x =>
+        LT([
+          "Сопровождает вас до результата: вес снижается — дефицит калорий становится легче.",
+          "Супроводжує вас до результату: вага меншає — дефіцит калорій стає легшим.",
+          "Stays with you to the finish: as your weight drops, the calorie deficit gets lighter.",
+        ]) +
+        (x
+          ? LT([" Сейчас он ≈ ", " Зараз він ≈ ", " It’s ≈ "]) + Math.round((1 - x.k / x.tdee) * 100) + LT([" %.", " %.", " % now."])
+          : ""),
     ) +
     L.map(p => row(p, T[p][0] + " · " + LT(["дефицит", "дефіцит", "deficit"]) + " ≈ " + p + " %", T[p][1])).join("") +
     "</div>" +

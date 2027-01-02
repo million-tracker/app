@@ -145,7 +145,7 @@ function A() {
   LK() && !Rs() && (o.tab === "prog" || (o.tab === "hist" && !HCo() && !HSh())) && (o.tab = "train");
   const s =
     (o.tab === "train" && !o.act ? NtB() : "") +
-    (o.tab === "train" && o.home !== "coach" && !o.act ? Z0() + ig() + dg() : "") +
+    (o.tab === "train" && o.home !== "coach" && !o.act ? CwB() + Z0() + ig() + dg() : "") +
     (o.tab === "train" || o.tab === "hist" ? ug() : "") +
     { train: kp, hist: _p, food: Au, prog: Lp, lab: LbV }[o.tab]();
   {

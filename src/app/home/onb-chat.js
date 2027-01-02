@@ -216,7 +216,10 @@ function ObNorm(f) {
     m = o.mp.me || (o.mp.me = ba("me"));
   if (m.from || !(f || ObOw(m))) return;
   OB.nt.t = t;
-  if (String(ObTq(m)) === String(t)) return;
+  const sm = String(ObTq(m)) === String(t);
+  /* the weight and the data of this target (weight-hint.js) */
+  m.cw = CwMk(F, t);
+  if (sm) return eo(m);
   m.t = { k: e.k, p: e.p, f: e.f, c: e.c };
   nw ? mn(m) : eo(m);
 }
@@ -237,6 +240,7 @@ function ObSy() {
   const m = o.mp && o.mp.me;
   if (!m || !ObOw(m) || !m.t) return;
   m.t = OB.nt.t = null;
+  delete m.cw;
   eo(m);
 }
 /* ---- texts ---- */

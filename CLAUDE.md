@@ -38,7 +38,7 @@ How to work with departments:
   `.claude/` and `docs/` are internal (excluded in `pages.yml`) and hold no personal data.
 
 ## Version stamp (always update)
-Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="02.01 · 03:57"` (`node tools/build/build.js --stamp` updates it here and there).
+Footer `APF()` on every page: `Million · версия DD.MM · HH:MM`. Lives in `src/app/home/footer.js`, currently `const Hi="02.01 · 15:33"` (`node tools/build/build.js --stamp` updates it here and there).
 **On every change pushed to the repository, update this stamp** to the current Kyiv time, format `DD.MM · HH:MM` (`TZ=Europe/Kyiv date`; `Europe/Kiev` silently gives UTC in the container). The owner uses it to tell which version is live.
 
 ## Work rules and the pre-merge checklist (owner 06.12)
@@ -115,6 +115,8 @@ Design every feature and hint in this spirit: guide, measure, explain — never 
 
 ## Languages
 The app supports Russian, Ukrainian and English: main app `a()` (ru keys + `g.uk`/`g.en`), `LT([ru,uk,en])`; the biomechanics screen is written in Ukrainian and translated by `__T()` (`__LD.ru` / `__LD.en`). Details `design-i18n.md`.
+
+**Texts of the interface** follow the owner’s rules of 02.01.2027: `docs/zones/design-i18n.md` «Rules for texts».
 
 ## Privacy policy and the public sources page (owner 28.11)
 `privacy.html` (uk + en) must match what the app and the Worker really store and send. A new `/api/*` payload, KV key, longer TTL or a new kind of bot message → update sections 2–5 and 7 and the edition date.

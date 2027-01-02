@@ -11,6 +11,15 @@ Shared nodes (`a()`/`LT`/`__LD`) and the conflict check: `CLAUDE.md`. Past bugs:
 - Фигурки: пропорции Winter/Drillis–Contini, кожа и волосы одинаковые во 2D и 3D (`FP.skin`, `HAIR`, `SK3`, `HAIR3`), два маленьких пучка.
 - Макеты: Playwright-скрины в `screens/<тема>/` (папка проекта), сравнение на выбор владельцу.
 
+## Rules for texts (owner 02.01.2027)
+For every new or changed text in uk, ru and en. Old texts are not rewritten just for this.
+1. Read in 1–2 seconds on a phone: short sentences, plain verbs («веде до цілі»), no officialese («згідно з динамікою…») and no filler.
+2. No repeats: no words of one root and no verbs of one meaning next to each other.
+3. A number or a percent always says what it is about («дефіцит ≈ 20 %», «1 980 ккал на день»).
+4. Tone = support, not control: «супроводжує», «ціль», «легший дефіцит»; not «контролює», not «норма» for the daily target.
+5. Easy to scan: key values (calories, percents, old → new) are bold, paragraphs stay short.
+6. Terms and spelling are checked; the product name is only Million (not «бот»).
+
 ## Languages
 The biomechanics screen (template string with `<title>Біомеханіка вправи</title>` + nested 3D pages) is written in Ukrainian and translated at runtime by `__T()` (`__LD.ru` / `__LD.en`); new uk strings there need ru/en.
 Hint texts (owner 05.12 «понятная версия для пользователей», from his PDF): `ci`, `Sd`, `sh`, `RV`/`RVAU` (uk source + `__LD.ru`/`__LD.en`), reminder/short-version/tip lines (ru keys of `a()`/`TipF` + `g.uk`/`g.en`); style «Label: text» (`HbL` in `pi` bolds the label); sources stay in brackets. Server: `rem_offd`/`rem_ond`.

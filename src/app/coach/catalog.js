@@ -131,7 +131,11 @@ const i0 = {
       const t = Vt(),
         e = lc(t);
       if (!(!e || !Ne(t))) {
-        ((t.t = e.t), (t.d = e.d), e.c && ((t.name = e.name || ""), e.from ? (t.from = e.from) : delete t.from, delete t.mid), mn(t));
+        ((t.t = e.t),
+          (t.d = e.d),
+          e.cw ? (t.cw = e.cw) : delete t.cw,
+          e.c && ((t.name = e.name || ""), e.from ? (t.from = e.from) : delete t.from, delete t.mid),
+          mn(t));
         try {
           localStorage.removeItem(no(t));
         } catch {}
@@ -169,7 +173,7 @@ const i0 = {
       }
       o.confirm = null;
       try {
-        localStorage.setItem(no(t), JSON.stringify({ t: t.t, d: t.d }));
+        localStorage.setItem(no(t), JSON.stringify({ t: t.t, d: t.d, cw: t.cw }));
       } catch {}
       if (((t.t = n), (t.d = i ? o0(n) : Kh(n, o._calc)), (o._fva = FVd(t.d, i)), i)) {
         const l = $a(t.d.map(ea)),
@@ -199,7 +203,7 @@ const i0 = {
           6e3,
         );
       }
-      (mn(t), (o.eat = []), k("ok"), W(), A());
+      (CwSv(t), mn(t), (o.eat = []), k("ok"), W(), A());
     },
   };
 /* «Рассчитать»: counts the norm and fills the target fields (not saved yet); go = scroll to them */
@@ -303,7 +307,7 @@ function CalR(go) {
     a(" г.") +
     `
 ` +
-    (od(t.goal, e.E.w, e.E.h)
+    (!(t._who == null && t.goal === "loss" && PcNo(e.E.a, e.E.h, e.E.w)) && od(t.goal, e.E.w, e.E.h)
       ? od(t.goal, e.E.w, e.E.h, { pc: PcPr(e), kg: PcK(e) }) +
         `
 `
